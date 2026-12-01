@@ -1706,6 +1706,30 @@
               </div>
               <i class="ph-bold ph-caret-right text-gray-300 flex-shrink-0"></i>
             </a>
+            <a href="javascript:void(0)" onclick="costSetView('title')" class="ios-btn-tap flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition-colors">
+              <div class="flex items-center space-x-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-violet-50 text-[#AF52DE] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-text-aa text-lg"></i></div>
+                <div class="min-w-0"><div class="text-[16px] font-medium text-gray-800">다운로드 제목</div><div id="costTitleMenuSub" class="text-[11px] text-gray-500 truncate">정산 엑셀 제목 앞부분(팀·센터 이름)을 바꿉니다</div></div>
+              </div>
+              <i class="ph-bold ph-caret-right text-gray-300 flex-shrink-0"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- 다운로드 제목 (정산 엑셀 1행 앞부분) -->
+        <div id="costSetTitle" class="hidden bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
+          <div class="flex items-center space-x-2 pb-3 mb-3 border-b border-gray-100 min-w-0">
+            <button type="button" onclick="costSetView('menu')" class="ios-btn-tap flex items-center space-x-0.5 pr-2 py-1 text-[#007AFF] font-semibold text-[14px] flex-shrink-0"><i class="ph-bold ph-caret-left text-base"></i><span>설정</span></button>
+            <h3 class="text-[16px] font-bold text-gray-900 tracking-tight truncate">다운로드 제목</h3>
+          </div>
+          <div class="text-[12px] font-bold text-gray-600 mb-1">팀 · 센터 이름</div>
+          <input id="costTitleOrg" type="text" maxlength="60" autocomplete="off" oninput="costTitlePreview()" placeholder="김해운영1팀 밀양센터" style="display:block;width:100%" class="px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-[14px] font-medium">
+          <div class="mt-3 text-[11.5px] text-gray-500">미리보기</div>
+          <div id="costTitlePrev" class="mt-1 px-3 py-2.5 rounded-xl bg-blue-50 text-[13px] font-bold text-gray-900 break-all"></div>
+          <div class="mt-1 text-[11px] text-gray-400">뒤의 '##월 (계정) 사용 내역'은 다운로드할 때 자동으로 붙어요. 모든 사용자에게 같이 적용돼요.</div>
+          <div class="mt-4 flex gap-2">
+            <button type="button" onclick="costTitleReset()" class="ios-btn-tap px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-[13.5px] font-bold">기본값</button>
+            <button type="button" onclick="costTitleSave()" class="ios-btn-tap flex-1 py-2.5 rounded-xl bg-[#007AFF] text-white text-[13.5px] font-bold">저장</button>
           </div>
         </div>
 
@@ -2393,7 +2417,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.002</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.003</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -10039,7 +10063,6 @@
       const aoa = [[costDlTitle(list, arguments[2], arguments[3])], [], ['', '', '', '', '', '', '', '', '', '', '(단위:원)'], header];
       sorted.forEach(r => {
         const row = costDlRow(r);
-        if (!r.excluded && r.photos[0]) row[9] = '영수증 보기';
         for (let k = 1; k < maxPhotos; k++) row.push(r.photos[k] ? '사진' + (k + 1) : '');
         aoa.push(row);
       });
@@ -10050,7 +10073,7 @@
       sorted.forEach((r, idx) => {
         const row = idx + 5;
         ['F', 'G', 'H', 'I'].forEach(col => { if (ws[col + row]) ws[col + row].z = '#,##0'; });
-        if (!r.excluded && r.photos[0]) link('J' + row, r.photos[0].dataUrl);
+        if (r.photos[0]) link('J' + row, r.photos[0].dataUrl);
         for (let k = 1; k < maxPhotos; k++) if (r.photos[k]) link(String.fromCharCode(76 + k - 1) + row, r.photos[k].dataUrl);
       });
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }, { s: { r: sorted.length + 4, c: 0 }, e: { r: sorted.length + 4, c: 5 } }];
@@ -10093,23 +10116,46 @@
         return name;
       });
     }
-    // 제목 : 김해운영1팀 밀양센터 ##월 (계정) 사용 내역  · 전체 다운로드는 '##월 모든범위 사용내역'
+    // 제목 앞부분(팀 · 센터) : app_settings 'cost_dl_org' · 설정 > 다운로드 제목에서 변경
+    const COST_ORG_KEY = 'cost_dl_org', COST_ORG_DEFAULT = '김해운영1팀 밀양센터';
+    let costOrg = COST_ORG_DEFAULT, costOrgLoaded = false;
+    async function costOrgLoad(force) {
+      if (costOrgLoaded && !force) return costOrg;
+      try { const { data } = await supabaseClient.from(SETTINGS_TABLE).select('value').eq('key', COST_ORG_KEY).limit(1); const v = data && data[0] && data[0].value; if (typeof v === 'string' && v.trim()) costOrg = v.trim(); costOrgLoaded = true; } catch (e) {}
+      const sub = document.getElementById('costTitleMenuSub'); if (sub) sub.textContent = `지금: ${costOrg}`;
+      return costOrg;
+    }
+    async function costTitleOpen() { const inp = document.getElementById('costTitleOrg'); inp.value = await costOrgLoad(true); costTitlePreview(); }
+    function costTitlePreview() { const v = document.getElementById('costTitleOrg').value.trim() || COST_ORG_DEFAULT; document.getElementById('costTitlePrev').textContent = `${v} ${new Date().getMonth() + 1}월 소모품비 사용 내역`; }
+    function costTitleReset() { document.getElementById('costTitleOrg').value = COST_ORG_DEFAULT; costTitlePreview(); }
+    async function costTitleSave() {
+      const v = document.getElementById('costTitleOrg').value.trim() || COST_ORG_DEFAULT;
+      const res = await dbRun('다운로드 제목 저장', async () => { await settingsSave([{ key: COST_ORG_KEY, value: v }]); });
+      if (!res || !res.ok) return;
+      costOrg = v; costOrgLoaded = true;
+      const sub = document.getElementById('costTitleMenuSub'); if (sub) sub.textContent = `지금: ${v}`;
+      showToastNotification('다운로드 제목', `'${v}'(으)로 저장했어요.`, 'success');
+      costSetView('menu');
+    }
+    // 제목 : (팀 · 센터) ##월 (계정) 사용 내역  · 전체 다운로드는 '##월 모든범위 사용내역'
     function costDlTitle(list, mode, acc) {
       const months = [...new Set(list.map(r => String(r.date || '').slice(0, 7)).filter(Boolean))];
       const m = months.length === 1 ? +months[0].slice(5, 7) : new Date().getMonth() + 1;      // 한 달 자료면 그 달, 여러 달이면 다운로드한 달
-      if (mode === 'all') return `김해운영1팀 밀양센터 ${m}월 모든범위 사용내역`;
+      if (mode === 'all') return `${costOrg} ${m}월 모든범위 사용내역`;
       const accs = [...new Set(list.map(r => r.accountName).filter(Boolean))];
       const name = acc || (accs.length === 1 ? accs[0] : '모든범위');
-      return `김해운영1팀 밀양센터 ${m}월 ${name} 사용 내역`;
+      return `${costOrg} ${m}월 ${name} 사용 내역`;
     }
     const COST_DL_W = [13.13, 21.00, 68.50, 8.63, 5.88, 12.25, 13.50, 13.50, 13.50, 30.00, 8.38];
     const COST_DL_HEAD = ['일자', '거래처', '품명', '단위', '수량', '단가', '공급가', '부가세', '금액', '비고', '결제자'];
+    const costPayer = (label) => String(label || '').replace(/\s*\(\s*[•·*●]+\s*\d*\s*\)\s*$/, '').trim();     // '법인카드 (•••• 1234)' → '법인카드'
     function costDlRow(r) {
-      const a = costRcAmounts(r);
-      return [r.date, r.vendor, r.memo || '', '', 1, a.supply, a.supply, a.vat, r.total, r.excluded ? '처리제외' : '', r.cardLabel || ''];
+      const a = costRcAmounts(r), memo = r.memo || '';
+      return [r.date, r.vendor, memo, 'BOX', 1, a.supply, a.supply, a.vat, r.total, memo + (r.excluded ? ' (처리제외)' : ''), costPayer(r.cardLabel)];
     }
     async function costBuildExcel(list, fileTag, mode, acc) {
       if (list.length === 0) { showToastNotification('다운로드할 내역 없음', '해당하는 정산 내역이 없습니다.', 'info'); return; }
+      await costOrgLoad();
       const title = costDlTitle(list, mode, acc);
       const sorted = list.map((r, i) => ({ r, i })).sort((a, b) => a.r.date.localeCompare(b.r.date) || a.i - b.i).map(x => x.r);
       showBusy('엑셀 생성 중... (영수증 사진 포함)');
@@ -10141,12 +10187,9 @@
         const first = 5;
         sorted.forEach((r, idx) => {
           const row = ws.getRow(first + idx);
-          costDlRow(r).forEach((v, i) => { const c = row.getCell(i + 1); c.value = v; c.font = F(); c.alignment = { vertical: 'middle', horizontal: i === 1 || i === 2 || i === 9 || i === 10 ? 'left' : 'center' }; });
-          ['F', 'G', 'H', 'I'].forEach(col => { row.getCell(col).numFmt = '#,##0'; row.getCell(col).alignment = { vertical: 'middle', horizontal: 'right' }; });
-          row.getCell('E').numFmt = '#,##0';
-          // 비고 : 영수증 사진 시트로 이동 (처리제외 건은 '처리제외' 표시)
-          if (!r.excluded) { row.getCell('J').value = { text: '영수증 보기', hyperlink: `#'${names[idx].replace(/'/g, "''")}'!A1` }; row.getCell('J').font = F({ color: { argb: 'FF0563C1' }, underline: true }); }
-          else row.getCell('J').font = F({ color: { argb: 'FFFF3B30' } });
+          costDlRow(r).forEach((v, i) => { const c = row.getCell(i + 1); c.value = v; c.font = F(); c.alignment = { vertical: 'middle', horizontal: 'center' }; });   // B~K 가운데
+          ['E', 'F', 'G', 'H', 'I'].forEach(col => { row.getCell(col).numFmt = '#,##0'; });
+          if (r.excluded) row.getCell('J').font = F({ color: { argb: 'FFFF3B30' } });       // 처리제외 : 빨간 글씨 · 합계에서 뺌
         });
         // 합계 행 (처리제외 건은 합계에서 뺌)
         const last = first + sorted.length - 1, tot = last + 1;
@@ -10155,8 +10198,8 @@
         const sumOf = (col) => sorted.reduce((t, r) => { if (r.excluded) return t; const a = costRcAmounts(r); return t + (col === 'G' ? a.supply : col === 'H' ? a.vat : r.total); }, 0);
         ['G', 'H', 'I'].forEach(col => {
           const c = ws.getCell(`${col}${tot}`);
-          c.value = { formula: `SUMIF($J$${first}:$J$${last},"<>처리제외",${col}${first}:${col}${last})`, result: sumOf(col) };
-          c.numFmt = '#,##0'; c.font = F({ bold: true }); c.alignment = { horizontal: 'right', vertical: 'middle' };
+          c.value = { formula: `SUMIF($J$${first}:$J$${last},"<>*(처리제외)",${col}${first}:${col}${last})`, result: sumOf(col) };
+          c.numFmt = '#,##0'; c.font = F({ bold: true }); c.alignment = { horizontal: 'center', vertical: 'middle' };
         });
         for (let r = 4; r <= tot; r++) ws.getRow(r).height = 19.50;
         // 테두리 : 4행~합계 바깥 굵게 · 안쪽 실선
@@ -10212,7 +10255,8 @@
 
     // ---------- 설정: 하위 화면 ----------
     function costSetView(v) {
-      ['menu', 'upload', 'accounts'].forEach(n => {
+      if (v === 'title') costTitleOpen();
+      ['menu', 'upload', 'accounts', 'title'].forEach(n => {
         const id = 'costSet' + n.charAt(0).toUpperCase() + n.slice(1);
         document.getElementById(id).classList.toggle('hidden', n !== v);
       });
@@ -15039,7 +15083,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.002';
+    const APP_VER = 'v2.26.12.003';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15105,6 +15149,7 @@
       ['2026-11-28','076','오류 자동 기록 (화면 오류 · 비정상 종료 의심), 매주 보고서'],
       ['2026-12-01','001','파렛트 입고현황 작성인원 이름 미리보기'],
       ['2026-12-01','002','새로고침해도 보던 화면 유지, 비용 정산 다운로드 양식'],
+      ['2026-12-01','003','비용 정산 다운로드 보완(결제자 이름만·비고=품명·가운데·BOX), 다운로드 제목 설정'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
