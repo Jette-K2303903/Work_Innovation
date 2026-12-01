@@ -2518,7 +2518,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.011</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.012</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -15246,7 +15246,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.011';
+    const APP_VER = 'v2.26.12.012';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15321,6 +15321,7 @@
       ['2026-12-01','009','차감이고 목록 글자 드래그 선택, 제품명 누르면 복사'],
       ['2026-12-01','010','안전관리(월임 차량 사진 업로드 · 기사별 업로드율 · 다운로드), 화면전환 아이콘 이동'],
       ['2026-12-01','011','안전관리 후 다른 메뉴로 갈 때 화면 겹침 수정, 안전관리 기사 페이지를 Delivery Connect 디자인으로'],
+      ['2026-12-01','012','안전관리 기사 페이지 휴대폰 로그인 수정 (주소 끝 / 없을 때 화면이 안 열리던 문제)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');

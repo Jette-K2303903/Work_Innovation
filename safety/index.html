@@ -12,6 +12,10 @@
     <meta property="og:title" content="Delivery Connect · 안전관리">
     <meta property="og:description" content="차량 안전관리 사진 업로드">
     <title>Delivery Connect · 안전관리</title>
+    <script>
+        // 주소 끝에 '/' 가 없으면(…/safety) 붙여서 다시 열기 — 없으면 모듈 파일 경로가 틀어져 로그인 후 화면이 안 열림
+        (function () { var p = location.pathname; if (/\/safety$/.test(p)) location.replace(p + '/' + location.search + location.hash); })();
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <!-- ▼ Delivery Connect(driver/index.html) 의 디자인을 그대로 가져옴 (합칠 때 같은 이름이라 충돌 없음) -->
         <style>
@@ -573,7 +577,7 @@
         }
     </style>
     <!-- ▼ 안전관리 모듈 (driver/ 와 합칠 때 이 두 파일만 불러오면 됨) -->
-    <link rel="stylesheet" href="safety-module.css">
+    <link rel="stylesheet" href="/safety/safety-module.css?v=2.26.12.012">
 </head>
 <body>
 <div id="drv-app">
@@ -662,7 +666,7 @@
 <!-- 토스트 -->
 <div id="drv-toast" class="drv-toast" role="status" aria-live="polite"></div>
 
-<script src="safety-module.js"></script>
+<script src="/safety/safety-module.js?v=2.26.12.012"></script>
 <script>
 (function () {
     'use strict';
@@ -862,10 +866,22 @@
     }
 
     /* ---------- 세션 · 안전관리 화면 ---------- */
-    function completeLogin(d, admin) {
+    async function completeLogin(d, admin) {
         S.session = { name: d.name, car4: d.car4, carFull: d.carFull, loginTs: Date.now(), admin: !!admin };
         if (!admin) { try { localStorage.setItem(CONFIG.SESSION_KEY, JSON.stringify({ name: d.name, carFull: d.carFull, until: Date.now() + CONFIG.SESSION_DAYS * 86400000 })); } catch (e) {} }
-        renderHome(); showScreen('drv-home');
+        if (!(await loadModule())) {
+            await iosAlert({ icon: '⚠️', title: '화면을 불러오지 못했어요', message: '인터넷 연결을 확인한 뒤 새로고침해 주세요.' });
+            return;
+        }
+        try { renderHome(); } catch (e) { console.error('[안전관리] 화면 오류', e); await iosAlert({ icon: '⚠️', title: '화면을 여는 중 오류가 났어요', message: '새로고침 후 다시 시도해 주세요.' }); return; }
+        showScreen('drv-home');
+    }
+    function loadModule() {
+        if (window.DrvSafety) return Promise.resolve(true);
+        return new Promise(res => {
+            const sc = document.createElement('script'); sc.src = '/safety/safety-module.js?v=2.26.12.012&r=' + Date.now();
+            sc.onload = () => res(!!window.DrvSafety); sc.onerror = () => res(false); document.head.appendChild(sc);
+        });
     }
     function renderHome() {
         $('#drv-home-name').textContent = S.session.name; $('#drv-home-hon').textContent = CONFIG.HONORIFIC;
