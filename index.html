@@ -2417,7 +2417,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.006</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.007</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -10067,6 +10067,7 @@
         aoa.push(row);
       });
       const cnt = sorted.filter(r => !r.excluded), sm = (f) => cnt.reduce((t, r) => t + f(r), 0);
+      aoa.push([]);
       aoa.push(['합계', '', '', '', '', '', sm(r => costRcAmounts(r).supply), sm(r => costRcAmounts(r).vat), sm(r => r.total)]);
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       const link = (cell, url) => { if (ws[cell] && /^https?:\/\//.test(url || '')) ws[cell].l = { Target: url, Tooltip: '영수증 사진 열기' }; };
@@ -10076,7 +10077,8 @@
         if (r.photos[0]) { if (ws['J' + row] && !ws['J' + row].v) ws['J' + row].v = '영수증'; link('J' + row, r.photos[0].dataUrl); }
         for (let k = 1; k < maxPhotos; k++) if (r.photos[k]) link(String.fromCharCode(76 + k - 1) + row, r.photos[k].dataUrl);
       });
-      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }, { s: { r: sorted.length + 4, c: 0 }, e: { r: sorted.length + 4, c: 5 } }];
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }, { s: { r: sorted.length + 5, c: 0 }, e: { r: sorted.length + 5, c: 5 } }];
+      ws['!rows'] = []; ws['!rows'][sorted.length + 4] = { hidden: true, hpt: 1 };
       ws['!autofilter'] = { ref: `A4:K${sorted.length + 4}` };
       ws['!cols'] = [...COST_DL_W, ...Array(maxPhotos - 1).fill(12)].map(w => ({ wch: w }));
       const wb = XLSX.utils.book_new();
@@ -10205,7 +10207,9 @@
           row.getCell(10).font = F({ color: { argb: r.excluded ? 'FFFF3B30' : 'FF0563C1' }, underline: true });
         });
         // 합계 행 (처리제외 건은 합계에서 뺌)
-        const last = first + sorted.length - 1, tot = last + 1;
+        // 합계 행은 숨긴 빈 행(gap) 아래에 : 엑셀이 필터를 쓸 때 바로 붙은 행을 범위에 덧붙이는 것을 막아, 어떤 열로 필터해도 합계가 숨겨지지 않음
+        const last = first + sorted.length - 1, gap = last + 1, tot = last + 2;
+        ws.getRow(gap).hidden = true; ws.getRow(gap).height = 1;
         ws.mergeCells(`A${tot}:F${tot}`);
         ws.getCell(`A${tot}`).value = '합계'; ws.getCell(`A${tot}`).font = F({ bold: true }); ws.getCell(`A${tot}`).alignment = { horizontal: 'center', vertical: 'middle' };
         const sumOf = (col) => sorted.reduce((t, r) => { if (r.excluded) return t; const a = costRcAmounts(r); return t + (col === 'G' ? a.supply : col === 'H' ? a.vat : r.total); }, 0);
@@ -10214,10 +10218,11 @@
           c.value = { formula: `SUMIF($J$${first}:$J$${last},"<>*(처리제외)",${col}${first}:${col}${last})`, result: sumOf(col) };
           c.numFmt = '#,##0'; c.font = F({ bold: true }); c.alignment = { horizontal: 'center', vertical: 'middle' };
         });
-        for (let r = 4; r <= tot; r++) ws.getRow(r).height = 19.50;
+        for (let r = 4; r <= tot; r++) if (r !== gap) ws.getRow(r).height = 19.50;
         ws.autoFilter = `A4:K${last}`;                                     // 필터 범위 = 머리글 ~ 마지막 데이터 (합계 행은 필터에 숨겨지지 않음)
         // 테두리 : 4행~합계 바깥 굵게 · 안쪽 실선
         for (let r = 4; r <= tot; r++) for (let c = 1; c <= 11; c++) {
+          if (r === gap) continue;
           const thin = { style: 'thin', color: { argb: 'FF000000' } }, thick = { style: 'medium', color: { argb: 'FF000000' } };
           ws.getRow(r).getCell(c).border = { top: r === 4 ? thick : thin, bottom: r === tot ? thick : thin, left: c === 1 ? thick : thin, right: c === 11 ? thick : thin };
         }
@@ -15097,7 +15102,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.006';
+    const APP_VER = 'v2.26.12.007';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15167,6 +15172,7 @@
       ['2026-12-01','004','비용 정산 비고에 영수증 사진 링크 다시 넣음'],
       ['2026-12-01','005','비용 정산 다운로드 파일명 (팀·센터 ##월 사용내역서(계정))'],
       ['2026-12-01','006','비용 정산 다운로드 필터 범위 지정 (합계 행 안 숨겨짐)'],
+      ['2026-12-01','007','비용 정산 합계 행이 어떤 열 필터에도 숨겨지지 않게'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
