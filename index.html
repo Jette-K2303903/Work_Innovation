@@ -2417,7 +2417,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.004</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.005</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -10080,7 +10080,7 @@
       ws['!cols'] = [...COST_DL_W, ...Array(maxPhotos - 1).fill(12)].map(w => ({ wch: w }));
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '비용 정산');
-      const fileName = `비용정산_${fileTag}.xlsx`;
+      const fileName = costDlFileName(list, arguments[2], arguments[3]);
       XLSX.writeFile(wb, fileName);
       closeCostDlModal();
       showModal('다운로드 완료', `'${fileName}' 파일이 정상 생성되어 다운로드되었습니다.`);
@@ -10138,13 +10138,22 @@
       costSetView('menu');
     }
     // 제목 : (팀 · 센터) ##월 (계정) 사용 내역  · 전체 다운로드는 '##월 모든범위 사용내역'
-    function costDlTitle(list, mode, acc) {
+    function costDlParts(list, mode, acc) {
       const months = [...new Set(list.map(r => String(r.date || '').slice(0, 7)).filter(Boolean))];
       const m = months.length === 1 ? +months[0].slice(5, 7) : new Date().getMonth() + 1;      // 한 달 자료면 그 달, 여러 달이면 다운로드한 달
-      if (mode === 'all') return `${costOrg} ${m}월 모든범위 사용내역`;
       const accs = [...new Set(list.map(r => r.accountName).filter(Boolean))];
-      const name = acc || (accs.length === 1 ? accs[0] : '모든범위');
+      const name = mode === 'all' ? '모든범위' : (acc || (accs.length === 1 ? accs[0] : '모든범위'));
+      return { m, name };
+    }
+    function costDlTitle(list, mode, acc) {
+      const { m, name } = costDlParts(list, mode, acc);
+      if (mode === 'all') return `${costOrg} ${m}월 모든범위 사용내역`;
       return `${costOrg} ${m}월 ${name} 사용 내역`;
+    }
+    // 파일명 : (팀 · 센터) ##월 사용내역서(계정).xlsx  · 설정 > 다운로드 제목을 바꾸면 파일명도 같이 바뀜
+    function costDlFileName(list, mode, acc) {
+      const { m, name } = costDlParts(list, mode, acc);
+      return `${costOrg} ${m}월 사용내역서(${name}).xlsx`.replace(/[\\/:*?"<>|]/g, '_');
     }
     const COST_DL_W = [13.13, 21.00, 68.50, 8.63, 5.88, 12.25, 13.50, 13.50, 13.50, 30.00, 8.38];
     const COST_DL_HEAD = ['일자', '거래처', '품명', '단위', '수량', '단가', '공급가', '부가세', '금액', '비고', '결제자'];
@@ -10232,7 +10241,7 @@
           });
         });
         const buf = await wb.xlsx.writeBuffer();
-        const fileName = `비용정산_${fileTag}.xlsx`;
+        const fileName = costDlFileName(list, mode, acc);
         const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
         const aEl = document.createElement('a'); aEl.href = url; aEl.download = fileName; document.body.appendChild(aEl); aEl.click(); aEl.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
@@ -15086,7 +15095,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.004';
+    const APP_VER = 'v2.26.12.005';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15154,6 +15163,7 @@
       ['2026-12-01','002','새로고침해도 보던 화면 유지, 비용 정산 다운로드 양식'],
       ['2026-12-01','003','비용 정산 다운로드 보완(결제자 이름만·비고=품명·가운데·BOX), 다운로드 제목 설정'],
       ['2026-12-01','004','비용 정산 비고에 영수증 사진 링크 다시 넣음'],
+      ['2026-12-01','005','비용 정산 다운로드 파일명 (팀·센터 ##월 사용내역서(계정))'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
