@@ -2417,7 +2417,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.003</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.004</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -10073,7 +10073,7 @@
       sorted.forEach((r, idx) => {
         const row = idx + 5;
         ['F', 'G', 'H', 'I'].forEach(col => { if (ws[col + row]) ws[col + row].z = '#,##0'; });
-        if (r.photos[0]) link('J' + row, r.photos[0].dataUrl);
+        if (r.photos[0]) { if (ws['J' + row] && !ws['J' + row].v) ws['J' + row].v = '영수증'; link('J' + row, r.photos[0].dataUrl); }
         for (let k = 1; k < maxPhotos; k++) if (r.photos[k]) link(String.fromCharCode(76 + k - 1) + row, r.photos[k].dataUrl);
       });
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }, { s: { r: sorted.length + 4, c: 0 }, e: { r: sorted.length + 4, c: 5 } }];
@@ -10189,7 +10189,10 @@
           const row = ws.getRow(first + idx);
           costDlRow(r).forEach((v, i) => { const c = row.getCell(i + 1); c.value = v; c.font = F(); c.alignment = { vertical: 'middle', horizontal: 'center' }; });   // B~K 가운데
           ['E', 'F', 'G', 'H', 'I'].forEach(col => { row.getCell(col).numFmt = '#,##0'; });
-          if (r.excluded) row.getCell('J').font = F({ color: { argb: 'FFFF3B30' } });       // 처리제외 : 빨간 글씨 · 합계에서 뺌
+          // 비고 = 품명 · 누르면 그 영수증 사진 시트로 이동 (처리제외는 빨간 글씨 · 합계에서 뺌)
+          const jt = costDlRow(r)[9];
+          row.getCell(10).value = { text: jt || '영수증', hyperlink: `#'${names[idx].replace(/'/g, "''")}'!A1` };
+          row.getCell(10).font = F({ color: { argb: r.excluded ? 'FFFF3B30' : 'FF0563C1' }, underline: true });
         });
         // 합계 행 (처리제외 건은 합계에서 뺌)
         const last = first + sorted.length - 1, tot = last + 1;
@@ -15083,7 +15086,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.003';
+    const APP_VER = 'v2.26.12.004';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15150,6 +15153,7 @@
       ['2026-12-01','001','파렛트 입고현황 작성인원 이름 미리보기'],
       ['2026-12-01','002','새로고침해도 보던 화면 유지, 비용 정산 다운로드 양식'],
       ['2026-12-01','003','비용 정산 다운로드 보완(결제자 이름만·비고=품명·가운데·BOX), 다운로드 제목 설정'],
+      ['2026-12-01','004','비용 정산 비고에 영수증 사진 링크 다시 넣음'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
