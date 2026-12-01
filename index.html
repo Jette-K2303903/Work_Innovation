@@ -2518,7 +2518,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.010</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.011</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -4381,6 +4381,7 @@
       homeFooterBar.classList.add('hidden');
       palletViewArea.classList.add('hidden');
       contactsViewArea.classList.add('hidden');
+      document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));   // 다른 화면 모두 숨김 (화면 겹침 방지)
       uploadHistoryViewArea.classList.remove('hidden');
       document.getElementById('uploadManageViewArea').classList.add('hidden');
       document.getElementById('sectionVehicleViewArea').classList.add('hidden');
@@ -5988,6 +5989,7 @@
       document.getElementById('issueSheetViewArea').classList.add('hidden');
       document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
+      document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));   // 다른 화면 모두 숨김 (화면 겹침 방지)
       palletViewArea.classList.remove('hidden');
       headerPageTitle.textContent = '파렛트 입고현황';
       palletLoadState = { status: 'loading', message: '' };
@@ -6474,6 +6476,7 @@
       document.getElementById('issueSheetViewArea').classList.add('hidden');
       document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
+      document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));   // 다른 화면 모두 숨김 (화면 겹침 방지)
       contactsViewArea.classList.remove('hidden');
       headerPageTitle.textContent = '연락처';
 
@@ -8404,6 +8407,7 @@
       document.getElementById('issueSheetViewArea').classList.add('hidden');
       document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
+      document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));   // 다른 화면 모두 숨김 (화면 겹침 방지)
       document.getElementById('sectionVehicleViewArea').classList.remove('hidden');
       headerPageTitle.textContent = '구간차량 관리';
       switchSectionTab(currentSectionTab);
@@ -8447,8 +8451,8 @@
     // driver/index.html 이 '관리자 보기'로 열려도 되는지 확인 요청 → 사무실 로그인 상태일 때만 허용
     window.addEventListener('message', (e) => {
       if (e.origin !== location.origin || !e.data || e.data.type !== 'drv:admin-hello') return;
-      const frame = document.getElementById('svDriverFrame');
-      if (!frame || e.source !== frame.contentWindow) return;
+      const ok = ['svDriverFrame', 'sfFrame'].some(id => { const f = document.getElementById(id); return f && e.source === f.contentWindow; });
+      if (!ok) return;
       e.source.postMessage({ type: 'drv:admin-ok', ok: !!(isLoggedIn && currentRole === 'office') }, location.origin);
     });
     async function svDrvLoad(showError) {
@@ -10786,6 +10790,7 @@
       document.getElementById('specialNotesViewArea').classList.add('hidden');
       document.getElementById('issueSheetViewArea').classList.add('hidden');
       document.getElementById('safetyViewArea').classList.add('hidden');
+      document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));   // 다른 화면 모두 숨김 (화면 겹침 방지)
       document.getElementById('costViewArea').classList.remove('hidden');
       headerPageTitle.textContent = '비용관리';
       costState.period = 'm' + (new Date().getMonth() + 1);   // 이번 달 자동 매칭 (변경 가능)
@@ -10809,6 +10814,7 @@
       document.getElementById('costViewArea').classList.add('hidden');
       document.getElementById('issueSheetViewArea').classList.add('hidden');
       document.getElementById('safetyViewArea').classList.add('hidden');
+      document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));   // 다른 화면 모두 숨김 (화면 겹침 방지)
       document.getElementById('specialNotesViewArea').classList.remove('hidden');
       headerPageTitle.textContent = '매장정보 관리';
     }
@@ -15240,7 +15246,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.010';
+    const APP_VER = 'v2.26.12.011';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15314,6 +15320,7 @@
       ['2026-12-01','008','비용 정산 합계를 필터로 보이는 행만 더하게'],
       ['2026-12-01','009','차감이고 목록 글자 드래그 선택, 제품명 누르면 복사'],
       ['2026-12-01','010','안전관리(월임 차량 사진 업로드 · 기사별 업로드율 · 다운로드), 화면전환 아이콘 이동'],
+      ['2026-12-01','011','안전관리 후 다른 메뉴로 갈 때 화면 겹침 수정, 안전관리 기사 페이지를 Delivery Connect 디자인으로'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -17186,6 +17193,7 @@
       document.getElementById('sectionVehicleViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
       document.getElementById('specialNotesViewArea').classList.add('hidden');
+      document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));   // 다른 화면 모두 숨김 (화면 겹침 방지)
       document.getElementById('issueSheetViewArea').classList.remove('hidden');
       headerPageTitle.textContent = '특이사항 관리';
       isState.panels = { chat: false, log: false };     // 들어올 때마다 기본은 접힘
@@ -17502,7 +17510,6 @@
     // ===== 안전관리 (월임 차량 사진 · safety_uploads) =====
     const SF = { tab: 'home', ym: '', drivers: [], uploads: [], sel: null, q: '', timer: 0, dispatchDate: '' };
     const SF_TARGET = 85, SF_TABLE = 'safety_uploads';
-    window.sfAdminOk = () => isLoggedIn === true && currentRole === 'office';          // 기사 화면 미리보기(iframe)가 관리자인지 확인
     const sfKst = (d) => (d || new Date()).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
     function sfOpDays(ym, today) {                                         // 운영일 = 일요일을 뺀 날 (이번 달은 오늘까지, 앞으로의 달은 0)
       const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate();
@@ -17624,7 +17631,7 @@
       const d = SF.drivers.find(x => x.name === name) || {};
       document.getElementById('sfPhoneTitle').textContent = `${name} 기사님 화면`;
       const f = document.getElementById('sfFrame');
-      f.src = `${sfUrl()}?preview=${encodeURIComponent(name)}&car=${encodeURIComponent(d.car || '')}&t=${Date.now()}`;
+      f.src = `${sfUrl()}?admin=1&name=${encodeURIComponent(name)}&car=${encodeURIComponent(d.car || '')}&t=${Date.now()}`;
       f.classList.remove('hidden'); document.getElementById('sfPhoneEmpty').classList.add('hidden');
     }
     function sfReloadPhone() { if (SF.sel) sfOpenDriver(SF.sel, true); }
@@ -17908,6 +17915,7 @@
       document.getElementById('issueSheetViewArea').classList.add('hidden');
       document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
+      document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));   // 다른 화면 모두 숨김 (화면 겹침 방지)
       document.getElementById('uploadManageViewArea').classList.remove('hidden');
       headerPageTitle.textContent = '업로드 관리';
     }
