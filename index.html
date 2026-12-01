@@ -2393,7 +2393,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.11.076</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.001</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -3265,6 +3265,60 @@
         if (!authorInput.contains(e.target) && !authorSuggestBox.contains(e.target)) authorSuggestBox.classList.add('hidden');
       });
     }
+
+    // 파렛트 입고현황 '작성인원' : 홈 화면 작성자와 같은 미리보기 (표 안 새 행 · 수정 창)
+    const pwSel = 'input[data-field="worker"], #p_worker';
+    let pwInput = null, pwSeq = 0, pwPicked = false;
+    function pwBox() {
+      let b = document.getElementById('pwSuggestBox'); if (b) return b;
+      b = document.createElement('div'); b.id = 'pwSuggestBox';
+      b.className = 'hidden bg-white/95 backdrop-blur-xl rounded-xl border border-gray-200/90 shadow-xl max-h-48 overflow-y-auto no-scrollbar divide-y divide-gray-100';
+      b.style.cssText = 'position:fixed;z-index:70;min-width:180px';
+      b.addEventListener('mousedown', (e) => e.preventDefault());              // 고르는 동안 입력칸 포커스 유지
+      b.addEventListener('click', (e) => {
+        const it = e.target.closest('[data-author-val]'); if (!it || !pwInput) return;
+        pwInput.value = it.getAttribute('data-author-val');
+        pwPicked = true; pwInput.dispatchEvent(new Event('input', { bubbles: true })); pwPicked = false;         // 표 안 새 행 : 임시 저장(updateDraftField)도 함께
+        pwHide();
+      });
+      document.body.appendChild(b);
+      return b;
+    }
+    function pwHide() { const b = document.getElementById('pwSuggestBox'); if (b) b.classList.add('hidden'); }
+    function pwPlace() {
+      const b = document.getElementById('pwSuggestBox'); if (!b || !pwInput) return;
+      const r = pwInput.getBoundingClientRect();
+      const w = Math.max(180, r.width), below = window.innerHeight - r.bottom;
+      b.style.width = w + 'px';
+      b.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+      if (below < 210 && r.top > below) { b.style.top = ''; b.style.bottom = (window.innerHeight - r.top + 6) + 'px'; }
+      else { b.style.bottom = ''; b.style.top = (r.bottom + 6) + 'px'; }
+    }
+    async function pwRender(input) {
+      pwInput = input; const seq = ++pwSeq;
+      const kw = input.value.trim(), list = await loadAuthorNames();
+      if (seq !== pwSeq || document.activeElement !== input) return;
+      const seen = new Set();
+      const filtered = list.filter(r => { if (!r.name || seen.has(r.name)) return false; seen.add(r.name); return !kw || r.name.toLowerCase().includes(kw.toLowerCase()); });
+      const b = pwBox();
+      if (!filtered.length) { b.classList.add('hidden'); return; }
+      b.innerHTML = filtered.map(r => `
+        <div class="px-4 py-2.5 hover:bg-blue-50 active:bg-blue-100 flex items-center justify-between cursor-pointer transition-colors" data-author-val="${svEsc(r.name)}">
+          <div class="flex items-center space-x-2 min-w-0">
+            <i class="ph-bold ph-user text-gray-400 text-xs"></i>
+            <span class="text-[14px] text-gray-800 truncate">${svEsc(r.name)}</span>
+            ${r.role && r.role !== '-' ? `<span class="text-[11px] text-gray-400 truncate">${svEsc(r.role)}</span>` : ''}
+          </div>
+          <i class="ph-bold ph-arrow-up-left text-xs text-gray-300"></i>
+        </div>`).join('');
+      b.classList.remove('hidden'); pwPlace();
+    }
+    document.addEventListener('focusin', (e) => { const t = e.target; if (t && t.matches && t.matches(pwSel)) { t.setAttribute('autocomplete', 'off'); pwRender(t); } });
+    document.addEventListener('input', (e) => { const t = e.target; if (!pwPicked && t && t.matches && t.matches(pwSel)) pwRender(t); });
+    document.addEventListener('focusout', (e) => { if (e.target === pwInput) setTimeout(() => { if (document.activeElement !== pwInput) pwHide(); }, 150); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pwHide(); });
+    window.addEventListener('scroll', () => { const b = document.getElementById('pwSuggestBox'); if (b && !b.classList.contains('hidden')) pwPlace(); }, true);
+    window.addEventListener('resize', pwHide);
 
     // ==========================================
     // [매장명 / 제품명 자동완성] Supabase 조회
@@ -14939,7 +14993,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.11.076';
+    const APP_VER = 'v2.26.12.001';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15003,6 +15057,7 @@
       ['2026-11-23','074','새 버전 알림(때때)·업데이트 내역, 출고매장 비우면 - 로 저장'],
       ['2026-11-27','075','인수인계 인쇄를 인쇄 전용 창으로 (인쇄 중 오류 방지)'],
       ['2026-11-28','076','오류 자동 기록 (화면 오류 · 비정상 종료 의심), 매주 보고서'],
+      ['2026-12-01','001','파렛트 입고현황 작성인원 이름 미리보기'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
