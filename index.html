@@ -85,6 +85,9 @@
     #isSuggest .it { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; cursor: pointer; font-size: 12.5px; }
     #isSuggest .it.on, #isSuggest .it:hover { background: #EFF6FF; }
     body.is-fullview #ibLauncher, body.is-fullview #ibPanel, body.is-fullview #ibBtn { display: none !important; }
+    /* 차감이고 목록 : 제품코드 · 제품명 · 온도 · 수량 · 비고 글자 드래그 선택 가능 */
+    [data-list-body] td:not(:first-child) { user-select: text; -webkit-user-select: text; }
+    [data-list-body] td[data-copy] { cursor: copy; }
     /* 새 버전 알림 (때때) : 확대 상태에서도 보임 */
     #upNote { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 84px); z-index: 48; display: flex; align-items: flex-end; gap: 10px; pointer-events: none; }
     @media (min-width: 1024px) { #upNote { right: 24px; bottom: 24px; } }
@@ -2417,7 +2420,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.008</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.009</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -11285,7 +11288,7 @@
       body.innerHTML = rows.length ? rows.map(r => `<tr class="border-t border-gray-100 ${L.checked.has(r.id) ? 'bg-blue-50/60' : peerSel.has(r.id) ? 'bg-orange-50/70' : ''}">
           <td class="px-2 py-2 text-center"><input type="checkbox" data-tab-check="${r.id}" ${L.checked.has(r.id) ? 'checked' : ''} class="w-3.5 h-3.5 align-middle"></td>
           <td class="px-2 py-2 font-mono text-[12px] text-gray-700 truncate">${svEsc(r.product_code || '')}</td>
-          <td class="px-2 py-2 text-gray-900 font-semibold truncate">${peerSel.has(r.id) ? `<span class="mr-1 px-1.5 py-0.5 rounded-md text-white text-[10px] font-bold" style="background:${isColor(peerSel.get(r.id))}" title="${svEsc(peerSel.get(r.id))} 님이 체크함">${svEsc(isShort(peerSel.get(r.id)))}</span>` : ''}${svEsc(r.product_name || '')}</td>
+          <td class="px-2 py-2 text-gray-900 font-semibold truncate" data-copy="${svEsc(r.product_name || '')}" title="누르면 제품명 복사">${peerSel.has(r.id) ? `<span class="mr-1 px-1.5 py-0.5 rounded-md text-white text-[10px] font-bold" style="background:${isColor(peerSel.get(r.id))}" title="${svEsc(peerSel.get(r.id))} 님이 체크함">${svEsc(isShort(peerSel.get(r.id)))}</span>` : ''}${svEsc(r.product_name || '')}</td>
           <td class="px-2 py-2 text-gray-600 truncate">${svEsc(r.temperature || '')}</td>
           <td class="px-2 py-2 text-right font-bold text-gray-900">${svEsc(r.qty || '')}</td>
           <td class="px-2 py-2 text-gray-700 truncate cursor-text hover:bg-blue-50/60" data-note-id="${r.id}" title="${svEsc(r.note || '눌러서 비고 입력')}">${r.note ? svEsc(r.note) : '<span class="text-gray-300">비고</span>'}</td></tr>`).join('')
@@ -11293,6 +11296,19 @@
       const ca = document.querySelector(`[data-tab-all="${CSS.escape(key)}"]`); if (ca) { ca.checked = all.length > 0 && L.checked.size === all.length; ca.indeterminate = L.checked.size > 0 && L.checked.size < all.length; }
       const ob = isEl('isTabOutBtn_' + key); if (ob) { ob.disabled = !L.checked.size; ob.querySelector('span').textContent = L.checked.size ? `출고 (${L.checked.size})` : '출고'; }
     }
+    // 제품명 칸 : 누르면 복사 (Ctrl+C 와 같음) · 드래그로 글자를 고르는 중이거나 마우스를 끌었으면 복사하지 않음
+    let isCopyDown = null;
+    isEl('isTabPane').addEventListener('pointerdown', (e) => { isCopyDown = e.target.closest('[data-list-body] td[data-copy]') ? { x: e.clientX, y: e.clientY } : null; });
+    isEl('isTabPane').addEventListener('click', (e) => {
+      const td = e.target.closest('[data-list-body] td[data-copy]'); if (!td || !isCopyDown) return;
+      const moved = Math.abs(e.clientX - isCopyDown.x) > 4 || Math.abs(e.clientY - isCopyDown.y) > 4; isCopyDown = null;
+      if (moved || e.detail > 1) return;                                   // 끌기 · 더블클릭(단어 선택)은 그대로
+      const sel = window.getSelection && String(window.getSelection() || ''); if (sel.trim()) return;   // 글자를 고른 상태
+      const t = td.dataset.copy; if (!t) return;
+      const ok = () => showToastNotification('복사', `'${t}' 복사했어요.`, 'info');
+      const legacy = () => { try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); ok(); } catch (er) {} };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, legacy); else legacy();
+    });
     // 비고 칸 : 눌러서 바로 고치기 (Enter · 칸 밖 클릭 = 저장, Esc = 취소)
     isEl('isTabPane').addEventListener('click', (e) => {
       const td = e.target.closest('[data-note-id]'); if (!td || td.querySelector('input')) return;
@@ -15103,7 +15119,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.008';
+    const APP_VER = 'v2.26.12.009';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15175,6 +15191,7 @@
       ['2026-12-01','006','비용 정산 다운로드 필터 범위 지정 (합계 행 안 숨겨짐)'],
       ['2026-12-01','007','비용 정산 합계 행이 어떤 열 필터에도 숨겨지지 않게'],
       ['2026-12-01','008','비용 정산 합계를 필터로 보이는 행만 더하게'],
+      ['2026-12-01','009','차감이고 목록 글자 드래그 선택, 제품명 누르면 복사'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
