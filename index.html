@@ -559,10 +559,16 @@
         <span id="headerPageTitle" class="font-semibold text-[17px] text-black tracking-tight">제품 특이사항 접수</span>
       </div>
 
+      <div class="flex items-center gap-2">
+      <!-- 화면전환 (PC ↔ 모바일 최적화) : 로그인 시 홈화면 상자 왼쪽 -->
+      <button id="screenSwitchBtn" type="button" onclick="toggleOfficeDisplayMode()" title="화면전환" class="hidden ios-btn-tap w-9 h-9 bg-blue-50 active:bg-blue-100 text-[#007AFF] border border-blue-100 rounded-xl flex items-center justify-center font-bold text-lg">
+        <i id="screenSwitchBtnIcon" class="ph-bold ph-desktop"></i>
+      </button>
       <!-- 우측 상단 파란색 홈화면 상자 버튼 -->
       <button id="homeBlueBtn" type="button" title="홈화면" class="ios-btn-tap w-9 h-9 bg-[#007AFF] active:bg-[#0062CC] text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-md shadow-blue-500/30">
         <i class="ph-bold ph-house"></i>
       </button>
+      </div>
     </header>
 
     <!-- [1. 홈 / 물류 접수 메인 영역] -->
@@ -1230,6 +1236,98 @@
     </main>
 
     <!-- [특이사항 관리 뷰 (사무실 전용) : 실시간 협업 시트] -->
+    <!-- ============ 안전관리 (월임 차량 사진) : 홈화면 · 기사 관리 · 센터 관리 ============ -->
+    <main id="safetyViewArea" class="hidden flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 sm:px-5 pt-3 pb-8 flex flex-col">
+      <div class="flex items-center gap-2 mb-2.5">
+        <div id="sfTabs" class="flex-1 min-w-0 flex bg-gray-200/80 p-1 rounded-2xl ios-card-shadow overflow-x-auto no-scrollbar">
+          <button type="button" data-sf-tab="home" onclick="sfSwitch('home')" class="segment-tab active flex-1 min-w-[84px] py-2 px-2 text-[12px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"><i class="ph-bold ph-house text-sm"></i><span>홈화면</span></button>
+          <button type="button" data-sf-tab="driver" onclick="sfSwitch('driver')" class="segment-tab flex-1 min-w-[84px] py-2 px-2 text-[12px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"><i class="ph-bold ph-steering-wheel text-sm"></i><span>기사 관리</span></button>
+          <button type="button" data-sf-tab="center" onclick="sfSwitch('center')" class="segment-tab flex-1 min-w-[84px] py-2 px-2 text-[12px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"><i class="ph-bold ph-buildings text-sm"></i><span>센터 관리</span></button>
+        </div>
+      </div>
+
+      <!-- 홈화면 : 기사별 이번 달 업로드 % 카드 · 다운로드 -->
+      <div id="sfHomePane" class="space-y-3">
+        <section class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-[16px] font-bold text-gray-900 tracking-tight">안전관리</h3>
+              <p id="sfMeta" class="text-[11.5px] text-gray-500 truncate">불러오는 중…</p>
+            </div>
+            <div class="flex items-center gap-2 flex-none">
+              <div class="flex items-center gap-0.5 bg-gray-100 rounded-xl p-0.5">
+                <button type="button" onclick="sfMonth(-1)" class="ios-btn-tap w-8 h-8 rounded-lg text-gray-700 hover:bg-white"><i class="ph-bold ph-caret-left"></i></button>
+                <span id="sfMonthLabel" class="min-w-[92px] text-center text-[13px] font-bold text-gray-900"></span>
+                <button type="button" onclick="sfMonth(1)" class="ios-btn-tap w-8 h-8 rounded-lg text-gray-700 hover:bg-white"><i class="ph-bold ph-caret-right"></i></button>
+              </div>
+              <button type="button" onclick="sfLoad(true)" class="ios-btn-tap px-3 py-2 rounded-xl bg-gray-100 text-gray-700 text-[12.5px] font-bold">새로고침</button>
+              <button type="button" onclick="sfDownload()" class="ios-btn-tap px-3 py-2 rounded-xl bg-[#007AFF] text-white text-[12.5px] font-bold flex items-center gap-1"><i class="ph-bold ph-download-simple"></i>다운로드</button>
+            </div>
+          </div>
+          <div id="sfSummary" class="mt-3 grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))"></div>
+          <p class="mt-2 text-[11px] text-gray-400">업로드율 = 사진을 올린 날 ÷ 운영일(일요일 제외, 이번 달은 오늘까지) · 기준 85%</p>
+        </section>
+        <div id="sfCards" class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))"></div>
+      </div>
+
+      <!-- 기사 관리 : 기사용 페이지 주소 · 기사 목록 · 기사 화면(관리자 보기) · 올린 사진 -->
+      <div id="sfDriverPane" class="hidden space-y-3">
+        <section class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-green-50 text-[#34C759] flex items-center justify-center flex-none"><i class="ph-bold ph-link text-lg"></i></div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[11px] font-bold text-gray-500">기사님 공유 주소 (월임 차량 기사 · 이름 검색 → 차량번호 뒤 4자리 → 사진 업로드)</p>
+              <p id="sfDriverUrl" class="truncate text-[13px] font-semibold text-gray-800 select-all"></p>
+            </div>
+            <button type="button" onclick="sfCopyUrl()" class="flex-none px-3 py-2 rounded-xl bg-gray-100 text-gray-800 text-[12px] font-bold active:scale-[0.97] transition-transform">복사</button>
+            <button type="button" onclick="window.open(sfUrl(), '_blank')" class="flex-none px-3 py-2 rounded-xl bg-[#007AFF] text-white text-[12px] font-bold active:scale-[0.97] transition-transform">열기</button>
+          </div>
+        </section>
+        <div class="flex flex-wrap gap-3 items-start">
+          <section class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4 min-w-0" style="flex:1 1 340px">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="min-w-0">
+                <h3 class="text-[15px] font-bold text-gray-900 tracking-tight">월임 차량 기사</h3>
+                <p id="sfDrvMeta" class="text-[11.5px] text-gray-500 truncate">불러오는 중…</p>
+              </div>
+              <button type="button" onclick="sfLoad(true)" class="flex-none text-[12px] font-bold text-[#007AFF] px-2.5 py-1.5 rounded-lg bg-blue-50">새로고침</button>
+            </div>
+            <input id="sfDrvSearch" type="search" oninput="SF.q = this.value.trim(); sfRenderDriverList()" placeholder="기사명 · 차량번호 검색" style="display:block;width:100%" class="mb-3 px-3 py-2.5 rounded-xl bg-gray-100 text-[14px] font-semibold text-gray-900 outline-none">
+            <div id="sfDrvList" class="space-y-2 max-h-[420px] overflow-y-auto no-scrollbar"></div>
+            <div class="mt-4 pt-3 border-t border-gray-100">
+              <div class="flex items-center justify-between mb-2"><h4 id="sfPhotoTitle" class="text-[14px] font-bold text-gray-900">올린 사진</h4><span id="sfPhotoMeta" class="text-[11.5px] text-gray-500"></span></div>
+              <div id="sfPhotos" class="space-y-2"></div>
+            </div>
+          </section>
+          <section class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4 min-w-0" style="flex:1 1 360px;max-width:440px">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="min-w-0">
+                <h3 id="sfPhoneTitle" class="text-[14px] font-bold text-gray-900 truncate">기사 화면</h3>
+                <p class="text-[11px] text-gray-500">선택한 기사님이 보는 화면이에요 (미리보기에서는 업로드 안 됨)</p>
+              </div>
+              <button type="button" onclick="sfReloadPhone()" class="flex-none text-[12px] font-bold text-[#007AFF] px-2.5 py-1.5 rounded-lg bg-blue-50">다시 열기</button>
+            </div>
+            <div class="relative mx-auto w-full max-w-[390px] h-[720px] rounded-[36px] border-[10px] border-gray-900 overflow-hidden bg-[#F2F2F7] shadow-xl">
+              <div id="sfPhoneEmpty" class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+                <i class="ph-bold ph-hand-tap text-4xl text-gray-300 mb-2"></i>
+                <p class="text-[14px] font-bold text-gray-500">왼쪽에서 기사님을 선택하세요</p>
+                <p class="text-[12px] text-gray-400 mt-1">그 기사님 화면이 그대로 열립니다</p>
+              </div>
+              <iframe id="sfFrame" title="안전관리 기사 화면 미리보기" class="hidden w-full h-full border-0"></iframe>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 센터 관리 : 준비 중 -->
+      <div id="sfCenterPane" class="hidden flex-1 bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-6 flex flex-col items-center justify-center text-center min-h-[280px]">
+        <div class="w-14 h-14 rounded-2xl bg-green-50 text-[#34C759] flex items-center justify-center mb-3"><i class="ph-bold ph-buildings text-3xl"></i></div>
+        <h3 class="text-[17px] font-bold text-gray-900 tracking-tight">센터 관리</h3>
+        <p class="text-[13px] text-gray-500 mt-1 leading-relaxed">이 기능은 준비 중입니다. 추후 개발 예정이에요.</p>
+        <span class="mt-3 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-full">준비 중</span>
+      </div>
+    </main>
+
     <main id="issueSheetViewArea" class="hidden flex-1 min-h-0 overflow-hidden px-3 sm:px-5 pt-3 pb-3 flex flex-col">
       <!-- 탭 : 홈화면 · 웰스토리 · 유통물류 · 원앤원 + 사용자 추가 -->
       <div class="flex items-center gap-2 mb-2.5">
@@ -2420,7 +2518,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.009</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.010</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -2469,6 +2567,19 @@
                 <span class="text-[16px] font-medium text-gray-800">특이사항 관리</span>
               </div>
               <div class="flex items-center gap-2"><span id="issueMenuBadge" class="hidden min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#FF3B30] text-white text-[11.5px] font-extrabold leading-[22px] text-center" title="나를 태그한 메시지"></span><i class="ph-bold ph-caret-right text-gray-300"></i></div>
+            </a>
+          </div>
+
+          <!-- 안전관리 (사무실 전용 · 월임 차량 사진) -->
+          <div id="safetyMenuCard" class="hidden mt-3 bg-white rounded-2xl border border-gray-200/80 ios-card-shadow overflow-hidden">
+            <a href="javascript:void(0)" onclick="handleMenuClick('안전관리')" class="ios-btn-tap flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition-colors">
+              <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 rounded-lg bg-green-50 text-[#34C759] flex items-center justify-center">
+                  <i class="ph-bold ph-shield-check text-lg"></i>
+                </div>
+                <span class="text-[16px] font-medium text-gray-800">안전관리</span>
+              </div>
+              <i class="ph-bold ph-caret-right text-gray-300"></i>
             </a>
           </div>
         </div>
@@ -4275,6 +4386,7 @@
       document.getElementById('sectionVehicleViewArea').classList.add('hidden');
       document.getElementById('specialNotesViewArea').classList.add('hidden');
       document.getElementById('issueSheetViewArea').classList.add('hidden');
+      document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
       headerPageTitle.textContent = '업로드 내역';
       incidentLoadState = { status: 'loading', message: '' };
@@ -4719,6 +4831,7 @@
       document.getElementById('sectionVehicleViewArea').classList.add('hidden');
       document.getElementById('specialNotesViewArea').classList.add('hidden');
       document.getElementById('issueSheetViewArea').classList.add('hidden');
+      document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
       palletViewArea.classList.add('hidden');
       contactsViewArea.classList.add('hidden');
@@ -5137,6 +5250,7 @@
       document.getElementById('sectionVehicleViewArea').classList.add('hidden');
       document.getElementById('specialNotesViewArea').classList.add('hidden');
       document.getElementById('issueSheetViewArea').classList.add('hidden');
+      document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
       mainScrollArea.classList.remove('hidden');
       homeFooterBar.classList.remove('hidden');
@@ -5159,7 +5273,7 @@
     }
 
     function navigateHome() {
-      if (!palletViewArea.classList.contains('hidden') || !contactsViewArea.classList.contains('hidden') || !uploadHistoryViewArea.classList.contains('hidden') || !document.getElementById('uploadManageViewArea').classList.contains('hidden') || !document.getElementById('sectionVehicleViewArea').classList.contains('hidden') || !document.getElementById('specialNotesViewArea').classList.contains('hidden') || !document.getElementById('costViewArea').classList.contains('hidden')) {
+      if (!palletViewArea.classList.contains('hidden') || !contactsViewArea.classList.contains('hidden') || !uploadHistoryViewArea.classList.contains('hidden') || !document.getElementById('uploadManageViewArea').classList.contains('hidden') || !document.getElementById('sectionVehicleViewArea').classList.contains('hidden') || !document.getElementById('specialNotesViewArea').classList.contains('hidden') || !document.getElementById('costViewArea').classList.contains('hidden') || !document.getElementById('safetyViewArea').classList.contains('hidden')) {
         resetToHome();
         return;
       }
@@ -5467,15 +5581,13 @@
         document.body.classList.remove('office-mode');
       }
 
-      if (screenSwitchContainer) {
-        if (isLoggedIn) {
-          screenSwitchContainer.classList.remove('hidden');
-          if (screenSwitchBadge) {
-            screenSwitchBadge.textContent = officeDisplayMode === 'pc' ? '현재: PC 최적화' : '현재: 모바일 최적화';
-          }
-        } else {
-          screenSwitchContainer.classList.add('hidden');
-        }
+      if (screenSwitchContainer) screenSwitchContainer.classList.add('hidden');          // 메뉴 안 화면전환은 머리글 아이콘으로 옮김
+      const _ssb = document.getElementById('screenSwitchBtn');
+      if (_ssb) {
+        _ssb.classList.toggle('hidden', !isLoggedIn);
+        const pc = officeDisplayMode === 'pc';
+        _ssb.title = `화면전환 (지금: ${pc ? 'PC 최적화' : '모바일 최적화'} · 누르면 ${pc ? '모바일' : 'PC'} 화면으로)`;
+        const ic = document.getElementById('screenSwitchBtnIcon'); if (ic) ic.className = 'ph-bold ' + (pc ? 'ph-desktop' : 'ph-device-mobile');
       }
 
       if (isLoggedIn && currentRole === 'office') {
@@ -5525,6 +5637,8 @@
       if (_cv && !_cv.classList.contains('hidden') && !(isLoggedIn && currentRole === 'office')) resetToHome();
       const _sn = document.getElementById('specialNotesViewArea');
       if (_sn && !_sn.classList.contains('hidden') && !(isLoggedIn && currentRole === 'office')) resetToHome();
+      const _sf = document.getElementById('safetyViewArea');
+      if (_sf && !_sf.classList.contains('hidden') && !(isLoggedIn && currentRole === 'office')) resetToHome();
       if (typeof updateContactToolbarPermissions === 'function') {
         updateContactToolbarPermissions();
       }
@@ -5872,6 +5986,7 @@
       document.getElementById('sectionVehicleViewArea').classList.add('hidden');
       document.getElementById('specialNotesViewArea').classList.add('hidden');
       document.getElementById('issueSheetViewArea').classList.add('hidden');
+      document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
       palletViewArea.classList.remove('hidden');
       headerPageTitle.textContent = '파렛트 입고현황';
@@ -6357,6 +6472,7 @@
       document.getElementById('sectionVehicleViewArea').classList.add('hidden');
       document.getElementById('specialNotesViewArea').classList.add('hidden');
       document.getElementById('issueSheetViewArea').classList.add('hidden');
+      document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
       contactsViewArea.classList.remove('hidden');
       headerPageTitle.textContent = '연락처';
@@ -6999,6 +7115,8 @@
       if (_costCard) _costCard.classList.toggle('hidden', !(isLoggedIn && currentRole === 'office'));
       const _issueCard = document.getElementById('issueMenuCard');
       if (_issueCard) _issueCard.classList.toggle('hidden', !(isLoggedIn && currentRole === 'office'));
+      const _safeCard = document.getElementById('safetyMenuCard');
+      if (_safeCard) _safeCard.classList.toggle('hidden', !(isLoggedIn && currentRole === 'office'));
       setTimeout(() => { try { isRefreshMentionBadge(); } catch (e) {} try { ibUpdateLauncher(); } catch (e) {} try { uhLiveStart(); uhPendRefresh(); } catch (e) {} }, 0);
       
       const filtered = navigationMenus.filter(m => {
@@ -8284,6 +8402,7 @@
       document.getElementById('uploadManageViewArea').classList.add('hidden');
       document.getElementById('specialNotesViewArea').classList.add('hidden');
       document.getElementById('issueSheetViewArea').classList.add('hidden');
+      document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
       document.getElementById('sectionVehicleViewArea').classList.remove('hidden');
       headerPageTitle.textContent = '구간차량 관리';
@@ -10666,6 +10785,7 @@
       document.getElementById('sectionVehicleViewArea').classList.add('hidden');
       document.getElementById('specialNotesViewArea').classList.add('hidden');
       document.getElementById('issueSheetViewArea').classList.add('hidden');
+      document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.remove('hidden');
       headerPageTitle.textContent = '비용관리';
       costState.period = 'm' + (new Date().getMonth() + 1);   // 이번 달 자동 매칭 (변경 가능)
@@ -10688,6 +10808,7 @@
       document.getElementById('sectionVehicleViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
       document.getElementById('issueSheetViewArea').classList.add('hidden');
+      document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('specialNotesViewArea').classList.remove('hidden');
       headerPageTitle.textContent = '매장정보 관리';
     }
@@ -15119,7 +15240,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.009';
+    const APP_VER = 'v2.26.12.010';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15192,6 +15313,7 @@
       ['2026-12-01','007','비용 정산 합계 행이 어떤 열 필터에도 숨겨지지 않게'],
       ['2026-12-01','008','비용 정산 합계를 필터로 보이는 행만 더하게'],
       ['2026-12-01','009','차감이고 목록 글자 드래그 선택, 제품명 누르면 복사'],
+      ['2026-12-01','010','안전관리(월임 차량 사진 업로드 · 기사별 업로드율 · 다운로드), 화면전환 아이콘 이동'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -17376,15 +17498,207 @@
       showToastNotification('준비 중', '배차정보 문자 다운로드는 추후 기능이 추가됩니다.', 'info');
     }
 
+
+    // ===== 안전관리 (월임 차량 사진 · safety_uploads) =====
+    const SF = { tab: 'home', ym: '', drivers: [], uploads: [], sel: null, q: '', timer: 0, dispatchDate: '' };
+    const SF_TARGET = 85, SF_TABLE = 'safety_uploads';
+    window.sfAdminOk = () => isLoggedIn === true && currentRole === 'office';          // 기사 화면 미리보기(iframe)가 관리자인지 확인
+    const sfKst = (d) => (d || new Date()).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+    function sfOpDays(ym, today) {                                         // 운영일 = 일요일을 뺀 날 (이번 달은 오늘까지, 앞으로의 달은 0)
+      const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate();
+      if (today && ym > today.slice(0, 7)) return 0;
+      const end = today && today.slice(0, 7) === ym ? +today.slice(8, 10) : last;
+      let n = 0; for (let d = 1; d <= end; d++) if (new Date(y, m - 1, d).getDay() !== 0) n++;
+      return n;
+    }
+    const sfUrl = () => new URL('safety/', location.href).href;
+    function showSafetyView() {
+      if (!(isLoggedIn && currentRole === 'office')) { showToastNotification('접근 제한', '사무실 담당자 로그인 후 이용할 수 있습니다.', 'warning'); return; }
+      mainScrollArea.classList.add('hidden');
+      homeFooterBar.classList.add('hidden');
+      document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));
+      document.getElementById('safetyViewArea').classList.remove('hidden');
+      headerPageTitle.textContent = '안전관리';
+      if (!SF.ym) SF.ym = sfKst().slice(0, 7);
+      sfSwitch(SF.tab || 'home');
+      sfLoad(true);
+      if (!SF.timer) SF.timer = setInterval(() => { const v = document.getElementById('safetyViewArea'); if (v && !v.classList.contains('hidden') && !document.hidden) sfLoad(false); }, 60000);
+    }
+    function sfSwitch(t) {
+      SF.tab = ['home', 'driver', 'center'].includes(t) ? t : 'home';
+      document.querySelectorAll('#sfTabs [data-sf-tab]').forEach(b => b.classList.toggle('active', b.dataset.sfTab === SF.tab));
+      document.getElementById('sfHomePane').classList.toggle('hidden', SF.tab !== 'home');
+      document.getElementById('sfDriverPane').classList.toggle('hidden', SF.tab !== 'driver');
+      document.getElementById('sfCenterPane').classList.toggle('hidden', SF.tab !== 'center');
+      if (SF.tab === 'driver') { document.getElementById('sfDriverUrl').textContent = sfUrl(); sfRenderDriverList(); sfRenderPhotos(); }
+    }
+    function sfMonth(k) {
+      const [y, m] = SF.ym.split('-').map(Number), d = new Date(y, m - 1 + k, 1);
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      if (ym > sfKst().slice(0, 7)) { showToastNotification('안전관리', '앞으로의 달은 볼 수 없어요.', 'info'); return; }
+      SF.ym = ym; sfLoad(true);
+    }
+    async function sfLoadDrivers() {                                         // 최근 배차일의 월임 차량 기사 (기사 페이지와 같은 기준)
+      const { data: dd } = await supabaseClient.from('dispatch_data').select('delivery_date').order('delivery_date', { ascending: false }).limit(1);
+      if (!dd || !dd.length) return [];
+      SF.dispatchDate = dd[0].delivery_date;
+      const rows = [];
+      for (let from = 0; from < 20000; from += 1000) {
+        const { data, error } = await supabaseClient.from('dispatch_data').select('id, driver_name, vehicle_no').eq('delivery_date', SF.dispatchDate).eq('vehicle_type', '월임').order('id').range(from, from + 999);
+        if (error) throw error;
+        rows.push(...(data || [])); if (!data || data.length < 1000) break;
+      }
+      const map = new Map();
+      rows.forEach(r => { const n = String(r.driver_name || '').trim(); if (n && r.vehicle_no) map.set(n, { name: n, car: String(r.vehicle_no).trim() }); });
+      return [...map.values()];
+    }
+    async function sfLoadUploads(from, to) {
+      const out = [];
+      for (let k = 0; k < 50000; k += 1000) {
+        const { data, error } = await supabaseClient.from(SF_TABLE).select('id, driver_name, vehicle_no, upload_date, photo_urls, photo_count, created_at').gte('upload_date', from).lte('upload_date', to).order('created_at', { ascending: false }).range(k, k + 999);
+        if (error) throw error;
+        out.push(...(data || [])); if (!data || data.length < 1000) break;
+      }
+      return out;
+    }
+    let sfLoading = false;
+    async function sfLoad(force) {
+      if (sfLoading || !supabaseClient) return; sfLoading = true;
+      const [y, m] = SF.ym.split('-').map(Number), last = new Date(y, m, 0).getDate();
+      document.getElementById('sfMonthLabel').textContent = `${y}년 ${m}월`;
+      try {
+        if (force || !SF.drivers.length) SF.drivers = await sfLoadDrivers();
+        SF.uploads = await sfLoadUploads(`${SF.ym}-01`, `${SF.ym}-${String(last).padStart(2, '0')}`);
+      } catch (e) { showToastNotification('안전관리', '불러오지 못했어요: ' + dbErrorMessage(e), 'warning'); }
+      finally { sfLoading = false; }
+      sfRender();
+    }
+    function sfStats(ym, uploads, drivers) {                                 // 기사별 : 업로드 횟수 · 올린 날 · 운영일 · 업로드율
+      const today = sfKst(), op = sfOpDays(ym, today), by = new Map();
+      (drivers || []).forEach(d => by.set(d.name, { name: d.name, car: d.car, count: 0, photos: 0, dates: new Set(), last: '' }));
+      (uploads || []).filter(u => String(u.upload_date).slice(0, 7) === ym).forEach(u => {
+        if (!by.has(u.driver_name)) by.set(u.driver_name, { name: u.driver_name, car: u.vehicle_no || '', count: 0, photos: 0, dates: new Set(), last: '', gone: true });
+        const s = by.get(u.driver_name); s.count++; s.photos += u.photo_count || (u.photo_urls || []).length; s.dates.add(u.upload_date); if (u.created_at > s.last) s.last = u.created_at;
+        if (!s.car && u.vehicle_no) s.car = u.vehicle_no;
+      });
+      return [...by.values()].map(s => ({ ...s, days: s.dates.size, op, pct: op ? Math.min(100, Math.round(s.dates.size / op * 100)) : 0 }))
+        .sort((a, b) => a.pct - b.pct || a.name.localeCompare(b.name, 'ko'));
+    }
+    function sfRender() {
+      const st = sfStats(SF.ym, SF.uploads, SF.drivers), today = sfKst(), cur = SF.ym === today.slice(0, 7);
+      const n = st.length, avg = n ? Math.round(st.reduce((a, s) => a + s.pct, 0) / n) : 0, under = st.filter(s => s.pct < SF_TARGET).length;
+      const todayN = cur ? st.filter(s => s.dates.has(today)).length : null;
+      document.getElementById('sfMeta').textContent = `배차 ${SF.dispatchDate || '-'} 기준 월임 차량 ${SF.drivers.length}대 · ${cur ? '오늘까지' : '월 전체'} 운영일 ${st[0] ? st[0].op : sfOpDays(SF.ym, today)}일`;
+      const tile = (label, val, cls) => `<div class="rounded-2xl bg-gray-50 border border-gray-100 px-3 py-2.5"><div class="text-[11px] font-bold text-gray-500">${label}</div><div class="text-[20px] font-extrabold ${cls || 'text-gray-900'}">${val}</div></div>`;
+      document.getElementById('sfSummary').innerHTML = tile('기사', `${n}명`) + tile('평균 업로드율', `${avg}%`, avg >= SF_TARGET ? 'text-[#1E8E3E]' : 'text-[#C2410C]') + tile('85% 미달', `${under}명`, under ? 'text-[#FF3B30]' : 'text-gray-900') + tile(cur ? '오늘 올린 기사' : '총 업로드', cur ? `${todayN} / ${n}명` : `${st.reduce((a, s) => a + s.count, 0)}번`);
+      document.getElementById('sfCards').innerHTML = n ? st.map(s => {
+        const ok = s.pct >= SF_TARGET, col = ok ? '#34C759' : '#FF9500';
+        const lastT = s.last ? new Date(s.last).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '없음';
+        return `<button type="button" onclick="sfOpenDriver('${svEsc(s.name).replace(/'/g, "\\'")}')" class="text-left bg-white rounded-[20px] border ${ok ? 'border-gray-200/80' : 'border-orange-200'} ios-card-shadow p-4 hover:border-blue-200 transition-colors">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-blue-50 text-[#007AFF] flex items-center justify-center font-extrabold flex-none">${svEsc(s.name.charAt(0))}</div>
+            <div class="min-w-0 flex-1"><div class="text-[15px] font-bold text-gray-900 truncate">${svEsc(s.name)}${s.gone ? ' <span class="text-[10px] text-gray-400 font-semibold">(배차 없음)</span>' : ''}</div><div class="text-[12px] text-gray-500 font-mono truncate">${svEsc(s.car || '-')}</div></div>
+            ${ok ? '' : '<span class="flex-none text-[10.5px] font-extrabold text-white bg-[#FF3B30] px-1.5 py-0.5 rounded-md">미달</span>'}
+          </div>
+          <div class="mt-3 flex items-end justify-between"><div class="text-[30px] font-extrabold leading-none" style="color:${ok ? '#1E8E3E' : '#C2410C'}">${s.pct}<span class="text-[15px]">%</span></div><div class="text-right text-[11.5px] text-gray-500 leading-snug">올린 날 <b class="text-gray-800">${s.days}</b> / ${s.op}일<br>업로드 <b class="text-gray-800">${s.count}</b>번 · 사진 ${s.photos}장</div></div>
+          <div class="relative mt-2 h-2.5 rounded-full bg-gray-100 overflow-hidden"><i class="absolute left-0 top-0 bottom-0 rounded-full" style="width:${s.pct}%;background:${col}"></i><b class="absolute top-0 bottom-0 w-[2px] bg-gray-800/30" style="left:${SF_TARGET}%"></b></div>
+          <div class="mt-2 text-[11px] text-gray-400 truncate">${cur ? (s.dates.has(today) ? '<span class="text-[#1E8E3E] font-bold">✓ 오늘 올림</span> · ' : '<span class="text-[#C2410C] font-bold">오늘 아직</span> · ') : ''}마지막 ${svEsc(lastT)}</div>
+        </button>`;
+      }).join('') : `<div class="col-span-full bg-white rounded-[22px] border border-gray-200/80 p-10 text-center text-[13px] text-gray-400">월임 차량 기사가 없어요.</div>`;
+      if (SF.tab === 'driver') { sfRenderDriverList(); sfRenderPhotos(); }
+    }
+    function sfRenderDriverList() {
+      const box = document.getElementById('sfDrvList'); if (!box) return;
+      const st = sfStats(SF.ym, SF.uploads, SF.drivers).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      const q = (SF.q || '').toLowerCase(), list = st.filter(s => !q || s.name.toLowerCase().includes(q) || String(s.car || '').toLowerCase().includes(q));
+      document.getElementById('sfDrvMeta').textContent = `${SF.ym.replace('-', '년 ')}월 · ${st.length}명`;
+      box.innerHTML = list.length ? list.map(s => `<button type="button" onclick="sfOpenDriver('${svEsc(s.name).replace(/'/g, "\\'")}', true)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border ${SF.sel === s.name ? 'border-[#007AFF] bg-blue-50/60' : 'border-gray-100 hover:bg-gray-50'} text-left">
+          <div class="w-9 h-9 rounded-full bg-blue-50 text-[#007AFF] flex items-center justify-center font-extrabold flex-none">${svEsc(s.name.charAt(0))}</div>
+          <div class="min-w-0 flex-1"><div class="text-[14px] font-bold text-gray-900 truncate">${svEsc(s.name)}</div><div class="text-[11.5px] text-gray-500 font-mono truncate">${svEsc(s.car || '-')}</div></div>
+          <div class="flex-none text-right"><div class="text-[15px] font-extrabold" style="color:${s.pct >= SF_TARGET ? '#1E8E3E' : '#C2410C'}">${s.pct}%</div><div class="text-[10.5px] text-gray-400">${s.days}/${s.op}일</div></div></button>`).join('')
+        : '<div class="py-8 text-center text-[12.5px] text-gray-400">검색 결과가 없어요.</div>';
+    }
+    function sfOpenDriver(name, stay) {
+      SF.sel = name;
+      if (!stay) sfSwitch('driver'); else { sfRenderDriverList(); sfRenderPhotos(); }
+      const d = SF.drivers.find(x => x.name === name) || {};
+      document.getElementById('sfPhoneTitle').textContent = `${name} 기사님 화면`;
+      const f = document.getElementById('sfFrame');
+      f.src = `${sfUrl()}?preview=${encodeURIComponent(name)}&car=${encodeURIComponent(d.car || '')}&t=${Date.now()}`;
+      f.classList.remove('hidden'); document.getElementById('sfPhoneEmpty').classList.add('hidden');
+    }
+    function sfReloadPhone() { if (SF.sel) sfOpenDriver(SF.sel, true); }
+    function sfRenderPhotos() {
+      const box = document.getElementById('sfPhotos'); if (!box) return;
+      if (!SF.sel) { document.getElementById('sfPhotoTitle').textContent = '올린 사진'; document.getElementById('sfPhotoMeta').textContent = ''; box.innerHTML = '<div class="py-6 text-center text-[12.5px] text-gray-400">기사님을 선택하면 이번 달 올린 사진이 보여요.</div>'; return; }
+      const rows = SF.uploads.filter(u => u.driver_name === SF.sel && String(u.upload_date).slice(0, 7) === SF.ym);
+      document.getElementById('sfPhotoTitle').textContent = `${SF.sel} · ${+SF.ym.slice(5)}월 올린 사진`;
+      document.getElementById('sfPhotoMeta').textContent = `${rows.length}번`;
+      box.innerHTML = rows.length ? rows.map(r => {
+        const urls = Array.isArray(r.photo_urls) ? r.photo_urls : [];
+        const tm = new Date(r.created_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return `<div class="flex items-center gap-3"><div class="w-[86px] flex-none text-[12px] font-bold text-gray-700">${svEsc(tm)}</div><div class="flex gap-2 min-w-0">${urls.map(u => `<a href="${svEsc(u)}" target="_blank" rel="noopener"><img src="${svEsc(u)}" alt="" loading="lazy" class="w-16 h-16 rounded-xl object-cover bg-gray-100 border border-gray-100"></a>`).join('')}</div></div>`;
+      }).join('') : '<div class="py-6 text-center text-[12.5px] text-gray-400">이번 달에 올린 사진이 없어요.</div>';
+    }
+    async function sfCopyUrl() {
+      const url = sfUrl();
+      try { await navigator.clipboard.writeText(url); } catch (e) { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+      showToastNotification('주소 복사 완료', '월임 차량 기사님들께 이 주소를 공유하세요.', 'success');
+    }
+    // 다운로드 : 전체 기사 · 월별 업로드 횟수 · 올린 날 · 운영일 · 업로드율 · 85% 미달 여부
+    async function sfDownload() {
+      showBusy('엑셀 만드는 중...');
+      try {
+        const today = sfKst();
+        const { data: first } = await supabaseClient.from(SF_TABLE).select('upload_date').order('upload_date', { ascending: true }).limit(1);
+        const startYm = first && first[0] ? String(first[0].upload_date).slice(0, 7) : today.slice(0, 7);
+        const months = []; { let [y, m] = startYm.split('-').map(Number); const endYm = today.slice(0, 7); while (true) { const ym = `${y}-${String(m).padStart(2, '0')}`; months.push(ym); if (ym >= endYm) break; m++; if (m > 12) { m = 1; y++; } } }
+        const all = await sfLoadUploads(`${months[0]}-01`, today);
+        if (!SF.drivers.length) SF.drivers = await sfLoadDrivers();
+        await costLoadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet('월별 업로드', { views: [{ state: 'frozen', ySplit: 3, showGridLines: false }] });
+        const F = (o) => ({ name: '맑은 고딕', size: 11, ...(o || {}) });
+        ws.columns = [10, 14, 16, 12, 12, 12, 12, 12].map(w => ({ width: w }));
+        ws.mergeCells('A1:H1');
+        ws.getCell('A1').value = `안전관리 월임 차량 사진 업로드 현황 (${months[0].replace('-', '.')} ~ ${months[months.length - 1].replace('-', '.')})`;
+        ws.getCell('A1').font = F({ size: 16, bold: true }); ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' }; ws.getRow(1).height = 30;
+        ws.getCell('H2').value = `기준 ${SF_TARGET}% · 운영일 = 일요일 제외`; ws.getCell('H2').alignment = { horizontal: 'right' }; ws.getCell('H2').font = F({ size: 9, color: { argb: 'FF8E8E93' } });
+        const head = ['월', '기사명', '차량번호', '업로드 횟수', '올린 날', '운영일', '업로드율', `${SF_TARGET}% 기준`];
+        head.forEach((h, i) => { const c = ws.getRow(3).getCell(i + 1); c.value = h; c.font = F({ bold: true, color: { argb: 'FFFFFFFF' } }); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4472C4' } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; });
+        ws.getRow(3).height = 20;
+        let r = 4;
+        const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } };
+        months.slice().reverse().forEach(ym => {
+          sfStats(ym, all, SF.drivers).sort((a, b) => a.name.localeCompare(b.name, 'ko')).forEach(s => {
+            const row = ws.getRow(r++), under = s.pct < SF_TARGET;
+            [`${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`, s.name, s.car || '', s.count, s.days, s.op, s.pct / 100, under ? '미달' : '달성'].forEach((v, i) => {
+              const c = row.getCell(i + 1); c.value = v; c.font = F(i === 7 ? { bold: true, color: { argb: under ? 'FFFF3B30' : 'FF1E8E3E' } } : {}); c.alignment = { horizontal: 'center', vertical: 'middle' };
+              c.border = { top: thin, bottom: thin, left: thin, right: thin };
+              if (under) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF1F0' } };
+            });
+            row.getCell(7).numFmt = '0%'; row.height = 19.5;
+          });
+        });
+        ws.autoFilter = `A3:H${Math.max(3, r - 1)}`;
+        const buf = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `안전관리 월임 차량 사진 업로드 현황_${today.replace(/-/g, '')}.xlsx`;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        showToastNotification('다운로드', `${months.length}개월 · 기사별 업로드 현황을 받았어요.`, 'success');
+      } catch (e) { showToastNotification('다운로드 실패', dbErrorMessage(e), 'warning'); }
+      finally { hideBusy(); }
+    }
     // ===== 새로고침(F5 · 때때 '지금 새로고침')해도 보던 화면 유지 : 로그인 사용자, 이 탭에서만(sessionStorage) =====
     const VIEW_KEY = 'jette_view';
     const VIEW_FN = { palletViewArea: 'showPalletView', contactsViewArea: 'showContactsView', uploadHistoryViewArea: 'showUploadHistoryView', uploadManageViewArea: 'showUploadManageView',
-      sectionVehicleViewArea: 'showSectionVehicleView', specialNotesViewArea: 'showSpecialNotesView', issueSheetViewArea: 'showIssueSheetView', costViewArea: 'showCostView' };
+      sectionVehicleViewArea: 'showSectionVehicleView', specialNotesViewArea: 'showSpecialNotesView', issueSheetViewArea: 'showIssueSheetView', costViewArea: 'showCostView', safetyViewArea: 'showSafetyView' };
     function viewCurrent() {
       const v = [...document.querySelectorAll('main[id$="ViewArea"]')].find(e => !e.classList.contains('hidden'));
       if (!v || !VIEW_FN[v.id]) return { view: 'home' };
       const o = { view: v.id };
       if (v.id === 'issueSheetViewArea') { try { o.tab = isState.tab || 'home'; } catch (e) {} o.full = document.body.classList.contains('is-fullview'); }
+      if (v.id === 'safetyViewArea') { try { o.tab = SF.tab; } catch (e) {} }
       return o;
     }
     function viewSave() {
@@ -17402,6 +17716,7 @@
       if (!o || !VIEW_FN[o.view] || Date.now() - (o.at || 0) > 12 * 3600000) return;
       const fn = window[VIEW_FN[o.view]]; if (typeof fn !== 'function') return;
       try { fn(); } catch (e) { return; }
+      if (o.view === 'safetyViewArea' && o.tab) { try { sfSwitch(o.tab); } catch (e) {} }
       if (o.view === 'issueSheetViewArea') {
         if (o.full && typeof isToggleFull === 'function') setTimeout(() => { try { if (!document.body.classList.contains('is-fullview')) isToggleFull(true); } catch (e) {} }, 300);
         if (o.tab && o.tab !== 'home') {
@@ -17451,6 +17766,10 @@
       }
       if (menuName === '특이사항 관리') {
         setTimeout(() => showIssueSheetView(), 200);
+        return;
+      }
+      if (menuName === '안전관리') {
+        setTimeout(() => showSafetyView(), 200);
         return;
       }
       if (menuName === '업로드 내역') {
@@ -17587,6 +17906,7 @@
       document.getElementById('sectionVehicleViewArea').classList.add('hidden');
       document.getElementById('specialNotesViewArea').classList.add('hidden');
       document.getElementById('issueSheetViewArea').classList.add('hidden');
+      document.getElementById('safetyViewArea').classList.add('hidden');
       document.getElementById('costViewArea').classList.add('hidden');
       document.getElementById('uploadManageViewArea').classList.remove('hidden');
       headerPageTitle.textContent = '업로드 관리';

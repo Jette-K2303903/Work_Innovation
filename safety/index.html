@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#F2F2F7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <title>안전관리 · 차량 사진</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <style>
+    /* 안전관리 기사 페이지 : 기사님 페이지(driver/)와 같은 iOS 디자인 · 모든 이름은 sf- 접두사 */
+    :root {
+      --sf-primary: #007AFF; --sf-green: #34C759; --sf-red: #FF3B30; --sf-orange: #FF9500;
+      --sf-bg: #F2F2F7; --sf-surface: #FFFFFF; --sf-fill: #F3F4F6; --sf-fill-2: #F9FAFB;
+      --sf-text: #1C1C1E; --sf-text-2: #3A3A3C; --sf-sub: #8E8E93; --sf-sep: #E5E5EA;
+      --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+    html, body { margin: 0; background: var(--sf-bg); color: var(--sf-text); -webkit-text-size-adjust: 100%; }
+    body { min-height: 100vh; min-height: 100dvh; user-select: none; -webkit-user-select: none; }
+    button { font: inherit; border: 0; cursor: pointer; }
+    input { font: inherit; }
+    .sf-wrap { max-width: 480px; margin: 0 auto; padding: calc(var(--sat) + 18px) 16px calc(var(--sab) + 28px); }
+    .sf-screen { display: none; } .sf-screen.is-active { display: block; animation: sfIn .28s cubic-bezier(.32,.72,0,1); }
+    @keyframes sfIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .sf-brand { text-align: center; margin: 28px 0 22px; }
+    .sf-brand .sf-logo { width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 12px; background: linear-gradient(135deg, #34C759, #0FA958); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(52,199,89,.35); }
+    .sf-brand h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; }
+    .sf-brand p { margin: 6px 0 0; font-size: 14px; color: var(--sf-sub); font-weight: 600; }
+    .sf-card { background: var(--sf-surface); border-radius: 20px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06); padding: 16px; }
+    .sf-card + .sf-card { margin-top: 12px; }
+    .sf-search { display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 14px; border-radius: 14px; background: var(--sf-fill); color: var(--sf-sub); }
+    .sf-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 18px; font-weight: 700; color: var(--sf-text); }
+    .sf-list { margin-top: 10px; max-height: 46vh; overflow-y: auto; }
+    .sf-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 10px; border-radius: 14px; background: transparent; text-align: left; }
+    .sf-item:active { background: var(--sf-fill); }
+    .sf-ava { width: 42px; height: 42px; border-radius: 50%; background: rgba(0,122,255,.1); color: var(--sf-primary); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 17px; flex: none; }
+    .sf-item b { font-size: 18px; font-weight: 900; } .sf-item small { display: block; font-size: 13px; color: var(--sf-sub); font-weight: 600; margin-top: 2px; }
+    .sf-empty { text-align: center; color: var(--sf-sub); font-size: 14px; font-weight: 600; padding: 22px 8px; }
+    .sf-btn { width: 100%; height: 56px; border-radius: 14px; font-size: 18px; font-weight: 800; transition: transform .12s, opacity .12s; }
+    .sf-btn:active { transform: scale(.98); } .sf-btn[disabled] { opacity: .4; pointer-events: none; }
+    .sf-blue { background: var(--sf-primary); color: #fff; box-shadow: 0 8px 18px rgba(0,122,255,.28); }
+    .sf-gray { background: var(--sf-fill); color: var(--sf-text-2); }
+    .sf-pin-who { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--sf-fill-2); border: 1px solid #F3F4F6; }
+    .sf-pin-who .sf-name { flex: 1; min-width: 0; font-size: 19px; font-weight: 900; color: var(--sf-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sf-link { background: none; color: var(--sf-primary); font-size: 15px; font-weight: 800; padding: 6px 4px; }
+    .sf-pin { width: 100%; height: 64px; margin-top: 14px; border-radius: 14px; border: 2px solid var(--sf-sep); background: #fff; text-align: center; font-size: 30px; font-weight: 900; letter-spacing: .5em; padding-left: .5em; outline: 0; }
+    .sf-pin:focus { border-color: var(--sf-primary); }
+    .sf-hint { text-align: center; font-size: 13.5px; color: var(--sf-sub); font-weight: 600; margin: 10px 0 2px; }
+    .sf-err { min-height: 20px; text-align: center; font-size: 14px; color: var(--sf-red); font-weight: 700; margin: 6px 0; }
+    .sf-top { display: flex; align-items: center; justify-content: space-between; margin: 6px 2px 14px; }
+    .sf-top h2 { margin: 0; font-size: 22px; font-weight: 900; } .sf-top h2 small { font-size: 15px; color: var(--sf-sub); font-weight: 700; margin-left: 2px; }
+    .sf-car { display: flex; align-items: center; gap: 12px; }
+    .sf-car .sf-ico { width: 46px; height: 46px; border-radius: 14px; background: rgba(0,122,255,.1); color: var(--sf-primary); display: flex; align-items: center; justify-content: center; flex: none; }
+    .sf-car .sf-lbl { font-size: 13px; color: var(--sf-sub); font-weight: 700; } .sf-car .sf-no { font-size: 24px; font-weight: 900; letter-spacing: .01em; }
+    .sf-pct-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 14px; }
+    .sf-pct { font-size: 40px; font-weight: 900; line-height: 1; } .sf-pct small { font-size: 18px; margin-left: 2px; }
+    .sf-pct-sub { font-size: 13.5px; color: var(--sf-sub); font-weight: 700; text-align: right; line-height: 1.5; }
+    .sf-bar { position: relative; height: 12px; border-radius: 99px; background: var(--sf-fill); margin-top: 10px; overflow: hidden; }
+    .sf-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; transition: width .5s cubic-bezier(.32,.72,0,1); }
+    .sf-bar > b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #1C1C1E; opacity: .35; left: 85%; }
+    .sf-today { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .sf-today.ok { background: rgba(52,199,89,.12); color: #1E8E3E; } .sf-today.no { background: rgba(255,149,0,.12); color: #B45309; }
+    .sf-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .sf-pick button { height: 92px; border-radius: 16px; background: var(--sf-fill); color: var(--sf-text); font-size: 17px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+    .sf-pick button:active { transform: scale(.98); background: #E9EAEE; }
+    .sf-pick button[disabled] { opacity: .4; }
+    .sf-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .sf-thumb { position: relative; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; background: var(--sf-fill); }
+    .sf-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .sf-thumb .sf-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 16px; font-weight: 900; line-height: 28px; text-align: center; }
+    .sf-thumb.slot { border: 2px dashed var(--sf-sep); background: transparent; display: flex; align-items: center; justify-content: center; color: #C7C7CC; font-size: 13px; font-weight: 700; }
+    .sf-sec-t { font-size: 15px; font-weight: 900; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; }
+    .sf-sec-t span { font-size: 13px; color: var(--sf-sub); font-weight: 700; }
+    .sf-hist { display: flex; flex-direction: column; gap: 8px; }
+    .sf-hist-row { display: flex; align-items: center; gap: 10px; }
+    .sf-hist-row .d { width: 64px; font-size: 14px; font-weight: 800; color: var(--sf-text-2); flex: none; }
+    .sf-hist-row .p { display: flex; gap: 6px; flex: 1; min-width: 0; }
+    .sf-hist-row img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--sf-fill); }
+    .sf-banner { margin-bottom: 12px; padding: 10px 12px; border-radius: 12px; background: #FFF7E6; color: #9A5B00; font-size: 13px; font-weight: 800; text-align: center; }
+    .sf-toast { position: fixed; left: 50%; bottom: calc(var(--sab) + 26px); transform: translateX(-50%) translateY(20px); opacity: 0; background: rgba(28,28,30,.92); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 15px; font-weight: 800; transition: all .25s; pointer-events: none; z-index: 50; max-width: 90vw; text-align: center; }
+    .sf-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .sf-busy { position: fixed; inset: 0; background: rgba(242,242,247,.75); display: none; align-items: center; justify-content: center; z-index: 40; flex-direction: column; gap: 12px; font-size: 16px; font-weight: 800; color: var(--sf-text-2); }
+    .sf-busy.show { display: flex; }
+    .sf-spin { width: 38px; height: 38px; border-radius: 50%; border: 4px solid #D1D1D6; border-top-color: var(--sf-primary); animation: sfSpin .8s linear infinite; }
+    @keyframes sfSpin { to { transform: rotate(360deg); } }
+    .sf-meta { text-align: center; font-size: 12px; color: var(--sf-sub); margin-top: 14px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="sf-wrap">
+    <!-- 1) 로그인 : 성함 검색 → 인증번호(차량번호 뒤 4자리) -->
+    <section id="sf-login" class="sf-screen is-active">
+      <div class="sf-brand">
+        <div class="sf-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
+        <h1>안전관리</h1>
+        <p>월임 차량 사진 업로드</p>
+      </div>
+      <div class="sf-card" id="sf-find">
+        <label class="sf-search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+          <input id="sf-q" type="search" placeholder="성함 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        </label>
+        <div id="sf-list" class="sf-list"></div>
+      </div>
+      <div class="sf-card" id="sf-pinbox" style="display:none">
+        <div class="sf-pin-who"><span class="sf-ava" id="sf-pin-ava"></span><div class="sf-name"><span id="sf-pin-name"></span> <small style="font-size:15px;color:#3A3A3C">사장님</small></div><button type="button" class="sf-link" id="sf-pin-change">변경</button></div>
+        <input id="sf-pin" class="sf-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" enterkeyhint="go" aria-label="인증번호 4자리">
+        <p class="sf-hint">인증번호 = 배차 차량번호 <b>뒤 4자리</b></p>
+        <p class="sf-err" id="sf-pin-err" role="alert"></p>
+        <button type="button" class="sf-btn sf-blue" id="sf-pin-go" disabled>로그인</button>
+      </div>
+      <p class="sf-meta" id="sf-meta"></p>
+    </section>
+
+    <!-- 2) 기사 화면 : 차량 정보 · 이번 달 업로드 % · 사진 올리기 -->
+    <section id="sf-home" class="sf-screen">
+      <div id="sf-preview-banner" class="sf-banner" style="display:none">관리자 미리보기 · 여기서는 사진을 올릴 수 없어요</div>
+      <div class="sf-top"><h2><span id="sf-me"></span><small>사장님</small></h2><button type="button" class="sf-link" id="sf-logout">로그아웃</button></div>
+      <div class="sf-card">
+        <div class="sf-car">
+          <div class="sf-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16V8a1 1 0 0 1 1-1h10v9"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></div>
+          <div><div class="sf-lbl">차량번호</div><div class="sf-no" id="sf-carno">-</div></div>
+        </div>
+        <div class="sf-pct-row">
+          <div class="sf-pct" id="sf-pct">0<small>%</small></div>
+          <div class="sf-pct-sub"><span id="sf-month"></span> 업로드<br><b id="sf-days">0일</b> / 운영일 <b id="sf-op">0일</b></div>
+        </div>
+        <div class="sf-bar"><i id="sf-barfill" style="width:0"></i><b title="기준 85%"></b></div>
+        <div class="sf-today no" id="sf-today">오늘 아직 사진을 올리지 않았어요</div>
+      </div>
+      <div class="sf-card">
+        <p class="sf-sec-t">차량 사진 올리기 <span id="sf-cnt">0 / 3장</span></p>
+        <div class="sf-pick">
+          <button type="button" id="sf-cam"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>카메라</button>
+          <button type="button" id="sf-img"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>이미지</button>
+        </div>
+        <input type="file" id="sf-cam-in" accept="image/*" capture="environment" hidden>
+        <input type="file" id="sf-img-in" accept="image/*" multiple hidden>
+        <div class="sf-thumbs" id="sf-thumbs"></div>
+        <button type="button" class="sf-btn sf-blue" id="sf-up" style="margin-top:14px" disabled>사진 업로드</button>
+      </div>
+      <div class="sf-card">
+        <p class="sf-sec-t">이번 달 올린 사진 <span id="sf-hist-n"></span></p>
+        <div class="sf-hist" id="sf-hist"></div>
+      </div>
+    </section>
+  </div>
+  <div class="sf-busy" id="sf-busy"><div class="sf-spin"></div><span id="sf-busy-t">올리는 중…</span></div>
+  <div class="sf-toast" id="sf-toast"></div>
+
+<script>
+(function () {
+  const CONFIG = {
+    SUPABASE_URL: 'https://yfnwboangwvwbvifhxdl.supabase.co',
+    SUPABASE_ANON_KEY: 'sb_publishable_wXLHbS12tzkL-F3Vy6gMAw_D-lNdwdo',
+    BUCKET: 'safety-photos', TABLE: 'safety_uploads', MAX_PHOTOS: 3, TARGET: 85,
+    SESSION_KEY: 'sf_session', SESSION_DAYS: 7
+  };
+  const $ = (s) => document.querySelector(s);
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const S = { sb: null, drivers: [], me: null, picks: [], preview: false, uploads: [] };
+
+  // ---- 날짜 (한국 시간) · 운영일 = 일요일을 뺀 날 (이번 달은 오늘까지) ----
+  const kst = (d) => (d || new Date()).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+  function opDays(ym, today) {
+    const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate();
+    const end = today && today.slice(0, 7) === ym ? +today.slice(8, 10) : last;
+    let n = 0; for (let d = 1; d <= end; d++) if (new Date(y, m - 1, d).getDay() !== 0) n++;
+    return n;
+  }
+  const last4 = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.slice(-4); };
+
+  function toast(t) { const el = $('#sf-toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2400); }
+  function busy(on, t) { $('#sf-busy').classList.toggle('show', !!on); if (t) $('#sf-busy-t').textContent = t; }
+  function show(id) { document.querySelectorAll('.sf-screen').forEach(s => s.classList.toggle('is-active', s.id === id)); window.scrollTo(0, 0); }
+
+  function initClient() { if (!S.sb && window.supabase) S.sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY); return !!S.sb; }
+
+  // 최근 배차일 기준 '월임' 차량 기사만 (같은 이름은 한 번)
+  async function loadDrivers() {
+    const { data: dd, error: de } = await S.sb.from('dispatch_data').select('delivery_date').order('delivery_date', { ascending: false }).limit(1);
+    if (de) throw de;
+    if (!dd || !dd.length) { S.drivers = []; return; }
+    const date = dd[0].delivery_date, rows = [];
+    for (let from = 0; from < 20000; from += 1000) {
+      const { data, error } = await S.sb.from('dispatch_data').select('id, driver_name, vehicle_no, vehicle_type').eq('delivery_date', date).eq('vehicle_type', '월임').order('id').range(from, from + 999);
+      if (error) throw error;
+      rows.push(...(data || [])); if (!data || data.length < 1000) break;
+    }
+    const map = new Map();
+    rows.forEach(r => { const n = String(r.driver_name || '').trim(); if (!n || !r.vehicle_no) return; map.set(n, { name: n, car: String(r.vehicle_no).trim(), car4: last4(r.vehicle_no) }); });
+    S.drivers = [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    $('#sf-meta').textContent = `배차 ${date} 기준 · 월임 차량 ${S.drivers.length}대`;
+  }
+
+  // ---- 로그인 ----
+  function renderList() {
+    const q = $('#sf-q').value.trim(), box = $('#sf-list');
+    const list = S.drivers.filter(d => !q || d.name.includes(q));
+    if (!q) { box.innerHTML = `<div class="sf-empty">성함을 입력해 주세요</div>`; return; }
+    box.innerHTML = list.length ? list.slice(0, 30).map(d => `<button type="button" class="sf-item" data-name="${esc(d.name)}"><span class="sf-ava">${esc(d.name.charAt(0))}</span><span><b>${esc(d.name)}</b><small>차량 ••${esc(d.car4.slice(-2))}</small></span></button>`).join('')
+      : `<div class="sf-empty">'${esc(q)}' 성함의 월임 차량 기사가 없어요</div>`;
+  }
+  function pickDriver(name) {
+    const d = S.drivers.find(x => x.name === name); if (!d) return;
+    S.pending = d;
+    $('#sf-find').style.display = 'none'; $('#sf-pinbox').style.display = '';
+    $('#sf-pin-ava').textContent = d.name.charAt(0); $('#sf-pin-name').textContent = d.name;
+    $('#sf-pin').value = ''; $('#sf-pin-err').textContent = ''; $('#sf-pin-go').disabled = true;
+    setTimeout(() => $('#sf-pin').focus(), 60);
+  }
+  function backToFind() { S.pending = null; $('#sf-pinbox').style.display = 'none'; $('#sf-find').style.display = ''; setTimeout(() => $('#sf-q').focus(), 60); }
+  function tryLogin() {
+    const d = S.pending, pin = $('#sf-pin').value.replace(/\D/g, '');
+    if (!d || pin.length !== 4) return;
+    if (pin !== d.car4) { $('#sf-pin-err').textContent = '인증번호가 맞지 않아요. 차량번호 뒤 4자리를 확인해 주세요.'; $('#sf-pin').value = ''; $('#sf-pin-go').disabled = true; return; }
+    try { localStorage.setItem(CONFIG.SESSION_KEY, JSON.stringify({ name: d.name, car: d.car, until: Date.now() + CONFIG.SESSION_DAYS * 86400000 })); } catch (e) {}
+    enter(d);
+  }
+  function enter(d) {
+    S.me = d; S.picks = [];
+    $('#sf-me').textContent = d.name; $('#sf-carno').textContent = d.car || '-';
+    $('#sf-preview-banner').style.display = S.preview ? '' : 'none';
+    ['#sf-cam', '#sf-img'].forEach(s => { $(s).disabled = S.preview; });
+    renderPicks(); show('sf-home'); loadMine();
+  }
+  function logout() { try { localStorage.removeItem(CONFIG.SESSION_KEY); } catch (e) {} S.me = null; S.picks = []; backToFind(); $('#sf-q').value = ''; renderList(); show('sf-login'); }
+
+  // ---- 이번 달 업로드 현황 ----
+  async function loadMine() {
+    const today = kst(), ym = today.slice(0, 7);
+    let rows = [];
+    try {
+      const { data, error } = await S.sb.from(CONFIG.TABLE).select('id, upload_date, photo_urls, created_at').eq('driver_name', S.me.name).gte('upload_date', ym + '-01').lte('upload_date', today).order('created_at', { ascending: false });
+      if (error) throw error; rows = data || [];
+    } catch (e) { toast('업로드 기록을 불러오지 못했어요'); }
+    S.uploads = rows;
+    const days = new Set(rows.map(r => r.upload_date)).size, op = opDays(ym, today), pct = op ? Math.min(100, Math.round(days / op * 100)) : 0;
+    $('#sf-month').textContent = `${+ym.slice(5)}월`;
+    $('#sf-pct').innerHTML = `${pct}<small>%</small>`;
+    $('#sf-pct').style.color = pct >= CONFIG.TARGET ? '#1E8E3E' : '#C2410C';
+    $('#sf-days').textContent = `${days}일`; $('#sf-op').textContent = `${op}일`;
+    const fill = $('#sf-barfill'); fill.style.width = pct + '%'; fill.style.background = pct >= CONFIG.TARGET ? 'var(--sf-green)' : 'var(--sf-orange)';
+    const done = rows.some(r => r.upload_date === today), t = $('#sf-today');
+    t.className = 'sf-today ' + (done ? 'ok' : 'no'); t.textContent = done ? '✓ 오늘 사진을 올렸어요' : '오늘 아직 사진을 올리지 않았어요';
+    $('#sf-hist-n').textContent = rows.length ? `${rows.length}번` : '';
+    $('#sf-hist').innerHTML = rows.length ? rows.map(r => {
+      const urls = Array.isArray(r.photo_urls) ? r.photo_urls : [];
+      const tm = new Date(r.created_at).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' });
+      return `<div class="sf-hist-row"><div class="d">${esc(r.upload_date.slice(5).replace('-', '/'))}<br><span style="font-size:12px;color:#8E8E93;font-weight:700">${esc(tm)}</span></div><div class="p">${urls.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div></div>`;
+    }).join('') : `<div class="sf-empty">아직 이번 달에 올린 사진이 없어요</div>`;
+  }
+
+  // ---- 사진 고르기 (최대 3장) · 줄여서 올리기 ----
+  function renderPicks() {
+    const n = S.picks.length;
+    $('#sf-cnt').textContent = `${n} / ${CONFIG.MAX_PHOTOS}장`;
+    $('#sf-thumbs').innerHTML = S.picks.map((p, i) => `<div class="sf-thumb"><img src="${p.url}" alt=""><button type="button" class="sf-x" data-rm="${i}" aria-label="빼기">×</button></div>`).join('')
+      + Array.from({ length: CONFIG.MAX_PHOTOS - n }, () => `<div class="sf-thumb slot">사진</div>`).join('');
+    $('#sf-up').disabled = !n || S.preview;
+    const full = n >= CONFIG.MAX_PHOTOS; ['#sf-cam', '#sf-img'].forEach(s => { $(s).disabled = full || S.preview; });
+  }
+  function addFiles(files) {
+    const room = CONFIG.MAX_PHOTOS - S.picks.length;
+    const list = [...(files || [])].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
+    if (list.length > room) toast(`사진은 최대 ${CONFIG.MAX_PHOTOS}장까지 올릴 수 있어요`);
+    list.slice(0, room).forEach(f => S.picks.push({ file: f, url: URL.createObjectURL(f) }));
+    renderPicks();
+  }
+  function shrink(file) {                                                    // 긴 쪽 1600px · JPEG 로 줄임 (5MB 제한 · 데이터 절약)
+    return new Promise((res) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const max = 1600, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(b => res(b || file), 'image/jpeg', 0.82);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); res(file); };
+      img.src = url;
+    });
+  }
+  async function upload() {
+    if (!S.me || !S.picks.length || S.preview) return;
+    busy(true, `올리는 중… (0 / ${S.picks.length})`);
+    const today = kst(), ym = today.slice(0, 7), urls = [];
+    try {
+      for (let i = 0; i < S.picks.length; i++) {
+        busy(true, `올리는 중… (${i + 1} / ${S.picks.length})`);
+        const blob = await shrink(S.picks[i].file);
+        const safe = S.me.name.replace(/[^0-9A-Za-z가-힣]/g, '') || 'driver';
+        const path = `${ym}/${encodeURIComponent(safe)}/${Date.now()}_${i + 1}.jpg`;
+        const { error } = await S.sb.storage.from(CONFIG.BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+        if (error) throw error;
+        urls.push(S.sb.storage.from(CONFIG.BUCKET).getPublicUrl(path).data.publicUrl);
+      }
+      const { error } = await S.sb.from(CONFIG.TABLE).insert({ driver_name: S.me.name, vehicle_no: S.me.car || null, upload_date: today, photo_urls: urls, photo_count: urls.length });
+      if (error) throw error;
+      S.picks.forEach(p => URL.revokeObjectURL(p.url)); S.picks = []; renderPicks();
+      toast(`사진 ${urls.length}장을 올렸어요 👍`);
+      await loadMine();
+    } catch (e) {
+      toast('올리지 못했어요. 잠시 뒤 다시 시도해 주세요');
+      console.error(e);
+    } finally { busy(false); }
+  }
+
+  // ---- 시작 ----
+  async function start() {
+    const qs = new URLSearchParams(location.search), pv = qs.get('preview');
+    // 관리자 미리보기 : 사무실 로그인한 홈페이지 안(iframe)에서만 비밀번호 없이 열림 · 업로드는 막음
+    let isAdmin = false; try { isAdmin = window.parent !== window && typeof window.parent.sfAdminOk === 'function' && window.parent.sfAdminOk() === true; } catch (e) {}
+    if (!initClient()) { $('#sf-meta').textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.'; return; }
+    try { await loadDrivers(); } catch (e) { $('#sf-meta').textContent = '기사 목록을 불러오지 못했어요. 새로고침해 주세요.'; }
+    if (pv && isAdmin) {
+      const d = S.drivers.find(x => x.name === pv) || { name: pv, car: qs.get('car') || '', car4: '' };
+      S.preview = true; enter(d); return;
+    }
+    try {
+      const ss = JSON.parse(localStorage.getItem(CONFIG.SESSION_KEY) || 'null');
+      if (ss && ss.until > Date.now()) { const d = S.drivers.find(x => x.name === ss.name) || { name: ss.name, car: ss.car, car4: last4(ss.car) }; enter(d); return; }
+    } catch (e) {}
+    renderList();
+  }
+
+  $('#sf-q').addEventListener('input', renderList);
+  $('#sf-list').addEventListener('click', (e) => { const b = e.target.closest('[data-name]'); if (b) pickDriver(b.dataset.name); });
+  $('#sf-pin-change').addEventListener('click', backToFind);
+  $('#sf-pin').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); $('#sf-pin-err').textContent = ''; $('#sf-pin-go').disabled = e.target.value.length !== 4; if (e.target.value.length === 4) tryLogin(); });
+  $('#sf-pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryLogin(); });
+  $('#sf-pin-go').addEventListener('click', tryLogin);
+  $('#sf-logout').addEventListener('click', logout);
+  $('#sf-cam').addEventListener('click', () => $('#sf-cam-in').click());
+  $('#sf-img').addEventListener('click', () => $('#sf-img-in').click());
+  ['#sf-cam-in', '#sf-img-in'].forEach(s => $(s).addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; }));
+  $('#sf-thumbs').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; const p = S.picks.splice(+b.dataset.rm, 1)[0]; if (p) URL.revokeObjectURL(p.url); renderPicks(); });
+  $('#sf-up').addEventListener('click', upload);
+  start();
+})();
+</script>
+</body>
+</html>
