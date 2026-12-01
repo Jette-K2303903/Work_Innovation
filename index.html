@@ -2417,7 +2417,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.007</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.008</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -10215,7 +10215,8 @@
         const sumOf = (col) => sorted.reduce((t, r) => { if (r.excluded) return t; const a = costRcAmounts(r); return t + (col === 'G' ? a.supply : col === 'H' ? a.vat : r.total); }, 0);
         ['G', 'H', 'I'].forEach(col => {
           const c = ws.getCell(`${col}${tot}`);
-          c.value = { formula: `SUMIF($J$${first}:$J$${last},"<>*(처리제외)",${col}${first}:${col}${last})`, result: sumOf(col) };
+          // 필터로 보이는 행만 더함(SUBTOTAL 109) · 처리제외 건은 뺌
+          c.value = { formula: `SUMPRODUCT(SUBTOTAL(109,OFFSET(${col}${first},ROW(${col}${first}:${col}${last})-ROW(${col}${first}),0)),--ISERROR(SEARCH("(처리제외)",$J$${first}:$J$${last})))`, result: sumOf(col) };
           c.numFmt = '#,##0'; c.font = F({ bold: true }); c.alignment = { horizontal: 'center', vertical: 'middle' };
         });
         for (let r = 4; r <= tot; r++) if (r !== gap) ws.getRow(r).height = 19.50;
@@ -15102,7 +15103,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.007';
+    const APP_VER = 'v2.26.12.008';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15173,6 +15174,7 @@
       ['2026-12-01','005','비용 정산 다운로드 파일명 (팀·센터 ##월 사용내역서(계정))'],
       ['2026-12-01','006','비용 정산 다운로드 필터 범위 지정 (합계 행 안 숨겨짐)'],
       ['2026-12-01','007','비용 정산 합계 행이 어떤 열 필터에도 숨겨지지 않게'],
+      ['2026-12-01','008','비용 정산 합계를 필터로 보이는 행만 더하게'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
