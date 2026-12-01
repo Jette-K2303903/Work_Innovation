@@ -1,0 +1,40 @@
+/* =========================================================
+   안전관리(차량 사진 업로드) 모듈 스타일
+   - Delivery Connect(driver/) 디자인 토큰(--drv-*)과 .drv-card / .drv-btn / .drv-stat 을 그대로 사용
+   - 합칠 때 충돌하지 않도록 이 모듈 전용 이름은 모두 drv-sf- 접두사
+   ========================================================= */
+.drv-sf { display: flex; flex-direction: column; gap: 18px; }
+.drv-sf-banner { padding: 11px 14px; border-radius: var(--drv-btn-radius); background: #FFF7ED; border: 1px solid #FED7AA; color: #C2410C; font-size: 13px; font-weight: 800; text-align: center; }
+.drv-sf-month { padding: 7px 12px; border-radius: var(--drv-btn-radius); background: var(--drv-primary-tint); color: var(--drv-primary); font-size: 12px; font-weight: 900; }
+.drv-sf-rate { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin: 16px 2px 8px; }
+.drv-sf-pct { font-size: 46px; font-weight: 900; line-height: 1; letter-spacing: -0.03em; }
+.drv-sf-pct small { font-size: 20px; margin-left: 2px; }
+.drv-sf-pct.is-ok { color: #16A34A; } .drv-sf-pct.is-low { color: #EA580C; }
+.drv-sf-goal { text-align: right; font-size: 12px; font-weight: 800; color: var(--drv-sub); line-height: 1.5; }
+.drv-sf-goal b { color: var(--drv-text-2); }
+.drv-sf-bar { position: relative; height: 12px; border-radius: 999px; background: var(--drv-fill); overflow: visible; }
+.drv-sf-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; transition: width .6s var(--drv-spring); }
+.drv-sf-bar > b { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--drv-text); opacity: .35; }
+.drv-sf-today { margin-top: 14px; padding: 12px 14px; border-radius: var(--drv-btn-radius); font-size: 14px; font-weight: 900; border: 1px solid transparent; }
+.drv-sf-today.is-ok { background: #F0FDF4; border-color: #BBF7D0; color: #15803D; }
+.drv-sf-today.is-no { background: #FFF7ED; border-color: #FED7AA; color: #C2410C; }
+.drv-sf-card { padding: 20px; animation: drv-row-in .45s var(--drv-spring) both; }
+.drv-sf-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.drv-sf-head h3 { margin: 0; font-size: 18px; font-weight: 900; color: #1F2937; }
+.drv-sf-head span { font-size: 13px; font-weight: 800; color: var(--drv-sub); }
+.drv-sf-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.drv-sf-pick button { height: 92px; border-radius: var(--drv-btn-radius); background: var(--drv-fill-2); border: 1px solid #E5E7EB; color: var(--drv-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 16px; font-weight: 900; }
+.drv-sf-pick button svg { color: var(--drv-primary); }
+.drv-sf-pick button[aria-disabled="true"] { opacity: .4; pointer-events: none; }
+.drv-sf-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 14px; }
+.drv-sf-thumb { position: relative; aspect-ratio: 1; border-radius: var(--drv-btn-radius); overflow: hidden; background: var(--drv-fill); }
+.drv-sf-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.drv-sf-thumb.is-slot { background: transparent; border: 2px dashed #D1D5DB; display: flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 12px; font-weight: 800; }
+.drv-sf-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 17px; font-weight: 900; line-height: 28px; text-align: center; }
+.drv-sf-hrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #F3F4F6; }
+.drv-sf-hrow:first-child { border-top: 0; padding-top: 0; }
+.drv-sf-hdate { flex: none; width: 70px; font-size: 15px; font-weight: 900; color: var(--drv-text); line-height: 1.35; }
+.drv-sf-hdate small { display: block; font-size: 12px; font-weight: 700; color: var(--drv-sub); }
+.drv-sf-hphotos { display: flex; gap: 8px; min-width: 0; overflow-x: auto; }
+.drv-sf-hphotos a { flex: none; }
+.drv-sf-hphotos img { width: 58px; height: 58px; border-radius: 12px; object-fit: cover; background: var(--drv-fill); display: block; }
