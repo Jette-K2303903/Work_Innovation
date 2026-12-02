@@ -1298,6 +1298,11 @@
               <div class="flex items-center justify-between mb-2"><h4 id="sfPhotoTitle" class="text-[14px] font-bold text-gray-900">올린 사진</h4><span id="sfPhotoMeta" class="text-[11.5px] text-gray-500"></span></div>
               <div id="sfPhotos" class="space-y-2"></div>
             </div>
+            <!-- 예외 처리 : 휴무·부상 등으로 못 올린 날을 '올린 것으로' 인정 (1~30일) · 완전 제외 -->
+            <div id="sfExcBox" class="mt-4 pt-3 border-t border-gray-100">
+              <div class="flex items-center justify-between mb-2"><h4 id="sfExcTitle" class="text-[14px] font-bold text-gray-900">예외 처리</h4><span class="text-[11px] text-gray-400">사진을 못 올린 날을 올린 것으로 인정</span></div>
+              <div id="sfExcBody"></div>
+            </div>
           </section>
           <section class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4 min-w-0" style="flex:1 1 360px;max-width:440px">
             <div class="flex items-center justify-between gap-2 mb-3">
@@ -2518,7 +2523,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.012</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.013</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -15246,7 +15251,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.012';
+    const APP_VER = 'v2.26.12.013';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15322,6 +15327,7 @@
       ['2026-12-01','010','안전관리(월임 차량 사진 업로드 · 기사별 업로드율 · 다운로드), 화면전환 아이콘 이동'],
       ['2026-12-01','011','안전관리 후 다른 메뉴로 갈 때 화면 겹침 수정, 안전관리 기사 페이지를 Delivery Connect 디자인으로'],
       ['2026-12-01','012','안전관리 기사 페이지 휴대폰 로그인 수정 (주소 끝 / 없을 때 화면이 안 열리던 문제)'],
+      ['2026-12-02','013','안전관리 기사 관리 일자별 예외(1~30일 업로드 인정) · 완전 제외, 달력 표시, 다운로드에 예외 반영'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -17509,7 +17515,7 @@
 
 
     // ===== 안전관리 (월임 차량 사진 · safety_uploads) =====
-    const SF = { tab: 'home', ym: '', drivers: [], uploads: [], sel: null, q: '', timer: 0, dispatchDate: '' };
+    const SF = { tab: 'home', ym: '', drivers: [], uploads: [], excs: [], sel: null, q: '', timer: 0, dispatchDate: '' };
     const SF_TARGET = 85, SF_TABLE = 'safety_uploads';
     const sfKst = (d) => (d || new Date()).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
     function sfOpDays(ym, today) {                                         // 운영일 = 일요일을 뺀 날 (이번 달은 오늘까지, 앞으로의 달은 0)
@@ -17538,7 +17544,7 @@
       document.getElementById('sfHomePane').classList.toggle('hidden', SF.tab !== 'home');
       document.getElementById('sfDriverPane').classList.toggle('hidden', SF.tab !== 'driver');
       document.getElementById('sfCenterPane').classList.toggle('hidden', SF.tab !== 'center');
-      if (SF.tab === 'driver') { document.getElementById('sfDriverUrl').textContent = sfUrl(); sfRenderDriverList(); sfRenderPhotos(); }
+      if (SF.tab === 'driver') { document.getElementById('sfDriverUrl').textContent = sfUrl(); sfRenderDriverList(); sfRenderPhotos(); sfRenderExc(); }
     }
     function sfMonth(k) {
       const [y, m] = SF.ym.split('-').map(Number), d = new Date(y, m - 1 + k, 1);
@@ -17577,43 +17583,76 @@
       try {
         if (force || !SF.drivers.length) SF.drivers = await sfLoadDrivers();
         SF.uploads = await sfLoadUploads(`${SF.ym}-01`, `${SF.ym}-${String(last).padStart(2, '0')}`);
+        try { SF.excs = await sfLoadExcs(); } catch (e) { SF.excs = SF.excs || []; console.warn('[안전관리] 예외 불러오기 실패', e); }
       } catch (e) { showToastNotification('안전관리', '불러오지 못했어요: ' + dbErrorMessage(e), 'warning'); }
       finally { sfLoading = false; }
       sfRender();
     }
-    function sfStats(ym, uploads, drivers) {                                 // 기사별 : 업로드 횟수 · 올린 날 · 운영일 · 업로드율
-      const today = sfKst(), op = sfOpDays(ym, today), by = new Map();
+    // ----- 예외 (safety_exceptions) -----
+    //  days    : start_date ~ end_date (1~30일) → 그 날은 사진을 올린 것으로 인정
+    //  exclude : start_date ~ end_date(없으면 계속) → 그 날은 운영일에서 빠짐 · 지금 제외 중이면 '제외' (미달 판정 안 함)
+    //  ※ 기사 페이지(safety/safety-module.js)도 같은 규칙
+    const SF_EXC_TABLE = 'safety_exceptions';
+    const SF_EXC_REASONS = ['휴무', '연차', '부상·병가', '차량 정비', '교육', '기타'];
+    const sfIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const sfAddDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return sfIso(d); };
+    function sfOpDates(ym, today) {                                          // 이 달 운영일 목록 (일요일 제외, 이번 달은 오늘까지)
+      const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate(), out = [];
+      if (today && ym > today.slice(0, 7)) return out;
+      const end = today && today.slice(0, 7) === ym ? +today.slice(8, 10) : last;
+      for (let d = 1; d <= end; d++) { const dt = new Date(y, m - 1, d); if (dt.getDay() !== 0) out.push(sfIso(dt)); }
+      return out;
+    }
+    const sfExcHit = (e, iso) => e.start_date <= iso && (!e.end_date || e.end_date >= iso);
+    function sfStats(ym, uploads, drivers, excs) {                           // 기사별 : 업로드 횟수 · 올린 날 · 예외 · 운영일 · 업로드율
+      excs = excs || SF.excs || [];
+      const today = sfKst(), opList = sfOpDates(ym, today), op = opList.length, by = new Map();
+      const lastDay = ym === today.slice(0, 7) ? today : (opList[opList.length - 1] || `${ym}-28`);
       (drivers || []).forEach(d => by.set(d.name, { name: d.name, car: d.car, count: 0, photos: 0, dates: new Set(), last: '' }));
       (uploads || []).filter(u => String(u.upload_date).slice(0, 7) === ym).forEach(u => {
         if (!by.has(u.driver_name)) by.set(u.driver_name, { name: u.driver_name, car: u.vehicle_no || '', count: 0, photos: 0, dates: new Set(), last: '', gone: true });
         const s = by.get(u.driver_name); s.count++; s.photos += u.photo_count || (u.photo_urls || []).length; s.dates.add(u.upload_date); if (u.created_at > s.last) s.last = u.created_at;
         if (!s.car && u.vehicle_no) s.car = u.vehicle_no;
       });
-      return [...by.values()].map(s => ({ ...s, days: s.dates.size, op, pct: op ? Math.min(100, Math.round(s.dates.size / op * 100)) : 0 }))
-        .sort((a, b) => a.pct - b.pct || a.name.localeCompare(b.name, 'ko'));
+      return [...by.values()].map(s => {
+        const mine = excs.filter(e => e.driver_name === s.name);
+        const exclRows = mine.filter(e => e.kind === 'exclude'), dayRows = mine.filter(e => e.kind === 'days');
+        const eff = opList.filter(d => !exclRows.some(e => sfExcHit(e, d)));             // 완전 제외 날을 뺀 운영일
+        const excDates = new Set(eff.filter(d => !s.dates.has(d) && dayRows.some(e => sfExcHit(e, d))));
+        const upDays = eff.filter(d => s.dates.has(d)).length, credit = upDays + excDates.size;
+        const excluded = exclRows.some(e => sfExcHit(e, lastDay)) || (op > 0 && !eff.length);
+        return { ...s, upDays, excDays: excDates.size, excDates, days: credit, op: eff.length, opAll: op, excluded, excRows: mine,
+          pct: eff.length ? Math.min(100, Math.round(credit / eff.length * 100)) : 0 };
+      }).sort((a, b) => (a.excluded - b.excluded) || a.pct - b.pct || a.name.localeCompare(b.name, 'ko'));
+    }
+    async function sfLoadExcs() {
+      const { data, error } = await supabaseClient.from(SF_EXC_TABLE).select('*').order('start_date', { ascending: false }).limit(5000);
+      if (error) throw error;
+      return data || [];
     }
     function sfRender() {
       const st = sfStats(SF.ym, SF.uploads, SF.drivers), today = sfKst(), cur = SF.ym === today.slice(0, 7);
-      const n = st.length, avg = n ? Math.round(st.reduce((a, s) => a + s.pct, 0) / n) : 0, under = st.filter(s => s.pct < SF_TARGET).length;
-      const todayN = cur ? st.filter(s => s.dates.has(today)).length : null;
+      const judged = st.filter(s => !s.excluded), n = st.length, nj = judged.length;
+      const avg = nj ? Math.round(judged.reduce((a, s) => a + s.pct, 0) / nj) : 0, under = judged.filter(s => s.pct < SF_TARGET).length, nEx = n - nj;
+      const todayN = cur ? judged.filter(s => s.dates.has(today) || s.excDates.has(today)).length : null;
       document.getElementById('sfMeta').textContent = `배차 ${SF.dispatchDate || '-'} 기준 월임 차량 ${SF.drivers.length}대 · ${cur ? '오늘까지' : '월 전체'} 운영일 ${st[0] ? st[0].op : sfOpDays(SF.ym, today)}일`;
       const tile = (label, val, cls) => `<div class="rounded-2xl bg-gray-50 border border-gray-100 px-3 py-2.5"><div class="text-[11px] font-bold text-gray-500">${label}</div><div class="text-[20px] font-extrabold ${cls || 'text-gray-900'}">${val}</div></div>`;
-      document.getElementById('sfSummary').innerHTML = tile('기사', `${n}명`) + tile('평균 업로드율', `${avg}%`, avg >= SF_TARGET ? 'text-[#1E8E3E]' : 'text-[#C2410C]') + tile('85% 미달', `${under}명`, under ? 'text-[#FF3B30]' : 'text-gray-900') + tile(cur ? '오늘 올린 기사' : '총 업로드', cur ? `${todayN} / ${n}명` : `${st.reduce((a, s) => a + s.count, 0)}번`);
+      document.getElementById('sfSummary').innerHTML = tile('기사', `${n}명${nEx ? `<span class="text-[12px] font-bold text-gray-400"> · 제외 ${nEx}</span>` : ''}`) + tile('평균 업로드율', `${avg}%`, avg >= SF_TARGET ? 'text-[#1E8E3E]' : 'text-[#C2410C]') + tile('85% 미달', `${under}명`, under ? 'text-[#FF3B30]' : 'text-gray-900') + tile(cur ? '오늘 올린 기사' : '총 업로드', cur ? `${todayN} / ${nj}명` : `${st.reduce((a, s) => a + s.count, 0)}번`);
       document.getElementById('sfCards').innerHTML = n ? st.map(s => {
-        const ok = s.pct >= SF_TARGET, col = ok ? '#34C759' : '#FF9500';
+        const ok = s.excluded || s.pct >= SF_TARGET, col = s.excluded ? '#C7C7CC' : ok ? '#34C759' : '#FF9500';
         const lastT = s.last ? new Date(s.last).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '없음';
         return `<button type="button" onclick="sfOpenDriver('${svEsc(s.name).replace(/'/g, "\\'")}')" class="text-left bg-white rounded-[20px] border ${ok ? 'border-gray-200/80' : 'border-orange-200'} ios-card-shadow p-4 hover:border-blue-200 transition-colors">
           <div class="flex items-center gap-2.5">
             <div class="w-10 h-10 rounded-full bg-blue-50 text-[#007AFF] flex items-center justify-center font-extrabold flex-none">${svEsc(s.name.charAt(0))}</div>
             <div class="min-w-0 flex-1"><div class="text-[15px] font-bold text-gray-900 truncate">${svEsc(s.name)}${s.gone ? ' <span class="text-[10px] text-gray-400 font-semibold">(배차 없음)</span>' : ''}</div><div class="text-[12px] text-gray-500 font-mono truncate">${svEsc(s.car || '-')}</div></div>
-            ${ok ? '' : '<span class="flex-none text-[10.5px] font-extrabold text-white bg-[#FF3B30] px-1.5 py-0.5 rounded-md">미달</span>'}
+            ${s.excluded ? '<span class="flex-none text-[10.5px] font-extrabold text-white bg-gray-400 px-1.5 py-0.5 rounded-md">제외</span>' : ok ? '' : '<span class="flex-none text-[10.5px] font-extrabold text-white bg-[#FF3B30] px-1.5 py-0.5 rounded-md">미달</span>'}
           </div>
-          <div class="mt-3 flex items-end justify-between"><div class="text-[30px] font-extrabold leading-none" style="color:${ok ? '#1E8E3E' : '#C2410C'}">${s.pct}<span class="text-[15px]">%</span></div><div class="text-right text-[11.5px] text-gray-500 leading-snug">올린 날 <b class="text-gray-800">${s.days}</b> / ${s.op}일<br>업로드 <b class="text-gray-800">${s.count}</b>번 · 사진 ${s.photos}장</div></div>
+          <div class="mt-3 flex items-end justify-between"><div class="text-[30px] font-extrabold leading-none" style="color:${s.excluded ? '#8E8E93' : ok ? '#1E8E3E' : '#C2410C'}">${s.excluded && !s.op ? '-' : s.pct}<span class="text-[15px]">%</span></div><div class="text-right text-[11.5px] text-gray-500 leading-snug">올린 날 <b class="text-gray-800">${s.upDays}</b>${s.excDays ? ` + 예외 <b class="text-[#007AFF]">${s.excDays}</b>` : ''} / ${s.op}일<br>업로드 <b class="text-gray-800">${s.count}</b>번 · 사진 ${s.photos}장</div></div>
           <div class="relative mt-2 h-2.5 rounded-full bg-gray-100 overflow-hidden"><i class="absolute left-0 top-0 bottom-0 rounded-full" style="width:${s.pct}%;background:${col}"></i><b class="absolute top-0 bottom-0 w-[2px] bg-gray-800/30" style="left:${SF_TARGET}%"></b></div>
-          <div class="mt-2 text-[11px] text-gray-400 truncate">${cur ? (s.dates.has(today) ? '<span class="text-[#1E8E3E] font-bold">✓ 오늘 올림</span> · ' : '<span class="text-[#C2410C] font-bold">오늘 아직</span> · ') : ''}마지막 ${svEsc(lastT)}</div>
+          <div class="mt-2 text-[11px] text-gray-400 truncate">${s.excluded ? '<span class="text-gray-500 font-bold">완전 제외 중</span> · ' : ''}${cur && !s.excluded ? (s.excDates.has(today) ? '<span class="text-[#007AFF] font-bold">오늘 예외</span> · ' : s.dates.has(today) ? '<span class="text-[#1E8E3E] font-bold">✓ 오늘 올림</span> · ' : '<span class="text-[#C2410C] font-bold">오늘 아직</span> · ') : ''}마지막 ${svEsc(lastT)}</div>
         </button>`;
       }).join('') : `<div class="col-span-full bg-white rounded-[22px] border border-gray-200/80 p-10 text-center text-[13px] text-gray-400">월임 차량 기사가 없어요.</div>`;
-      if (SF.tab === 'driver') { sfRenderDriverList(); sfRenderPhotos(); }
+      if (SF.tab === 'driver') { sfRenderDriverList(); sfRenderPhotos(); sfRenderExc(); }
     }
     function sfRenderDriverList() {
       const box = document.getElementById('sfDrvList'); if (!box) return;
@@ -17623,12 +17662,13 @@
       box.innerHTML = list.length ? list.map(s => `<button type="button" onclick="sfOpenDriver('${svEsc(s.name).replace(/'/g, "\\'")}', true)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border ${SF.sel === s.name ? 'border-[#007AFF] bg-blue-50/60' : 'border-gray-100 hover:bg-gray-50'} text-left">
           <div class="w-9 h-9 rounded-full bg-blue-50 text-[#007AFF] flex items-center justify-center font-extrabold flex-none">${svEsc(s.name.charAt(0))}</div>
           <div class="min-w-0 flex-1"><div class="text-[14px] font-bold text-gray-900 truncate">${svEsc(s.name)}</div><div class="text-[11.5px] text-gray-500 font-mono truncate">${svEsc(s.car || '-')}</div></div>
-          <div class="flex-none text-right"><div class="text-[15px] font-extrabold" style="color:${s.pct >= SF_TARGET ? '#1E8E3E' : '#C2410C'}">${s.pct}%</div><div class="text-[10.5px] text-gray-400">${s.days}/${s.op}일</div></div></button>`).join('')
+          <div class="flex-none text-right">${s.excluded ? '<div class="text-[13px] font-extrabold text-gray-400">제외</div>' : `<div class="text-[15px] font-extrabold" style="color:${s.pct >= SF_TARGET ? '#1E8E3E' : '#C2410C'}">${s.pct}%</div>`}<div class="text-[10.5px] text-gray-400">${s.days}/${s.op}일${s.excDays ? ' · 예외' + s.excDays : ''}</div></div></button>`).join('')
         : '<div class="py-8 text-center text-[12.5px] text-gray-400">검색 결과가 없어요.</div>';
     }
     function sfOpenDriver(name, stay) {
+      if (SF.sel !== name) SF.exStart = '';
       SF.sel = name;
-      if (!stay) sfSwitch('driver'); else { sfRenderDriverList(); sfRenderPhotos(); }
+      if (!stay) sfSwitch('driver'); else { sfRenderDriverList(); sfRenderPhotos(); sfRenderExc(); }
       const d = SF.drivers.find(x => x.name === name) || {};
       document.getElementById('sfPhoneTitle').textContent = `${name} 기사님 화면`;
       const f = document.getElementById('sfFrame');
@@ -17648,6 +17688,97 @@
         return `<div class="flex items-center gap-3"><div class="w-[86px] flex-none text-[12px] font-bold text-gray-700">${svEsc(tm)}</div><div class="flex gap-2 min-w-0">${urls.map(u => `<a href="${svEsc(u)}" target="_blank" rel="noopener"><img src="${svEsc(u)}" alt="" loading="lazy" class="w-16 h-16 rounded-xl object-cover bg-gray-100 border border-gray-100"></a>`).join('')}</div></div>`;
       }).join('') : '<div class="py-6 text-center text-[12.5px] text-gray-400">이번 달에 올린 사진이 없어요.</div>';
     }
+    function sfRenderExc() {
+      const body = document.getElementById('sfExcBody'); if (!body) return;
+      if (!SF.sel) { document.getElementById('sfExcTitle').textContent = '예외 처리'; body.innerHTML = '<div class="py-4 text-center text-[12.5px] text-gray-400">기사님을 선택하면 일자별 예외를 등록할 수 있어요.</div>'; return; }
+      const today = sfKst(), ym = SF.ym, [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate();
+      const s = sfStats(ym, SF.uploads, SF.drivers).find(x => x.name === SF.sel) || { dates: new Set(), excDates: new Set(), excRows: [] };
+      const mine = (SF.excs || []).filter(e => e.driver_name === SF.sel);
+      const exclNow = mine.find(e => e.kind === 'exclude' && sfExcHit(e, today));
+      document.getElementById('sfExcTitle').textContent = `${SF.sel} · 예외 처리`;
+      // 달력 : 올림(초록) · 예외(파랑) · 제외(회색) · 일요일(빨강 글씨) · 날짜를 누르면 시작일로
+      const first = new Date(y, m - 1, 1).getDay();
+      let cal = ['일', '월', '화', '수', '목', '금', '토'].map((w, i) => `<div class="text-center text-[10.5px] font-bold ${i === 0 ? 'text-[#FF3B30]' : 'text-gray-400'}">${w}</div>`).join('');
+      for (let i = 0; i < first; i++) cal += '<div></div>';
+      for (let d = 1; d <= last; d++) {
+        const iso = `${ym}-${String(d).padStart(2, '0')}`, sun = new Date(y, m - 1, d).getDay() === 0, fut = iso > today;
+        const up = s.dates.has(iso), ex = mine.some(e => e.kind === 'days' && sfExcHit(e, iso)), out = mine.some(e => e.kind === 'exclude' && sfExcHit(e, iso));
+        const cls = out ? 'bg-gray-200 text-gray-500 line-through' : up ? 'bg-[#34C759] text-white' : ex ? 'bg-[#007AFF] text-white' : sun ? 'text-[#FF3B30]/70' : fut ? 'text-gray-300' : 'bg-orange-50 text-[#C2410C]';
+        cal += `<button type="button" onclick="sfPickDay('${iso}')" title="${iso}${up ? ' · 올림' : ''}${ex ? ' · 예외' : ''}${out ? ' · 제외' : ''}" class="h-8 rounded-lg text-[12px] font-bold ${cls} ${iso === today ? 'ring-2 ring-offset-1 ring-gray-800/40' : ''} hover:opacity-80">${d}</button>`;
+      }
+      const opt = n => `<option value="${n}">${n}일</option>`;
+      const rows = mine.slice().sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
+      const md = iso => iso ? `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}` : '';
+      body.innerHTML = `
+        <div class="grid grid-cols-7 gap-1">${cal}</div>
+        <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] font-bold text-gray-500">
+          <span><i class="inline-block w-2.5 h-2.5 rounded bg-[#34C759] align-middle mr-1"></i>올림</span><span><i class="inline-block w-2.5 h-2.5 rounded bg-[#007AFF] align-middle mr-1"></i>예외 인정</span>
+          <span><i class="inline-block w-2.5 h-2.5 rounded bg-orange-100 align-middle mr-1"></i>안 올림</span><span><i class="inline-block w-2.5 h-2.5 rounded bg-gray-200 align-middle mr-1"></i>완전 제외</span></div>
+        <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <label class="block"><span class="block text-[11px] font-bold text-gray-500 mb-1">시작일</span><input id="sfExStart" type="date" value="${SF.exStart || today}" style="display:block;width:100%" class="px-2.5 py-2 rounded-xl bg-gray-100 text-[13px] font-semibold text-gray-900 outline-none"></label>
+          <label class="block"><span class="block text-[11px] font-bold text-gray-500 mb-1">기간</span><select id="sfExDays" style="display:block;width:100%" class="px-2.5 py-2 rounded-xl bg-gray-100 text-[13px] font-semibold text-gray-900 outline-none">${Array.from({ length: 30 }, (_, i) => opt(i + 1)).join('')}</select></label>
+          <label class="block"><span class="block text-[11px] font-bold text-gray-500 mb-1">사유</span><select id="sfExReason" style="display:block;width:100%" class="px-2.5 py-2 rounded-xl bg-gray-100 text-[13px] font-semibold text-gray-900 outline-none">${SF_EXC_REASONS.map(r => `<option>${r}</option>`).join('')}</select></label>
+          <label class="block"><span class="block text-[11px] font-bold text-gray-500 mb-1">메모 (선택)</span><input id="sfExMemo" type="text" maxlength="60" placeholder="예) 손목 부상" style="display:block;width:100%" class="px-2.5 py-2 rounded-xl bg-gray-100 text-[13px] font-semibold text-gray-900 outline-none"></label>
+        </div>
+        <div class="mt-2 flex gap-2">
+          <button type="button" onclick="sfAddExc('days')" class="flex-1 py-2.5 rounded-xl bg-[#007AFF] text-white text-[13px] font-bold active:scale-[0.98] transition-transform">예외 등록 (올린 것으로 인정)</button>
+          ${exclNow ? `<button type="button" onclick="sfEndExclude(${exclNow.id})" class="flex-none px-3 py-2.5 rounded-xl bg-gray-800 text-white text-[13px] font-bold">완전 제외 해제</button>`
+                    : `<button type="button" onclick="sfAddExc('exclude')" class="flex-none px-3 py-2.5 rounded-xl border border-[#FF3B30]/40 text-[#FF3B30] bg-white text-[13px] font-bold">완전 제외</button>`}
+        </div>
+        <p class="mt-1.5 text-[10.5px] text-gray-400 leading-relaxed">예외 = 시작일부터 선택한 기간(최대 30일) 동안 사진을 올린 것으로 인정 (일요일은 원래 제외) · 완전 제외 = 시작일부터 해제할 때까지 업로드율 계산에서 빠지고 미달 판정을 하지 않음</p>
+        <div class="mt-3 space-y-1.5">${rows.length ? rows.map(e => {
+          const isEx = e.kind === 'exclude', active = isEx && sfExcHit(e, today);
+          const range = isEx ? `${md(e.start_date)}부터${e.end_date ? ` ~ ${md(e.end_date)}` : ''}` : `${md(e.start_date)}${e.end_date !== e.start_date ? ` ~ ${md(e.end_date)}` : ''}`;
+          const n = isEx ? '' : ` (${Math.round((new Date(e.end_date) - new Date(e.start_date)) / 86400000) + 1}일)`;
+          return `<div class="flex items-center gap-2 px-3 py-2 rounded-xl ${isEx ? 'bg-gray-50 border border-gray-200' : 'bg-blue-50/60 border border-blue-100'}">
+            <span class="flex-none text-[10.5px] font-extrabold px-1.5 py-0.5 rounded-md ${isEx ? 'bg-gray-500 text-white' : 'bg-[#007AFF] text-white'}">${isEx ? (active ? '제외 중' : '제외') : '예외'}</span>
+            <div class="min-w-0 flex-1"><div class="text-[12.5px] font-bold text-gray-900 truncate">${svEsc(range + n)} · ${svEsc(e.reason || '')}${e.memo ? ` <span class="font-semibold text-gray-500">· ${svEsc(e.memo)}</span>` : ''}</div>
+              <div class="text-[10.5px] text-gray-400 truncate">${svEsc(e.created_by || '')} · ${svEsc(new Date(e.created_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))} 등록</div></div>
+            ${active ? `<button type="button" onclick="sfEndExclude(${e.id})" class="flex-none text-[11.5px] font-bold text-gray-700 px-2 py-1 rounded-lg bg-white border border-gray-200">해제</button>` : ''}
+            <button type="button" onclick="sfDelExc(${e.id})" class="flex-none text-[11.5px] font-bold text-[#FF3B30] px-2 py-1 rounded-lg bg-white border border-red-100">삭제</button>
+          </div>`; }).join('') : '<div class="py-3 text-center text-[12px] text-gray-400">등록된 예외가 없어요.</div>'}</div>`;
+    }
+    function sfPickDay(iso) { SF.exStart = iso; const el = document.getElementById('sfExStart'); if (el) el.value = iso; }
+    const sfWho = () => { try { return (typeof isState !== 'undefined' && isState.me) || '사무실'; } catch (e) { return '사무실'; } };
+    async function sfReloadExcs() { try { SF.excs = await sfLoadExcs(); } catch (e) { showToastNotification('안전관리', '예외를 불러오지 못했어요: ' + dbErrorMessage(e), 'warning'); } sfRender(); }
+    async function sfAddExc(kind) {
+      if (!SF.sel) return;
+      const start = document.getElementById('sfExStart').value, n = Math.max(1, Math.min(30, +document.getElementById('sfExDays').value || 1));
+      const reason = document.getElementById('sfExReason').value, memo = document.getElementById('sfExMemo').value.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) { showToastNotification('예외 처리', '시작일을 골라 주세요.', 'warning'); return; }
+      const d = SF.drivers.find(x => x.name === SF.sel) || {};
+      const row = { driver_name: SF.sel, vehicle_no: d.car || null, kind, start_date: start, end_date: kind === 'days' ? sfAddDays(start, n - 1) : null, reason, memo: memo || null, created_by: sfWho() };
+      const md = iso => `${+iso.slice(5, 7)}월 ${+iso.slice(8, 10)}일`;
+      const msg = kind === 'days' ? `<b>${svEsc(SF.sel)}</b> 기사님<br>${md(row.start_date)} ~ ${md(row.end_date)} (${n}일) · ${svEsc(reason)}<br>이 기간은 사진을 올린 것으로 인정할까요?`
+                                  : `<b>${svEsc(SF.sel)}</b> 기사님을 ${md(start)}부터<br>업로드율 계산에서 <b>완전 제외</b>할까요?<br><span style="color:#8E8E93">해제하기 전까지 미달 판정을 하지 않아요.</span>`;
+      showConfirmModal(async () => {
+        const { error } = await supabaseClient.from(SF_EXC_TABLE).insert(row);
+        if (error) { showToastNotification('예외 처리 실패', dbErrorMessage(error), 'warning'); return; }
+        const memoEl = document.getElementById('sfExMemo'); if (memoEl) memoEl.value = '';
+        showToastNotification('예외 처리', kind === 'days' ? `${n}일 예외를 등록했어요.` : '완전 제외로 바꿨어요.', 'success');
+        await sfReloadExcs(); sfReloadPhone();
+      }, kind === 'days' ? '예외 등록' : '완전 제외', msg);
+    }
+    function sfDelExc(id) {
+      const e = (SF.excs || []).find(x => x.id === id); if (!e) return;
+      showConfirmModal(async () => {
+        const { error } = await supabaseClient.from(SF_EXC_TABLE).delete().eq('id', id);
+        if (error) { showToastNotification('삭제 실패', dbErrorMessage(error), 'warning'); return; }
+        showToastNotification('예외 처리', '삭제했어요.', 'success');
+        await sfReloadExcs(); sfReloadPhone();
+      }, '예외 삭제', `${svEsc(e.driver_name)} 기사님 ${e.kind === 'exclude' ? '완전 제외' : '예외'} 기록을 삭제할까요?<br><span style="color:#8E8E93">삭제하면 그 기간은 원래대로 계산돼요.</span>`);
+    }
+    function sfEndExclude(id) {                                              // 해제 = 어제까지로 끝냄 (지난 달 기록은 그대로) · 오늘 시작한 것은 삭제
+      const e = (SF.excs || []).find(x => x.id === id); if (!e) return;
+      const today = sfKst(), yest = sfAddDays(today, -1);
+      showConfirmModal(async () => {
+        const q = e.start_date <= yest ? supabaseClient.from(SF_EXC_TABLE).update({ end_date: yest }).eq('id', id) : supabaseClient.from(SF_EXC_TABLE).delete().eq('id', id);
+        const { error } = await q;
+        if (error) { showToastNotification('해제 실패', dbErrorMessage(error), 'warning'); return; }
+        showToastNotification('예외 처리', '완전 제외를 해제했어요. 오늘부터 다시 계산돼요.', 'success');
+        await sfReloadExcs(); sfReloadPhone();
+      }, '완전 제외 해제', `${svEsc(e.driver_name)} 기사님 완전 제외를 해제할까요?<br><span style="color:#8E8E93">오늘부터 다시 업로드율을 계산해요.</span>`);
+    }
     async function sfCopyUrl() {
       const url = sfUrl();
       try { await navigator.clipboard.writeText(url); } catch (e) { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
@@ -17662,33 +17793,40 @@
         const startYm = first && first[0] ? String(first[0].upload_date).slice(0, 7) : today.slice(0, 7);
         const months = []; { let [y, m] = startYm.split('-').map(Number); const endYm = today.slice(0, 7); while (true) { const ym = `${y}-${String(m).padStart(2, '0')}`; months.push(ym); if (ym >= endYm) break; m++; if (m > 12) { m = 1; y++; } } }
         const all = await sfLoadUploads(`${months[0]}-01`, today);
+        const excs = await sfLoadExcs();
         if (!SF.drivers.length) SF.drivers = await sfLoadDrivers();
         await costLoadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet('월별 업로드', { views: [{ state: 'frozen', ySplit: 3, showGridLines: false }] });
         const F = (o) => ({ name: '맑은 고딕', size: 11, ...(o || {}) });
-        ws.columns = [10, 14, 16, 12, 12, 12, 12, 12].map(w => ({ width: w }));
-        ws.mergeCells('A1:H1');
+        ws.columns = [10, 14, 16, 11, 10, 10, 10, 11, 11, 34].map(w => ({ width: w }));
+        ws.mergeCells('A1:J1');
         ws.getCell('A1').value = `안전관리 월임 차량 사진 업로드 현황 (${months[0].replace('-', '.')} ~ ${months[months.length - 1].replace('-', '.')})`;
         ws.getCell('A1').font = F({ size: 16, bold: true }); ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' }; ws.getRow(1).height = 30;
-        ws.getCell('H2').value = `기준 ${SF_TARGET}% · 운영일 = 일요일 제외`; ws.getCell('H2').alignment = { horizontal: 'right' }; ws.getCell('H2').font = F({ size: 9, color: { argb: 'FF8E8E93' } });
-        const head = ['월', '기사명', '차량번호', '업로드 횟수', '올린 날', '운영일', '업로드율', `${SF_TARGET}% 기준`];
+        ws.getCell('J2').value = `기준 ${SF_TARGET}% · 운영일 = 일요일·완전 제외일 제외 · 업로드율 = (올린 날 + 예외 인정) ÷ 운영일`; ws.getCell('J2').alignment = { horizontal: 'right' }; ws.getCell('J2').font = F({ size: 9, color: { argb: 'FF8E8E93' } });
+        const head = ['월', '기사명', '차량번호', '업로드 횟수', '올린 날', '예외 인정', '운영일', '업로드율', `${SF_TARGET}% 기준`, '비고 (예외 사유)'];
         head.forEach((h, i) => { const c = ws.getRow(3).getCell(i + 1); c.value = h; c.font = F({ bold: true, color: { argb: 'FFFFFFFF' } }); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4472C4' } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; });
         ws.getRow(3).height = 20;
         let r = 4;
         const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } };
         months.slice().reverse().forEach(ym => {
-          sfStats(ym, all, SF.drivers).sort((a, b) => a.name.localeCompare(b.name, 'ko')).forEach(s => {
-            const row = ws.getRow(r++), under = s.pct < SF_TARGET;
-            [`${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`, s.name, s.car || '', s.count, s.days, s.op, s.pct / 100, under ? '미달' : '달성'].forEach((v, i) => {
-              const c = row.getCell(i + 1); c.value = v; c.font = F(i === 7 ? { bold: true, color: { argb: under ? 'FFFF3B30' : 'FF1E8E3E' } } : {}); c.alignment = { horizontal: 'center', vertical: 'middle' };
+          const [yy, mm] = ym.split('-').map(Number), mFrom = `${ym}-01`, mTo = `${ym}-${String(new Date(yy, mm, 0).getDate()).padStart(2, '0')}`;
+          sfStats(ym, all, SF.drivers, excs).sort((a, b) => a.name.localeCompare(b.name, 'ko')).forEach(s => {
+            const row = ws.getRow(r++), under = !s.excluded && s.pct < SF_TARGET;
+            const notes = s.excRows.filter(e => e.start_date <= mTo && (!e.end_date || e.end_date >= mFrom)).sort((a, b) => a.start_date.localeCompare(b.start_date))
+              .map(e => `${e.kind === 'exclude' ? '완전 제외' : '예외'} ${+e.start_date.slice(5, 7)}/${+e.start_date.slice(8)}${e.kind === 'exclude' ? (e.end_date ? `~${+e.end_date.slice(5, 7)}/${+e.end_date.slice(8)}` : '~') : (e.end_date !== e.start_date ? `~${+e.end_date.slice(5, 7)}/${+e.end_date.slice(8)}` : '')} ${e.reason || ''}${e.memo ? `(${e.memo})` : ''}`.trim()).join(', ');
+            [`${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`, s.name, s.car || '', s.count, s.upDays, s.excDays, s.op, s.op ? s.pct / 100 : '-', s.excluded ? '제외' : under ? '미달' : '달성', notes].forEach((v, i) => {
+              const c = row.getCell(i + 1); c.value = v;
+              c.font = F(i === 8 ? { bold: true, color: { argb: s.excluded ? 'FF8E8E93' : under ? 'FFFF3B30' : 'FF1E8E3E' } } : i === 5 && s.excDays ? { color: { argb: 'FF007AFF' }, bold: true } : {});
+              c.alignment = { horizontal: i === 9 ? 'left' : 'center', vertical: 'middle', wrapText: i === 9 };
               c.border = { top: thin, bottom: thin, left: thin, right: thin };
               if (under) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF1F0' } };
+              else if (s.excluded) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F7' } };
             });
-            row.getCell(7).numFmt = '0%'; row.height = 19.5;
+            row.getCell(8).numFmt = '0%'; row.height = 19.5;
           });
         });
-        ws.autoFilter = `A3:H${Math.max(3, r - 1)}`;
+        ws.autoFilter = `A3:J${Math.max(3, r - 1)}`;
         const buf = await wb.xlsx.writeBuffer();
         const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `안전관리 월임 차량 사진 업로드 현황_${today.replace(/-/g, '')}.xlsx`;
