@@ -16,6 +16,7 @@
     const CFG = {
         BUCKET: 'safety-photos',     // Supabase Storage (공개 · 5MB · jpeg/png/webp)
         TABLE: 'safety_uploads',     // driver_name, vehicle_no, upload_date, photo_urls, photo_count
+        EXC_TABLE: 'safety_exceptions', // 사무실 예외 : days(1~30일 올린 것으로 인정) · exclude(완전 제외)
         MAX_PHOTOS: 3,
         TARGET: 85,                  // 업로드율 기준 (%)
         MAX_EDGE: 1600,              // 사진 긴 쪽 최대 px
@@ -30,6 +31,23 @@
         const end = today && today.slice(0, 7) === ym ? +today.slice(8, 10) : last;
         let n = 0; for (let d = 1; d <= end; d++) if (new Date(y, m - 1, d).getDay() !== 0) n++;
         return n;
+    }
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    function opDates(ym, today) {
+        const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate(), out = [];
+        if (today && ym > today.slice(0, 7)) return out;
+        const end = today && today.slice(0, 7) === ym ? +today.slice(8, 10) : last;
+        for (let d = 1; d <= end; d++) { const dt = new Date(y, m - 1, d); if (dt.getDay() !== 0) out.push(iso(dt)); }
+        return out;
+    }
+    const hit = (e, d) => e.start_date <= d && (!e.end_date || e.end_date >= d);
+    // 관리자 화면(index.html sfStats)과 같은 계산 : 완전 제외 날은 운영일에서 빼고, 예외 날은 올린 것으로 인정
+    function calc(ym, today, upDates, excs) {
+        const list = opDates(ym, today), ex = (excs || []).filter(e => e.kind === 'exclude'), dy = (excs || []).filter(e => e.kind === 'days');
+        const eff = list.filter(d => !ex.some(e => hit(e, d)));
+        const up = eff.filter(d => upDates.has(d)).length, exc = eff.filter(d => !upDates.has(d) && dy.some(e => hit(e, d))).length;
+        const excluded = ex.some(e => hit(e, today)) || (list.length > 0 && !eff.length);
+        return { op: eff.length, up, exc, credit: up + exc, excluded, pct: eff.length ? Math.min(100, Math.round((up + exc) / eff.length * 100)) : 0, todayExc: dy.some(e => hit(e, today)) };
     }
     const ICON_CAM = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
     const ICON_IMG = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>';
@@ -105,16 +123,20 @@
                 if (error) throw error;
                 st.rows = (data || []).filter(r => String(r.upload_date).slice(0, 7) === ym);
             } catch (e) { o.toast('업로드 기록을 불러오지 못했어요'); }
-            const days = new Set(st.rows.map(r => r.upload_date)).size, op = opDays(ym, today);
-            const pct = op ? Math.min(100, Math.round(days / op * 100)) : 0, ok = pct >= CFG.TARGET;
+            let excs = [];
+            try {
+                const { data, error } = await o.sb.from(CFG.EXC_TABLE).select('kind, start_date, end_date, reason').eq('driver_name', me.name).lte('start_date', today);
+                if (!error) excs = (data || []).filter(e => !e.end_date || e.end_date >= ym + '-01');
+            } catch (e) {}
+            const c = calc(ym, today, new Set(st.rows.map(r => r.upload_date)), excs), ok = c.excluded || c.pct >= CFG.TARGET;
             $('month').textContent = `${+ym.slice(5)}월`;
-            $('days').textContent = `${days}일 / ${op}일`;
-            $('pct').className = 'drv-sf-pct ' + (ok ? 'is-ok' : 'is-low');
-            $('pct').innerHTML = `${pct}<small>%</small>`;
-            const f = $('fill'); f.style.width = pct + '%'; f.style.background = ok ? 'var(--drv-green)' : 'var(--drv-orange)';
+            $('days').textContent = `${c.up}일${c.exc ? ` + 예외 ${c.exc}일` : ''} / ${c.op}일`;
+            $('pct').className = 'drv-sf-pct ' + (c.excluded ? '' : ok ? 'is-ok' : 'is-low');
+            $('pct').innerHTML = c.excluded ? '<span style="font-size:30px;color:var(--drv-sub)">제외</span>' : `${c.pct}<small>%</small>`;
+            const f = $('fill'); f.style.width = (c.excluded ? 0 : c.pct) + '%'; f.style.background = ok ? 'var(--drv-green)' : 'var(--drv-orange)';
             const done = st.rows.some(r => r.upload_date === today);
-            $('today').className = 'drv-sf-today ' + (done ? 'is-ok' : 'is-no');
-            $('today').textContent = done ? '✅ 오늘 차량 사진을 올렸어요' : '오늘 아직 차량 사진을 올리지 않았어요';
+            $('today').className = 'drv-sf-today ' + (done || c.todayExc || c.excluded ? 'is-ok' : 'is-no');
+            $('today').textContent = done ? '✅ 오늘 차량 사진을 올렸어요' : c.excluded ? '이번 달은 사무실에서 안전점검 대상에서 제외했어요' : c.todayExc ? '✅ 오늘은 사무실에서 예외로 처리했어요' : '오늘 아직 차량 사진을 올리지 않았어요';
             $('hn').textContent = st.rows.length ? `${st.rows.length}번` : '';
             $('hist').innerHTML = st.rows.length ? st.rows.map(r => {
                 const urls = Array.isArray(r.photo_urls) ? r.photo_urls : [];
@@ -155,5 +177,5 @@
         return { reload, destroy() { st.picks.forEach(p => URL.revokeObjectURL(p.url)); root.innerHTML = ''; } };
     }
 
-    window.DrvSafety = { CONFIG: CFG, mount, opDays, kst };
+    window.DrvSafety = { CONFIG: CFG, mount, opDays, opDates, calc, kst };
 })();
