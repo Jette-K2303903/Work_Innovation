@@ -2533,7 +2533,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.014</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.015</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -13055,13 +13055,16 @@
       el.addEventListener('keydown', (e) => {
         e.stopPropagation();                                      // 시트 단축키로 중복 처리되지 않도록
         if ((e.isComposing || e.keyCode === 229) && col.ml && (e.altKey || e.shiftKey) && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.key === 'Enter')) {
-          // 마지막 글자가 아직 조합 중일 때 Alt+Enter : 조합이 끝나는 대로 줄바꿈 (스페이스 · → 없이 바로)
+          // 마지막 글자가 아직 조합 중일 때 Alt+Enter : 조합을 먼저 확정한 뒤 줄바꿈
+          //  (Windows 한글 입력기는 Alt 를 누르면 조합을 끝내지 않음 → 조합 중에 줄을 바꾸면 그 글자가 새 줄에 한 번 더 들어감 : '하이' → '이아니')
           if (!el._nlWait) {
             el._nlWait = true;
-            const done = () => { if (!el._nlWait) return; el._nlWait = false; el.removeEventListener('compositionend', onEnd); setTimeout(() => { if (isState.edit && isState.edit.el === el) isEditorNewline(el); }, 0); };
-            const onEnd = () => done();
-            el.addEventListener('compositionend', onEnd);
-            setTimeout(done, 300);                                        // 조합 끝 신호가 안 와도 줄바꿈
+            setTimeout(() => {
+              if (!(isState.edit && isState.edit.el === el)) { el._nlWait = false; return; }
+              if (el._cmp) isImeFinish(el);                               // 아직 조합 중이면 강제로 확정
+              el._nlWait = false;
+              isEditorNewline(el);
+            }, 40);
           }
           e.preventDefault();
           return;
@@ -13088,9 +13091,12 @@
         else if (e.key === 'Tab') { e.preventDefault(); isCommit(el.value, e.shiftKey ? 'left' : 'right'); }
         else if (e.key === 'Escape') { e.preventDefault(); isCloseEditor(true); }
       });
-      el.addEventListener('blur', () => { if (isState.edit && isState.edit.el === el) isCommit(el.value, null); });
+      el._cmp = !!adopt;                                                  // 숨은 입력 칸에서 넘어온 경우는 이미 조합 중
+      el.addEventListener('compositionstart', () => { el._cmp = true; });
+      el.addEventListener('compositionend', () => { el._cmp = false; });
+      el.addEventListener('blur', () => { if (el._imeFix) return; if (isState.edit && isState.edit.el === el) isCommit(el.value, null); });
       if (col.suggest || col.opt) { el.addEventListener('input', isSugInput); el.addEventListener('compositionend', isSugInput); }
-      isEl('isInner').appendChild(el);
+      if (el.parentElement !== isEl('isInner')) isEl('isInner').appendChild(el);   // 숨은 입력 칸은 이미 표 안에 있음 → 다시 붙이면 조합 중인 첫 글자가 끊김(ㅎㅏ이)
       if (col.type !== 'date' && !col.fixed) phraseAttach(el);
       isState.edit = { id: row.id, col: col.k, el, orig: row[col.k] ?? '', row };
       if (col.suggest && el.value && el.value !== IS_NODATA) isSugInput();
@@ -13100,6 +13106,14 @@
       else if (document.activeElement !== el) el.focus({ preventScroll: true });
       if (col.ml || adopt) el.addEventListener('input', () => { isPlaceEditor(); isEditorFollow(); });
       isTrack();
+    }
+    // 조합 중인 한글을 그 자리에 확정 : 잠깐 포커스를 뺐다가 되돌리면 브라우저가 조합을 끝냄 (편집 종료는 하지 않음)
+    function isImeFinish(el) {
+      const a = el.selectionStart, b = el.selectionEnd;
+      el._imeFix = true;
+      try { el.blur(); el.focus({ preventScroll: true }); } finally { el._imeFix = false; }
+      el._cmp = false;
+      try { if (document.activeElement === el && el.selectionStart !== Math.max(a, b)) el.selectionStart = el.selectionEnd = Math.max(a, b, el.selectionEnd); } catch (e) {}
     }
     function isEditorNewline(el) {
       const a = el.selectionStart, b = el.selectionEnd;
@@ -15261,7 +15275,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.014';
+    const APP_VER = 'v2.26.12.015';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15339,6 +15353,7 @@
       ['2026-12-01','012','안전관리 기사 페이지 휴대폰 로그인 수정 (주소 끝 / 없을 때 화면이 안 열리던 문제)'],
       ['2026-12-02','013','안전관리 기사 관리 일자별 예외(1~30일 업로드 인정) · 완전 제외, 달력 표시, 다운로드에 예외 반영'],
       ['2026-12-02','014','안전관리 예외처리를 팝업으로 (새로고침 왼쪽 버튼), 여러 기사 선택 후 일괄 처리'],
+      ['2026-12-04','015','특이사항 상세내용 첫 글자 한글이 풀리던 문제(ㅎㅏ이), 조합 중 알트+엔터 시 마지막 글자가 새 줄로 따라오던 문제 수정'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
