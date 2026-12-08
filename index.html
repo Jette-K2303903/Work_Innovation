@@ -2566,7 +2566,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.017</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.018</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -9668,7 +9668,7 @@
     function costPeriodName(p) { return p === 'all' ? '전체' : (p[0] === 'q' ? `${p.slice(1)}분기` : `${p.slice(1)}월`); }
     // 계정 실적 = 업로드된 실적 + 정산 목록의 영수증(처리제외 · 예산 미적용 · 삭제한 건은 제외)
     //  영수증 금액 : 아래 계정은 공급가액(부가세 뺀 금액, 면세 건은 합계 그대로) · 나머지 계정은 합계
-    const COST_SUPPLY_ACCS = ['부서활동비'];
+    const COST_SUPPLY_ACCS = ['부서활동비', '안전보건회의비', '사무용품비', '기타소모품비'];   // 면세 건은 '면세적용'을 누르면 공급가액 = 합계
     const costUsesSupply = (name) => COST_SUPPLY_ACCS.some(n => String(name || '').replace(/\s+/g, '') === n);
     function costReceiptUsage(acc, m) {
       const y = String(costFiscalYear || new Date().getFullYear()), mm = String(m).padStart(2, '0'), sup = costUsesSupply(acc.name);
@@ -15526,7 +15526,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.017';
+    const APP_VER = 'v2.26.12.018';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15607,6 +15607,7 @@
       ['2026-12-04','015','특이사항 상세내용 첫 글자 한글이 풀리던 문제(ㅎㅏ이), 조합 중 알트+엔터 시 마지막 글자가 새 줄로 따라오던 문제 수정'],
       ['2026-12-08','016','비용 정산 목록 기간 삭제(7일 보관 후 영구삭제, 삭제 취소) · 기간 제외(예산 미적용), 예산 다시 올려도 계정 항목관리 유지'],
       ['2026-12-08','017','비용 정산 다운로드 하루 · 기간 선택, 계정 미선택 시 M열에 계정 표시, 품명이 없으면 비고 링크를 거래처 영수증으로, 부서활동비 예산은 공급가액으로 집계'],
+      ['2026-12-08','018','안전보건회의비 · 사무용품비 · 기타소모품비도 예산 사용금액을 공급가액으로 집계'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
