@@ -1958,6 +1958,8 @@
           </div>
           <div class="flex items-center space-x-2 flex-shrink-0">
             <button type="button" onclick="openCostDlModal()" class="ios-btn-tap px-3 py-1.5 bg-[#007AFF] active:bg-[#0062CC] text-white font-semibold rounded-xl text-xs flex items-center space-x-1.5 shadow-sm shadow-blue-500/25"><i class="ph-bold ph-download-simple text-sm"></i><span>다운로드</span></button>
+            <button type="button" onclick="openCostDelModal('del')" class="ios-btn-tap px-3 py-1.5 bg-red-50 active:bg-red-100 text-[#FF3B30] border border-red-100 font-semibold rounded-xl text-xs flex items-center space-x-1.5"><i class="ph-bold ph-trash text-sm"></i><span>삭제</span></button>
+            <button type="button" id="costTrashChip" onclick="openCostDelModal('trash')" class="hidden ios-btn-tap text-[12px] font-bold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full whitespace-nowrap">삭제 내역 0</button>
             <span id="costListTotal" class="text-[12px] font-bold font-mono text-[#007AFF] bg-blue-50 px-2.5 py-1 rounded-full whitespace-nowrap">합계 0원</span>
             <span id="costListCount" class="text-[12px] font-bold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full whitespace-nowrap">총 0건</span>
           </div>
@@ -2372,6 +2374,37 @@
       </div>
     </div>
 
+    <!-- [비용 정산 목록: 삭제 · 제외 · 삭제 내역 모달 - 다운로드와 같은 달력 / 기간 선택] -->
+    <div id="costDelModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
+      <div id="costDelModalBox" class="bg-white/95 backdrop-blur-2xl rounded-[28px] w-full max-w-sm p-5 ios-modal-shadow transform scale-95 transition-all duration-200 border border-gray-100 flex flex-col max-h-[92vh] overflow-y-auto no-scrollbar">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+          <div class="flex items-center space-x-2">
+            <div class="w-7 h-7 rounded-lg bg-red-50 text-[#FF3B30] flex items-center justify-center font-bold"><i class="ph-bold ph-trash text-base"></i></div>
+            <h3 class="text-[16px] font-bold text-gray-900 tracking-tight">비용 정산 삭제</h3>
+          </div>
+          <button type="button" onclick="closeCostDelModal()" class="w-7 h-7 rounded-full bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-500"><i class="ph-bold ph-x text-sm"></i></button>
+        </div>
+        <div id="costDelTabs" class="flex bg-gray-200/80 p-1 rounded-2xl mt-3">
+          <button type="button" data-cdel="del" onclick="costDelMode('del')" class="segment-tab active flex-1 py-1.5 text-[12.5px] font-semibold text-gray-600 rounded-xl">삭제</button>
+          <button type="button" data-cdel="off" onclick="costDelMode('off')" class="segment-tab flex-1 py-1.5 text-[12.5px] font-semibold text-gray-600 rounded-xl">제외</button>
+          <button type="button" data-cdel="trash" onclick="costDelMode('trash')" class="segment-tab flex-1 py-1.5 text-[12.5px] font-semibold text-gray-600 rounded-xl"><span id="costDelTrashTab">삭제 내역</span></button>
+        </div>
+        <div id="costDelCalPane">
+          <div class="flex items-center justify-between px-2 pt-3 pb-2">
+            <button type="button" onclick="costDelMonth(-1)" class="ios-btn-tap p-1.5 rounded-full hover:bg-gray-100 text-gray-600"><i class="ph-bold ph-caret-left text-lg"></i></button>
+            <span id="costDelMonthLabel" class="text-base font-bold text-gray-900 font-mono">2026. 12</span>
+            <button type="button" onclick="costDelMonth(1)" class="ios-btn-tap p-1.5 rounded-full hover:bg-gray-100 text-gray-600"><i class="ph-bold ph-caret-right text-lg"></i></button>
+          </div>
+          <div class="grid grid-cols-7 text-center text-xs font-semibold text-gray-400 mb-1"><span class="text-red-500">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="text-blue-500">토</span></div>
+          <div id="costDelCalendar" class="grid grid-cols-7 gap-1 place-items-center py-1"></div>
+          <div class="text-[11px] text-gray-400 text-center py-2"><span class="inline-block w-2 h-2 rounded-full bg-[#007AFF] mr-1"></span>정산 내역이 있는 일자 · 시작일과 종료일을 차례로 누르세요</div>
+          <div id="costDelSummary" class="rounded-xl bg-gray-50 border border-gray-100 px-3 py-2.5 text-[12.5px] text-gray-600 text-center">기간을 선택하세요.</div>
+          <div id="costDelActions" class="space-y-2 pt-3 mt-2 border-t border-gray-100"></div>
+        </div>
+        <div id="costDelTrashPane" class="hidden pt-3"></div>
+      </div>
+    </div>
+
     <!-- [비용 정산 목록: 내용수정 모달] -->
     <div id="costRcEditModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
       <div id="costRcEditModalBox" class="bg-white/95 backdrop-blur-2xl rounded-[28px] w-full max-w-sm p-5 ios-modal-shadow transform scale-95 transition-all duration-200 border border-gray-100 flex flex-col max-h-[92vh]">
@@ -2533,7 +2566,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.015</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.016</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -9633,10 +9666,10 @@
       return [+p.slice(1)];
     }
     function costPeriodName(p) { return p === 'all' ? '전체' : (p[0] === 'q' ? `${p.slice(1)}분기` : `${p.slice(1)}월`); }
-    // 계정 실적 = 업로드된 실적 + 정산 목록의 영수증(처리제외 건은 제외)
+    // 계정 실적 = 업로드된 실적 + 정산 목록의 영수증(처리제외 · 예산 미적용 · 삭제한 건은 제외)
     function costReceiptUsage(acc, m) {
       const y = String(costFiscalYear || new Date().getFullYear()), mm = String(m).padStart(2, '0');
-      return costReceipts.reduce((t, r) => (!r.excluded && r.accountName === acc.name && r.date.slice(0, 7) === `${y}-${mm}`) ? t + r.total : t, 0);
+      return costReceipts.reduce((t, r) => (!r.excluded && !r.budgetOff && !r.deletedAt && r.accountName === acc.name && r.date.slice(0, 7) === `${y}-${mm}`) ? t + r.total : t, 0);
     }
     // 카드의 통제명과 일치하는 행만 집계 (해당 통제명 행이 없으면 계정의 모든 행 사용)
     function costRowsFor(acc, control) {
@@ -9930,13 +9963,16 @@
     const COST_RECEIPT_TABLE = 'expense_receipts';
     const COST_RECEIPT_BUCKET = 'expense-receipts';
     let costReceiptsState = { status: 'idle', message: '' };
+    let costTrash = [];                // 삭제한 내역 (7일 동안 되돌리기 가능 · 지나면 Supabase 예약 작업이 영구 삭제)
+    const COST_TRASH_DAYS = 7;
     function costReceiptRowToRec(r) {
       return { id: r.id, date: r.receipt_date, vendor: r.vendor, total: Number(r.total) || 0, memo: r.memo || '', taxFree: !!r.tax_free, excluded: !!r.excluded,
+        budgetOff: !!r.budget_off, deletedAt: r.deleted_at || null, deletedBy: r.deleted_by || '',
         cardId: r.card_id || 'cash', cardLabel: r.card_label || '현금 / 기타', accountName: r.account_name || '', createdAt: r.created_at,
         photos: (Array.isArray(r.photos) ? r.photos : []).map(ph => ({ id: ph.path, path: ph.path, thumbPath: ph.thumb_path, dataUrl: ph.url, thumb: ph.thumb_url || ph.url, name: ph.name || '' })) };
     }
     function costReceiptRecToRow(r) {
-      return { id: r.id, receipt_date: r.date, vendor: r.vendor, total: r.total, memo: r.memo || null, tax_free: !!r.taxFree, excluded: !!r.excluded,
+      return { id: r.id, receipt_date: r.date, vendor: r.vendor, total: r.total, memo: r.memo || null, tax_free: !!r.taxFree, excluded: !!r.excluded, budget_off: !!r.budgetOff,
         card_id: r.cardId || null, card_label: r.cardLabel || null, account_name: r.accountName || null,
         photos: r.photos.map(ph => ({ path: ph.path, thumb_path: ph.thumbPath, url: ph.dataUrl, thumb_url: ph.thumb, name: ph.name || '' })) };
     }
@@ -9944,14 +9980,17 @@
       costReceiptsState = { status: 'loading', message: '' };
       if (!supabaseClient) { costReceipts = []; costReceiptsState = { status: 'error', message: 'Supabase가 설정되지 않았습니다.' }; return false; }
       try {
-        const { data, error } = await supabaseClient.from(COST_RECEIPT_TABLE).select('*').order('receipt_date', { ascending: false }).order('created_at', { ascending: false }).limit(3000);
+        costPurgeTrash();                                                   // 7일 지난 삭제 건 정리 (기다리지 않음)
+        const { data, error } = await supabaseClient.from(COST_RECEIPT_TABLE).select('*').order('receipt_date', { ascending: false }).order('created_at', { ascending: false }).limit(5000);
         if (error) throw error;
-        costReceipts = (data || []).map(costReceiptRowToRec);
+        const all = (data || []).map(costReceiptRowToRec), lim = Date.now() - COST_TRASH_DAYS * 86400000;
+        costReceipts = all.filter(r => !r.deletedAt);
+        costTrash = all.filter(r => r.deletedAt && new Date(r.deletedAt).getTime() > lim).sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
         costReceiptsState = { status: 'ok', message: '' };
         return true;
       } catch (e) {
         console.error('영수증 불러오기 오류:', e);
-        costReceipts = [];
+        costReceipts = []; costTrash = [];
         costReceiptsState = { status: 'error', message: dbErrorMessage(e) };
         return false;
       }
@@ -9973,6 +10012,8 @@
       const sorted = costReceipts.map((r, i) => ({ r, i })).sort((a, b) => b.r.date.localeCompare(a.r.date) || a.i - b.i).map(x => x.r);
       const counted = sorted.filter(r => !r.excluded);
       document.getElementById('costListCount').textContent = `총 ${sorted.length}건`;
+      const _tc = document.getElementById('costTrashChip');
+      if (_tc) { _tc.classList.toggle('hidden', !costTrash.length); _tc.textContent = `삭제 내역 ${costTrash.length}`; }
       document.getElementById('costListTotal').textContent = `합계 ${costFmt(counted.reduce((t, r) => t + r.total, 0))}원`;
       if (sorted.length === 0) {
         body.innerHTML = `<div class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-10 text-center text-gray-400"><i class="ph-bold ph-folder-open text-4xl mb-2 text-gray-300 block"></i>${
@@ -10007,6 +10048,7 @@
                   <span class="text-[11px] font-semibold text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded">${svEsc(r.cardLabel)}</span>
                   ${r.taxFree ? '<span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">면세</span>' : ''}
                   ${r.excluded ? '<span class="text-[11px] font-bold text-red-700 bg-red-50 px-1.5 py-0.5 rounded">처리제외</span>' : ''}
+                  ${r.budgetOff ? '<span class="text-[11px] font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded" title="홈화면 예산 사용금액에 반영하지 않습니다">예산 미적용</span>' : ''}
                 </div>
                 <div class="text-[12px] text-gray-500 font-mono mt-1.5">공급가액 ${costFmt(supply)} · 부가세 ${costFmt(vat)}</div>
                 ${r.memo ? `<div class="text-[12px] text-gray-600 mt-1 break-all"><strong class="text-gray-500 font-semibold">비고:</strong> ${svEsc(r.memo)}</div>` : ''}
@@ -10059,18 +10101,168 @@
       const r = costReceipts.find(x => x.id === id);
       if (!r) return;
       showConfirmModal(async () => {
-        showBusy('삭제 중...');
-        const res = await dbRun('삭제', async () => {
-          const { error } = await supabaseClient.from(COST_RECEIPT_TABLE).delete().eq('id', id);
+        if (await costSoftDelete([id])) showToastNotification('삭제 완료', `홈화면 예산에서도 바로 빠졌어요. ${COST_TRASH_DAYS}일 동안 '삭제 내역'에서 되돌릴 수 있어요.`, 'success');
+      }, '정산 내역 삭제', `<strong>${svEsc(r.vendor)}</strong> (${costFmt(r.total)}원) 내역을 삭제하시겠습니까?<br><span style="color:#8E8E93;font-size:12px">${COST_TRASH_DAYS}일 동안 '삭제 내역'에서 되돌릴 수 있고, 그 뒤 영구 삭제됩니다.</span>`);
+    }
+
+    // ---------- 삭제(7일 보관) · 되돌리기 · 예산 미적용 ----------
+    const costWho = () => { try { return (typeof isState !== 'undefined' && isState.me) || '사무실'; } catch (e) { return '사무실'; } };
+    async function costPatchMany(ids, patch, label) {
+      const res = await dbRun(label, async () => {
+        for (let i = 0; i < ids.length; i += 200) {
+          const { error } = await supabaseClient.from(COST_RECEIPT_TABLE).update({ ...patch, updated_at: new Date().toISOString() }).in('id', ids.slice(i, i + 200));
           if (error) throw error;
-        });
+        }
+      });
+      return res.ok;
+    }
+    function costAfterChange() { costRenderList(); costRenderHome(); if (costDel.open) costDelRender(); }
+    async function costSoftDelete(ids) {                                     // 모든 삭제(개별 · 기간 일괄)는 휴지통으로 · 7일 뒤 영구 삭제
+      if (!ids.length) return false;
+      const now = new Date().toISOString(), who = costWho();
+      showBusy('삭제 중...');
+      const ok = await costPatchMany(ids, { deleted_at: now, deleted_by: who }, '삭제');
+      hideBusy();
+      if (!ok) return false;
+      const set = new Set(ids);
+      const moved = costReceipts.filter(r => set.has(r.id)).map(r => ({ ...r, deletedAt: now, deletedBy: who }));
+      costReceipts = costReceipts.filter(r => !set.has(r.id));
+      costTrash = [...moved, ...costTrash];
+      costAfterChange();
+      return true;
+    }
+    async function costRestore(ids) {
+      if (!ids.length) return;
+      showBusy('되돌리는 중...');
+      const ok = await costPatchMany(ids, { deleted_at: null, deleted_by: null }, '삭제 취소');
+      hideBusy();
+      if (!ok) return;
+      const set = new Set(ids);
+      const back = costTrash.filter(r => set.has(r.id)).map(r => ({ ...r, deletedAt: null, deletedBy: '' }));
+      costTrash = costTrash.filter(r => !set.has(r.id));
+      costReceipts = [...back, ...costReceipts];
+      costAfterChange();
+      showToastNotification('삭제 취소', `${back.length}건을 되돌렸어요. 목록과 홈화면 예산에 다시 반영됩니다.`, 'success');
+    }
+    // 7일 지난 삭제 건 : Supabase 예약 작업(매시간)과 같은 함수로 지우고, 남은 영수증 사진 파일도 정리
+    let costPurging = false;
+    async function costPurgeTrash() {
+      if (costPurging || !supabaseClient) return; costPurging = true;
+      try {
+        await supabaseClient.rpc('purge_expense_receipts');
+        const { data } = await supabaseClient.from('expense_photo_purge').select('path').limit(500);
+        const paths = (data || []).map(x => x.path).filter(Boolean);
+        if (paths.length) {
+          await incidentRemoveFiles(paths, COST_RECEIPT_BUCKET);
+          for (let i = 0; i < paths.length; i += 100) await supabaseClient.from('expense_photo_purge').delete().in('path', paths.slice(i, i + 100));
+        }
+      } catch (e) { console.warn('[비용관리] 삭제 내역 정리 실패', e); }
+      finally { costPurging = false; }
+    }
+    // 팝업 : 삭제 / 제외(예산 미적용) / 삭제 내역
+    const costDel = { open: false, mode: 'del', y: new Date().getFullYear(), m: new Date().getMonth() + 1, a: null, b: null };
+    function openCostDelModal(mode) {
+      const dates = costReceipts.map(r => r.date).sort(), last = dates[dates.length - 1];
+      if (last) { costDel.y = +last.slice(0, 4); costDel.m = +last.slice(5, 7); }
+      costDel.a = costDel.b = null; costDel.open = true;
+      costDelMode(mode || 'del');
+      const m = document.getElementById('costDelModal');
+      m.classList.remove('pointer-events-none', 'opacity-0'); m.classList.add('opacity-100');
+      const b = document.getElementById('costDelModalBox'); b.classList.remove('scale-95'); b.classList.add('scale-100');
+    }
+    function closeCostDelModal() {
+      costDel.open = false;
+      const m = document.getElementById('costDelModal'); if (!m) return;
+      m.classList.remove('opacity-100'); m.classList.add('opacity-0', 'pointer-events-none');
+      const b = document.getElementById('costDelModalBox'); b.classList.remove('scale-100'); b.classList.add('scale-95');
+    }
+    function costDelMode(mode) {
+      costDel.mode = ['del', 'off', 'trash'].includes(mode) ? mode : 'del';
+      document.querySelectorAll('#costDelTabs [data-cdel]').forEach(b => b.classList.toggle('active', b.dataset.cdel === costDel.mode));
+      costDelRender();
+    }
+    function costDelMonth(o) {
+      costDel.m += o;
+      if (costDel.m > 12) { costDel.m = 1; costDel.y++; } else if (costDel.m < 1) { costDel.m = 12; costDel.y--; }
+      costDelRender();
+    }
+    function costDelPick(k) {                                                // 시작일 → 종료일 (다시 누르면 새로 시작)
+      if (!costDel.a || costDel.b) { costDel.a = k; costDel.b = null; }
+      else if (k < costDel.a) { costDel.b = costDel.a; costDel.a = k; }
+      else costDel.b = k;
+      costDelRender();
+    }
+    const costDelRange = () => costDel.a ? [costDel.a, costDel.b || costDel.a] : null;
+    const costDelInRange = () => { const r = costDelRange(); return r ? costReceipts.filter(x => x.date >= r[0] && x.date <= r[1]) : []; };
+    function costDelRender() {
+      if (!costDel.open) return;
+      const trash = costDel.mode === 'trash';
+      document.getElementById('costDelTrashTab').textContent = costTrash.length ? `삭제 내역 ${costTrash.length}` : '삭제 내역';
+      document.getElementById('costDelCalPane').classList.toggle('hidden', trash);
+      document.getElementById('costDelTrashPane').classList.toggle('hidden', !trash);
+      if (trash) { costDelRenderTrash(); return; }
+      const y = costDel.y, mo = costDel.m, ym = `${y}-${String(mo).padStart(2, '0')}`;
+      document.getElementById('costDelMonthLabel').textContent = `${y}. ${String(mo).padStart(2, '0')}`;
+      const active = new Set(costReceipts.map(r => r.date)), rg = costDelRange();
+      const first = new Date(y, mo - 1, 1).getDay(), days = new Date(y, mo, 0).getDate();
+      let h = '';
+      for (let i = 0; i < first; i++) h += '<div class="w-9 h-9"></div>';
+      for (let d = 1; d <= days; d++) {
+        const k = `${ym}-${String(d).padStart(2, '0')}`, has = active.has(k);
+        const edge = rg && (k === rg[0] || k === rg[1]), inR = rg && k > rg[0] && k < rg[1];
+        h += `<button type="button" onclick="costDelPick('${k}')" class="calendar-day-btn ${has ? 'has-data' : ''} ${edge ? 'active-selected' : ''}" style="${inR ? 'background:rgba(0,122,255,.14);color:#0062CC;' : ''}${!has && !edge && !inR ? 'color:#C7C7CC;' : ''}">${d}</button>`;
+      }
+      document.getElementById('costDelCalendar').innerHTML = h;
+      const list = costDelInRange(), sum = list.reduce((t, r) => t + r.total, 0);
+      const md = k => `${+k.slice(5, 7)}/${+k.slice(8, 10)}`;
+      const offN = list.filter(r => r.budgetOff).length, onN = list.length - offN;
+      document.getElementById('costDelSummary').innerHTML = !rg ? (costDel.mode === 'del' ? '삭제할 기간을 선택하세요.' : '예산에서 뺄 기간을 선택하세요.')
+        : `<b class="text-gray-900">${md(rg[0])}${rg[1] !== rg[0] ? ' ~ ' + md(rg[1]) : ''}</b>${costDel.b ? '' : ' <span class="text-gray-400">(종료일을 누르세요)</span>'} · <b class="text-gray-900">${list.length}건</b> · ${costFmt(sum)}원${costDel.mode === 'off' && list.length ? `<br><span class="text-[11.5px]">예산 적용 ${onN}건 · 예산 미적용 ${offN}건</span>` : ''}`;
+      const btn = (cls, on, label, fn, dis) => `<button type="button" ${dis ? 'disabled' : `onclick="${fn}"`} class="ios-btn-tap w-full py-2.5 ${dis ? 'bg-gray-200 text-gray-400' : cls} font-semibold rounded-xl text-[14px] flex items-center justify-center space-x-1.5"><i class="ph-bold ${on} text-base"></i><span>${label}</span></button>`;
+      document.getElementById('costDelActions').innerHTML = costDel.mode === 'del'
+        ? btn('bg-[#FF3B30] active:bg-[#D70015] text-white shadow-sm shadow-red-500/25', 'ph-trash', `선택 기간 삭제${list.length ? ` (${list.length}건)` : ''}`, 'costDelRun()', !list.length)
+          + `<p class="text-[11px] text-gray-400 text-center leading-relaxed">삭제하면 목록과 홈화면 예산에서 바로 빠져요.<br>${COST_TRASH_DAYS}일 동안 '삭제 내역'에서 되돌릴 수 있고, 그 뒤 영구 삭제됩니다.</p>`
+        : btn('bg-[#AF52DE] active:bg-[#8E3FB8] text-white shadow-sm shadow-purple-500/25', 'ph-prohibit', `예산 미적용${onN ? ` (${onN}건)` : ''}`, "costOffRun(true)", !onN)
+          + btn('bg-gray-100 active:bg-gray-200 text-gray-700', 'ph-arrow-counter-clockwise', `예산 다시 적용${offN ? ` (${offN}건)` : ''}`, "costOffRun(false)", !offN)
+          + `<p class="text-[11px] text-gray-400 text-center leading-relaxed">내용은 그대로 두고 홈화면 예산 사용금액에만 반영하지 않아요.<br>예산을 다시 업로드할 때(이미 사용된 금액이 포함된 실적) 2배로 잡히는 것을 막을 때 쓰세요.</p>`;
+    }
+    function costDelRun() {
+      const list = costDelInRange(), rg = costDelRange(); if (!list.length) return;
+      const md = k => `${+k.slice(0, 4)}.${+k.slice(5, 7)}.${+k.slice(8, 10)}`;
+      showConfirmModal(async () => {
+        if (await costSoftDelete(list.map(r => r.id))) { costDel.a = costDel.b = null; costDelRender(); showToastNotification('삭제 완료', `${list.length}건을 삭제했어요. ${COST_TRASH_DAYS}일 동안 '삭제 내역'에서 되돌릴 수 있어요.`, 'success'); }
+      }, '기간 삭제', `<b>${md(rg[0])}${rg[1] !== rg[0] ? ' ~ ' + md(rg[1]) : ''}</b><br>정산 내역 <b style="color:#FF3B30">${list.length}건</b> (${costFmt(list.reduce((t, r) => t + r.total, 0))}원)을 삭제할까요?<br><span style="color:#8E8E93;font-size:12px">홈화면 예산에서도 바로 빠지고, ${COST_TRASH_DAYS}일 뒤 영구 삭제됩니다.</span>`);
+    }
+    function costOffRun(off) {
+      const list = costDelInRange().filter(r => r.budgetOff !== off), rg = costDelRange(); if (!list.length) return;
+      const md = k => `${+k.slice(5, 7)}/${+k.slice(8, 10)}`;
+      showConfirmModal(async () => {
+        showBusy('저장 중...');
+        const ok = await costPatchMany(list.map(r => r.id), { budget_off: off }, off ? '예산 미적용' : '예산 다시 적용');
         hideBusy();
-        if (!res.ok) return;
-        incidentRemoveFiles(r.photos.flatMap(ph => [ph.path, ph.thumbPath]), COST_RECEIPT_BUCKET);
-        costReceipts = costReceipts.filter(x => x.id !== id);
-        costRenderList();
-        showToastNotification('삭제 완료', '정산 내역이 삭제되었습니다.', 'success');
-      }, '정산 내역 삭제', `<strong>${svEsc(r.vendor)}</strong> (${costFmt(r.total)}원) 내역을 삭제하시겠습니까?`);
+        if (!ok) return;
+        const set = new Set(list.map(r => r.id));
+        costReceipts.forEach(r => { if (set.has(r.id)) r.budgetOff = off; });
+        costAfterChange();
+        showToastNotification(off ? '예산 미적용' : '예산 다시 적용', `${list.length}건 · 홈화면 예산 사용금액에 ${off ? '반영하지 않아요' : '다시 반영해요'}.`, 'success');
+      }, off ? '예산 미적용' : '예산 다시 적용', `<b>${md(rg[0])}${rg[1] !== rg[0] ? ' ~ ' + md(rg[1]) : ''}</b> 정산 내역 <b>${list.length}건</b> (${costFmt(list.reduce((t, r) => t + r.total, 0))}원)을<br>${off ? '홈화면 예산 사용금액에서 <b>빼고</b> 내용은 그대로 둘까요?' : '홈화면 예산 사용금액에 <b>다시 반영</b>할까요?'}`);
+    }
+    function costDelRenderTrash() {
+      const box = document.getElementById('costDelTrashPane');
+      if (!costTrash.length) { box.innerHTML = `<div class="py-10 text-center text-[13px] text-gray-400"><i class="ph-bold ph-trash text-3xl text-gray-300 block mb-2"></i>삭제한 내역이 없어요.<p class="text-[11px] mt-1">삭제한 내역은 ${COST_TRASH_DAYS}일 동안 여기서 되돌릴 수 있어요.</p></div>`; return; }
+      const left = r => { const ms = new Date(r.deletedAt).getTime() + COST_TRASH_DAYS * 86400000 - Date.now(); const d = Math.floor(ms / 86400000), hr = Math.max(0, Math.floor(ms % 86400000 / 3600000)); return d >= 1 ? `${d}일 ${hr}시간 뒤 영구삭제` : `${hr}시간 뒤 영구삭제`; };
+      box.innerHTML = `
+        <div class="flex items-center justify-between mb-2"><span class="text-[12.5px] font-bold text-gray-700">${costTrash.length}건 · ${costFmt(costTrash.reduce((t, r) => t + r.total, 0))}원</span>
+          <button type="button" onclick="costRestore(costTrash.map(r => r.id))" class="ios-btn-tap text-[12px] font-bold text-[#007AFF] bg-blue-50 px-2.5 py-1.5 rounded-lg">전체 삭제 취소</button></div>
+        <div class="space-y-1.5">${costTrash.map(r => `
+          <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-50 border border-gray-100">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2"><span class="text-[13px] font-bold text-gray-900 truncate">${svEsc(r.vendor)}</span><span class="text-[13px] font-bold font-mono text-gray-700 whitespace-nowrap">${costFmt(r.total)}원</span></div>
+              <div class="text-[11px] text-gray-500 truncate font-mono">${svEsc(r.date)} · ${svEsc(r.accountName)}</div>
+              <div class="text-[10.5px] text-[#FF3B30] truncate">${left(r)}${r.deletedBy ? ` · ${svEsc(r.deletedBy)} 삭제` : ''}</div>
+            </div>
+            <button type="button" onclick="costRestore(['${r.id}'])" class="ios-btn-tap flex-none text-[12px] font-bold text-gray-800 bg-white border border-gray-200 px-2.5 py-1.5 rounded-lg">삭제 취소</button>
+          </div>`).join('')}</div>`;
     }
 
     // ---------- 내용수정 ----------
@@ -10422,7 +10614,7 @@
         document.getElementById(id).classList.toggle('hidden', n !== v);
       });
       if (v === 'accounts') {
-        costDraftViews = new Set(costViews);
+        costDraftViews = new Set(costViews); costDraftGhosts = costGhosts.slice();
         costPickQuery = '';
         { const _i = document.getElementById('costAccountSearch'); if (_i) _i.value = ''; }
         costRenderPickList();
@@ -10588,17 +10780,32 @@
         sumAcc: d.sum_acc || '', exception: d.exception || '', ctrlFlag: d.control_flag || '', ctrlCode: d.control_code || '', ctrlName: cn, control: cn ? (COST_CTRL_MAP[cn] || null) : null,
         budget: Number(d.budget) || 0, actual: Number(d.actual) || 0, pending: Number(d.pending) || 0, balance: Number(d.balance) || 0 };
     }
-    // 홈화면 표시 카드 <-> 저장용 문자열 ('부서코드|계정코드|통제')
-    function costViewsToIdents(set) {
+    // 홈화면 표시 카드 <-> 저장용 문자열 ('부서코드|계정코드|통제|계정명')
+    //  다시 업로드했을 때 : 부서+계정코드가 같으면 유지 → 아니면 같은 계정명이면 유지 → 둘 다 없으면 '(삭제됨)'으로 남김 (계정 항목관리에서 빼기 전까지)
+    let costGhosts = [];                 // { dept, code, control, name } : 지금 예산에 없는 계정의 표시 설정
+    let costDraftGhosts = [];
+    const costParseView = s => { const p = String(s || '').split('|'); return { dept: p[0] || '', code: p[1] || '', control: p[2] || '', name: p.slice(3).join('|') }; };
+    function costViewsToIdents(set, ghosts) {
       const out = [];
-      set.forEach(k => { const [id, c] = k.split('|'); const a = costItems.find(x => x.id === id); if (a) out.push(costIdent(a) + '|' + c); });
+      set.forEach(k => { const [id, c] = k.split('|'); const a = costItems.find(x => x.id === id); if (a) out.push(costIdent(a) + '|' + c + '|' + a.name); });
+      (ghosts || costGhosts).forEach(g => out.push(`${g.dept}|${g.code}|${g.control}|${g.name}`));
       return out;
     }
+    function costMatchViews(list, items) {                                    // → { views:Set('accN|통제'), ghosts:[] }
+      const views = new Set(), ghosts = [];
+      (Array.isArray(list) ? list : []).forEach(s => {
+        const v = costParseView(s); if (!COST_CONTROL_ORDER.includes(v.control)) return;
+        let a = items.find(x => costIdent(x) === v.dept + '|' + v.code);
+        if (!a && v.name) a = items.find(x => x.name === v.name && x.deptCode === v.dept) || items.find(x => x.name === v.name);
+        if (a) views.add(a.id + '|' + v.control);
+        else if (!ghosts.some(g => g.dept === v.dept && g.code === v.code && g.control === v.control)) ghosts.push({ ...v, name: v.name || v.code || '이름 없음' });
+      });
+      return { views, ghosts };
+    }
     function costViewsFromIdents(list) {
-      const want = new Set(Array.isArray(list) ? list : []);
-      const out = new Set();
-      costItems.forEach(a => COST_CONTROL_ORDER.forEach(c => { if (want.has(costIdent(a) + '|' + c)) out.add(a.id + '|' + c); }));
-      return out;
+      const r = costMatchViews(list, costItems);
+      costGhosts = r.ghosts;
+      return r.views;
     }
     async function costBudgetLoad() {
       costBudgetState = { status: 'loading', message: '' };
@@ -10659,11 +10866,12 @@
       }
       const { year, items, skipped } = costBuildItems(rows);
       const yearRows = rows.filter(r => r.y === year);
-      // 기존 표시 카드는 (부서|계정코드|통제) 기준으로 유지
-      const prevIdents = new Set(costViewsToIdents(costViews));
-      const nextViews = new Set();
-      items.forEach(a => COST_CONTROL_ORDER.forEach(c => { if (prevIdents.has(costIdent(a) + '|' + c)) nextViews.add(a.id + '|' + c); }));
-      const nextIdents = [...nextViews].map(k => { const [id, c] = k.split('|'); return costIdent(items.find(x => x.id === id)) + '|' + c; });
+      // 기존 표시 카드 유지 : (부서|계정코드) → 같은 계정명 순으로 찾고, 없어진 계정은 '(삭제됨)'으로 남김
+      const prevIdents = costViewsToIdents(costViews);
+      const matched = costMatchViews(prevIdents, items);
+      const nextViews = matched.views, nextGhosts = matched.ghosts;
+      const nextIdents = [...nextViews].map(k => { const [id, c] = k.split('|'); const a = items.find(x => x.id === id); return costIdent(a) + '|' + c + '|' + a.name; })
+        .concat(nextGhosts.map(g => `${g.dept}|${g.code}|${g.control}|${g.name}`));
       showBusy('예산 저장 중...');
       const res = await dbRun('예산 저장', async () => {
         const { error } = await supabaseClient.rpc('replace_cost_budget', { p_rows: yearRows.map(costRowToDb) });   // 기존 예산을 지우고 새로 저장 (한 번에 처리)
@@ -10672,14 +10880,15 @@
       });
       hideBusy();
       if (!res.ok) { costShowBudgetResult(false, 'Supabase 저장에 실패하여 예산이 적용되지 않았습니다. 알림 내용을 확인한 뒤 다시 시도해주세요.'); return; }
-      costRows = yearRows; costItems = items; costFiscalYear = year; costViews = nextViews;
+      costRows = yearRows; costItems = items; costFiscalYear = year; costViews = nextViews; costGhosts = nextGhosts;
       costState.overrides = {};
       ta.value = '';
       costUpdateBudgetStats();
       const extraParts = [];
       if (skipped) extraParts.push(`${year}년이 아닌 ${skipped}행은 제외했습니다.`);
       if (errors.length) extraParts.push(`<span class="font-semibold">오류로 제외된 ${errors.length}행</span><br>${errors.slice(0, 5).map(svEsc).join('<br>')}${errors.length > 5 ? '<br>…' : ''}`);
-      costShowBudgetResult(errors.length === 0, `${year}년 ${costRows.length}행 · ${items.length}개 계정이 Supabase에 저장되었습니다. 홈화면에 표시할 계정과 통제(분기/월/년)는 '계정 항목관리'에서 선택하세요.${extraParts.length ? '<br>' + extraParts.join('<br>') : ''}`);
+      const keepMsg = (nextViews.size || nextGhosts.length) ? ` 계정 항목관리 설정 ${nextViews.size}개는 그대로 유지했어요.${nextGhosts.length ? ` (새 예산에 없는 ${new Set(nextGhosts.map(g => g.name)).size}개 계정은 '(삭제됨)'으로 표시)` : ''}` : ` 홈화면에 표시할 계정과 통제(분기/월/년)는 '계정 항목관리'에서 선택하세요.`;
+      costShowBudgetResult(errors.length === 0, `${year}년 ${costRows.length}행 · ${items.length}개 계정이 Supabase에 저장되었습니다.${keepMsg}${extraParts.length ? '<br>' + extraParts.join('<br>') : ''}`);
       showToastNotification('예산 적용 완료', `${items.length}개 계정이 저장되었습니다.`, 'success');
     }
     function costResetBudget() {
@@ -10693,7 +10902,9 @@
         const res = await dbRun('예산 초기화', async () => {
           const { error } = await supabaseClient.rpc('replace_cost_budget', { p_rows: [] });
           if (error) throw error;
-          await settingsSave([{ key: 'cost_views', value: [] }]);
+          const keep = costViewsToIdents(costViews);                      // 표시 설정은 남김 → 다시 업로드하면 이어서 적용
+          await settingsSave([{ key: 'cost_views', value: keep }]);
+          costGhosts = costMatchViews(keep, []).ghosts;
         });
         hideBusy();
         if (!res.ok) return;
@@ -10701,7 +10912,7 @@
         ta.value = ''; costUpdateBudgetStats();
         costShowBudgetResult(true, '업로드된 예산 데이터가 초기화되었습니다.');
         showToastNotification('초기화 완료', '업로드된 예산이 모두 초기화되었습니다.', 'info');
-      }, '예산 초기화', `업로드된 예산 <strong>${costItems.length}개 계정</strong>과 홈화면 표시 설정이 모두 삭제됩니다. 계속하시겠습니까?`);
+      }, '예산 초기화', `업로드된 예산 <strong>${costItems.length}개 계정</strong>이 삭제됩니다.<br><span style="color:#8E8E93;font-size:12px">계정 항목관리(홈화면 표시) 설정은 남겨 두고, 다시 업로드하면 같은 계정에 그대로 적용됩니다.</span><br>계속하시겠습니까?`);
     }
 
     // ---------- 계정 항목관리 ----------
@@ -10727,9 +10938,20 @@
       const _clr = document.getElementById('costAccountSearchClear'), _info = document.getElementById('costAccountSearchInfo');
       if (_clr) { _clr.classList.toggle('hidden', !costPickQuery); _clr.classList.toggle('flex', !!costPickQuery); }
       if (_info) { _info.classList.toggle('hidden', !costPickQuery || costItems.length === 0); _info.textContent = `검색 결과 ${_shown.length}개 / 전체 ${costItems.length}개`; }
+      // 새 예산에 없는 계정 (전에 선택해 둔 설정) : '(삭제됨)' · 누르면 빼기
+      const _gq = costPickQuery.trim().toLowerCase().replace(/\s+/g, '');
+      const _gs = costDraftGhosts.filter(g => !_gq || (g.name + g.code).toLowerCase().replace(/\s+/g, '').includes(_gq));
+      const _gByName = new Map(); _gs.forEach(g => { const k = g.dept + '|' + g.code; if (!_gByName.has(k)) _gByName.set(k, { ...g, controls: [] }); _gByName.get(k).controls.push(g.control); });
+      const ghostHtml = [..._gByName.values()].map(g => `
+          <div class="px-4 py-3 bg-gray-50/80">
+            <div class="min-w-0 mb-2"><div class="text-[15px] font-semibold text-gray-400 truncate line-through decoration-gray-300">${svEsc(g.name)} <span class="no-underline text-[12px] font-bold text-[#FF3B30]" style="text-decoration:none">(삭제됨)</span></div>
+              <div class="text-[11px] text-gray-400 font-mono truncate">${svEsc(g.code || '-')} · 지금 업로드된 예산에 없는 계정이에요 · 같은 이름의 계정이 다시 올라오면 자동으로 이어집니다</div></div>
+            <div class="flex items-center gap-1.5 flex-wrap">${g.controls.map(c => `<span class="px-2.5 py-1 rounded-full text-[11.5px] font-bold border bg-gray-200 text-gray-500 border-gray-300">${COST_CONTROL_LABEL[c] || c}</span>`).join('')}
+              <button type="button" onclick="costGhostRemove('${svEsc(g.dept)}','${svEsc(g.code)}')" class="ios-btn-tap px-2.5 py-1 rounded-full text-[11.5px] font-bold border border-red-200 text-[#FF3B30] bg-white">목록에서 빼기</button></div>
+          </div>`).join('');
       if (costItems.length === 0) {
-        list.innerHTML = `<div class="py-10 text-center text-xs text-gray-400">업로드된 계정이 없습니다.<br>먼저 '예산 업로드'를 진행해주세요.</div>`;
-      } else if (_shown.length === 0) {
+        list.innerHTML = `<div class="py-10 text-center text-xs text-gray-400">업로드된 계정이 없습니다.<br>먼저 '예산 업로드'를 진행해주세요.</div>` + ghostHtml;
+      } else if (_shown.length === 0 && !ghostHtml) {
         list.innerHTML = `<div class="py-10 text-center text-xs text-gray-400">'${svEsc(costPickQuery)}'에 해당하는 계정이 없습니다.</div>`;
       } else {
         const multiDept = new Set(costItems.map(a => a.deptCode)).size > 1;
@@ -10747,11 +10969,12 @@
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">${chips}</div>
           </div>`;
-        }).join('') + `<div class="px-4 py-2 bg-gray-50 text-[11px] text-gray-500">* 표시는 업로드에 없는 통제입니다. 선택하면 계정의 전체 행을 해당 통제 기준으로 집계합니다.</div>`;
+        }).join('') + ghostHtml + `<div class="px-4 py-2 bg-gray-50 text-[11px] text-gray-500">* 표시는 업로드에 없는 통제입니다. 선택하면 계정의 전체 행을 해당 통제 기준으로 집계합니다.</div>`;
       }
-      const changed = costDraftViews.size !== costViews.size || [...costDraftViews].some(x => !costViews.has(x));
+      const changed = costDraftViews.size !== costViews.size || [...costDraftViews].some(x => !costViews.has(x)) || costDraftGhosts.length !== costGhosts.length;
       document.getElementById('costSaveVisibleLabel').textContent = `저장 (홈화면 카드 ${costDraftViews.size}개)${changed ? ' · 변경됨' : ''}`;
     }
+    function costGhostRemove(dept, code) { costDraftGhosts = costDraftGhosts.filter(g => !(g.dept === dept && g.code === code)); costRenderPickList(); }
     function costDraftToggle(id, control) {
       const k = id + '|' + control;
       if (costDraftViews.has(k)) costDraftViews.delete(k); else costDraftViews.add(k);
@@ -10765,12 +10988,12 @@
       costRenderPickList();
     }
     async function costSaveVisible() {
-      if (costItems.length === 0) { showToastNotification('저장할 항목 없음', '먼저 예산 업로드를 진행해주세요.', 'warning'); return; }
+      if (costItems.length === 0 && costDraftGhosts.length === costGhosts.length) { showToastNotification('저장할 항목 없음', '먼저 예산 업로드를 진행해주세요.', 'warning'); return; }
       showBusy('저장 중...');
-      const res = await dbRun('표시 설정 저장', async () => { await settingsSave([{ key: 'cost_views', value: costViewsToIdents(costDraftViews) }]); });
+      const res = await dbRun('표시 설정 저장', async () => { await settingsSave([{ key: 'cost_views', value: costViewsToIdents(costDraftViews, costDraftGhosts) }]); });
       hideBusy();
       if (!res.ok) return;
-      costViews = new Set(costDraftViews);
+      costViews = new Set(costDraftViews); costGhosts = costDraftGhosts.slice();
       costState.overrides = {};
       costRenderPickList();
       showToastNotification('저장 완료', `홈화면에 ${costViews.size}개 카드가 표시됩니다.`, 'success');
@@ -15275,7 +15498,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.015';
+    const APP_VER = 'v2.26.12.016';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15354,6 +15577,7 @@
       ['2026-12-02','013','안전관리 기사 관리 일자별 예외(1~30일 업로드 인정) · 완전 제외, 달력 표시, 다운로드에 예외 반영'],
       ['2026-12-02','014','안전관리 예외처리를 팝업으로 (새로고침 왼쪽 버튼), 여러 기사 선택 후 일괄 처리'],
       ['2026-12-04','015','특이사항 상세내용 첫 글자 한글이 풀리던 문제(ㅎㅏ이), 조합 중 알트+엔터 시 마지막 글자가 새 줄로 따라오던 문제 수정'],
+      ['2026-12-08','016','비용 정산 목록 기간 삭제(7일 보관 후 영구삭제, 삭제 취소) · 기간 제외(예산 미적용), 예산 다시 올려도 계정 항목관리 유지'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
