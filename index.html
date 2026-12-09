@@ -1281,7 +1281,7 @@
               <p id="sfDriverUrl" class="truncate text-[13px] font-semibold text-gray-800 select-all"></p>
             </div>
             <button type="button" onclick="sfCopyUrl()" class="flex-none px-3 py-2 rounded-xl bg-gray-100 text-gray-800 text-[12px] font-bold active:scale-[0.97] transition-transform">복사</button>
-            <button type="button" onclick="window.open(sfUrl(), '_blank')" class="flex-none px-3 py-2 rounded-xl bg-[#007AFF] text-white text-[12px] font-bold active:scale-[0.97] transition-transform">열기</button>
+            <button type="button" onclick="window.open(SF_PUBLIC_URL, '_blank')" class="flex-none px-3 py-2 rounded-xl bg-[#007AFF] text-white text-[12px] font-bold active:scale-[0.97] transition-transform">열기</button>
           </div>
         </section>
         <div class="flex flex-wrap gap-3 items-start">
@@ -2581,7 +2581,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.019</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.020</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -15606,7 +15606,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.019';
+    const APP_VER = 'v2.26.12.020';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15689,6 +15689,7 @@
       ['2026-12-08','017','비용 정산 다운로드 하루 · 기간 선택, 계정 미선택 시 M열에 계정 표시, 품명이 없으면 비고 링크를 거래처 영수증으로, 부서활동비 예산은 공급가액으로 집계'],
       ['2026-12-08','018','안전보건회의비 · 사무용품비 · 기타소모품비도 예산 사용금액을 공급가액으로 집계'],
       ['2026-12-09','019','인수인계 @ 기사 이름 직접 추가 (배차에 없는 이름 · 부부 운송 등)'],
+      ['2026-12-09','020','안전관리 기사 페이지를 Cloudflare 주소로 이전 (기사님 공유 주소 변경)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -17886,6 +17887,8 @@
       let n = 0; for (let d = 1; d <= end; d++) if (new Date(y, m - 1, d).getDay() !== 0) n++;
       return n;
     }
+    // 기사님 공유 주소 = Cloudflare(무료 · 무제한) · 관리자 미리보기(같은 사이트 안에서만 관리자 확인 가능)는 Render 의 /safety/ 그대로
+    const SF_PUBLIC_URL = 'https://driver-safety.jette-miryang.workers.dev/';
     const sfUrl = () => new URL('safety/', location.href).href;
     function showSafetyView() {
       if (!(isLoggedIn && currentRole === 'office')) { showToastNotification('접근 제한', '사무실 담당자 로그인 후 이용할 수 있습니다.', 'warning'); return; }
@@ -17905,7 +17908,7 @@
       document.getElementById('sfHomePane').classList.toggle('hidden', SF.tab !== 'home');
       document.getElementById('sfDriverPane').classList.toggle('hidden', SF.tab !== 'driver');
       document.getElementById('sfCenterPane').classList.toggle('hidden', SF.tab !== 'center');
-      if (SF.tab === 'driver') { document.getElementById('sfDriverUrl').textContent = sfUrl(); sfRenderDriverList(); sfRenderPhotos(); sfRenderExc(); }
+      if (SF.tab === 'driver') { document.getElementById('sfDriverUrl').textContent = SF_PUBLIC_URL; sfRenderDriverList(); sfRenderPhotos(); sfRenderExc(); }
     }
     function sfMonth(k) {
       const [y, m] = SF.ym.split('-').map(Number), d = new Date(y, m - 1 + k, 1);
@@ -18206,7 +18209,7 @@
       }, '완전 제외 해제', `<b>${sfNameList(names)}</b> 기사님${names.length > 1 ? ` (${names.length}명)` : ''} 완전 제외를 해제할까요?<br><span style="color:#8E8E93">오늘부터 다시 업로드율을 계산해요.</span>`);
     }
     async function sfCopyUrl() {
-      const url = sfUrl();
+      const url = SF_PUBLIC_URL;
       try { await navigator.clipboard.writeText(url); } catch (e) { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
       showToastNotification('주소 복사 완료', '월임 차량 기사님들께 이 주소를 공유하세요.', 'success');
     }
