@@ -1,0 +1,11 @@
+// Cloudflare Workers 설정 : 구간차량 관리 '기사님 페이지'(이 driver 폴더)만 정적 사이트로 올림
+//  - Cloudflare 프로젝트의 Root directory = driver (안전관리 페이지는 저장소 맨 위 wrangler.jsonc 가 따로 담당)
+//  - Worker 코드 없음 → 정적 파일 요청은 무료 · 무제한
+//  - name 은 Cloudflare 대시보드의 프로젝트 이름과 같아야 배포됨
+{
+	"name": "delivery-connect",
+	"compatibility_date": "2026-12-09",
+	"assets": {
+		"directory": "."
+	}
+}
