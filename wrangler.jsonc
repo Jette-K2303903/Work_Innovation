@@ -3,7 +3,7 @@
 //  - Worker 코드 없음 → 정적 파일 요청은 무료 · 무제한
 //  - 메인 홈페이지(index.html)는 계속 Render 에서 서비스 (이 파일은 Render 에 영향 없음)
 {
-	"name": "jette-safety",
+	"name": "work-innovation",
 	"compatibility_date": "2026-12-09",
 	"assets": {
 		"directory": "./safety"
