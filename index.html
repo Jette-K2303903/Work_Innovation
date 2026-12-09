@@ -1656,6 +1656,21 @@
         </div>
       </div>
     </div>
+    <!-- [인수인계 : @ 기사 이름 직접 추가 (배차 자료에 없는 이름 · 부부 운송 등)] -->
+    <div id="hoDrvModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
+      <div class="bg-white rounded-[28px] w-full max-w-lg p-5 shadow-2xl border border-gray-100 flex flex-col max-h-[88vh]">
+        <div class="flex items-center gap-2.5 pb-3 border-b border-gray-100 flex-shrink-0">
+          <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#007AFF] flex items-center justify-center"><i class="ph-bold ph-address-book text-lg"></i></div>
+          <div class="min-w-0 flex-1"><h3 class="text-[16px] font-bold text-gray-900 tracking-tight">@ 기사 이름 <span id="hoDrvCount" class="text-[12px] font-semibold text-gray-400"></span></h3><p id="hoDrvMeta" class="text-[11px] text-gray-500">배차 업로드에 있는 기사는 자동으로 불러와요. 배차에 없는 이름만 여기서 직접 추가하세요.</p></div>
+        </div>
+        <div id="hoDrvList" class="mt-3 space-y-2 overflow-y-auto min-h-0 flex-1"></div>
+        <button type="button" onclick="hoDrvAdd()" class="ios-btn-tap mt-2 w-full py-2 rounded-xl border border-dashed border-gray-300 text-[#007AFF] text-[13px] font-bold flex items-center justify-center gap-1 flex-shrink-0"><i class="ph-bold ph-plus"></i>기사 이름 추가</button>
+        <div class="grid grid-cols-2 gap-2 mt-3 flex-shrink-0">
+          <button type="button" onclick="hoCloseDrv()" class="ios-btn-tap py-2.5 bg-gray-100 text-gray-700 font-semibold rounded-xl text-[14px]">취소</button>
+          <button type="button" onclick="hoDrvSave()" class="ios-btn-tap py-2.5 bg-[#007AFF] text-white font-semibold rounded-xl text-[14px]">저장</button>
+        </div>
+      </div>
+    </div>
     <!-- [특이사항 관리 : 탭 수기등록] -->
     <div id="isManModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
       <div class="bg-white rounded-[28px] w-full max-w-sm p-5 shadow-2xl border border-gray-100">
@@ -2566,7 +2581,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.018</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.019</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -12515,6 +12530,7 @@
                 <button type="button" onmousedown="event.preventDefault()" onclick="hoFormat('align','c')" class="ios-btn-tap w-8 h-[30px] rounded-lg text-gray-700 hover:bg-gray-100 flex items-center justify-center" title="가운데 맞춤"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 3h12M4 6.5h8M2 10h12M4 13.5h8"/></svg></button>
               </div>
               <button type="button" onclick="hoOpenDefaults()" class="ios-btn-tap px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-700 text-[12.5px] font-bold flex items-center gap-1" title="새 출고일에 자동으로 만들어지는 칸"><i class="ph-bold ph-list-numbers"></i>기본칸</button>
+              <button type="button" onclick="hoOpenDrv()" class="ios-btn-tap px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-700 text-[12.5px] font-bold flex items-center gap-1" title="@ 로 부르는 기사 이름 · 배차에 없는 이름 직접 추가"><i class="ph-bold ph-address-book"></i>기사 이름</button>
               <button type="button" onclick="hoAdd()" class="ios-btn-tap px-3 py-2 rounded-xl bg-white border border-gray-200 text-[#007AFF] text-[12.5px] font-bold flex items-center gap-1"><i class="ph-bold ph-plus"></i>행 추가</button>
               <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-100 text-[11.5px] font-semibold text-gray-600" title="인쇄 배율 (자동이면 글이 잘리지 않게 맞춤)">배율 <input type="range" id="hoZoom" min="40" max="100" step="1" oninput="hoSetZoom(this.value)" class="w-[80px] accent-[#007AFF]"><span id="hoZoomTxt" class="w-[60px]"></span></label>
               <button type="button" onclick="hoSetZoom(0)" class="ios-btn-tap px-2.5 py-2 rounded-xl bg-white border border-gray-200 text-gray-700 text-[12px] font-bold">자동</button>
@@ -12627,8 +12643,70 @@
           if (!data || data.length < 1000) break;
         }
       } catch (e) {}
-      hoDrivers = [...by.entries()].map(([name, car]) => ({ name, car4: (String(car).replace(/\D/g, '').slice(-4)) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      hoAutoDrivers = [...by.entries()].map(([name, car]) => ({ name, car4: (String(car).replace(/\D/g, '').slice(-4)) }));
+      // 직접 추가한 이름 (app_settings · ho_manual_drivers) : 같은 이름이 배차에 있으면 직접 입력한 차량번호를 우선
+      const manual = await hoLoadManualDrivers();
+      const map = new Map(hoAutoDrivers.map(d => [d.name, d]));
+      manual.forEach(m => { const n = String(m.name || '').trim(); if (!n) return; const prev = map.get(n); map.set(n, { name: n, car4: m.car4 || (prev && prev.car4) || '', memo: m.memo || '', manual: true }); });
+      hoDrivers = [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
       return hoDrivers;
+    }
+    let hoAutoDrivers = [];
+    const HO_MANUAL_KEY = 'ho_manual_drivers';
+    async function hoLoadManualDrivers() {
+      try { const { data } = await supabaseClient.from(SETTINGS_TABLE).select('value').eq('key', HO_MANUAL_KEY).maybeSingle(); return Array.isArray(data && data.value) ? data.value : []; }
+      catch (e) { return []; }
+    }
+    // ---- @ 기사 이름 직접 추가 팝업 ----
+    let hoDrvDraft = [];
+    async function hoOpenDrv(prefill) {
+      hoDrivers = null; await hoLoadDrivers();
+      hoDrvDraft = (await hoLoadManualDrivers()).map(m => ({ name: m.name || '', car4: m.car4 || '', memo: m.memo || '' }));
+      if (prefill) hoDrvDraft.push({ name: prefill, car4: '', memo: '' });
+      hoRenderDrv();
+      isDlShow('hoDrvModal', true);
+      if (prefill) setTimeout(() => { const t = isEl('hoDrvList').querySelectorAll('[data-hodrv-car]'); if (t.length) t[t.length - 1].focus(); }, 80);
+    }
+    function hoCloseDrv() { isDlShow('hoDrvModal', false); }
+    function hoRenderDrv() {
+      const opts = hoAutoDrivers.slice().sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(d => `<option value="${svEsc(d.name)}">${svEsc(d.name)} (${svEsc(d.car4 || '----')})</option>`).join('');
+      isEl('hoDrvList').innerHTML = hoDrvDraft.map((d, i) => `<div class="rounded-2xl border border-gray-200 bg-gray-50/60 p-2.5">
+          <div class="flex gap-2 items-center">
+            <input data-hodrv-name="${i}" value="${svEsc(d.name)}" maxlength="20" placeholder="이름" class="flex-1 min-w-0 px-3 py-2 bg-white rounded-xl text-[13.5px] font-bold border border-gray-200 outline-none focus:ring-2 focus:ring-blue-200">
+            <input data-hodrv-car="${i}" value="${svEsc(d.car4)}" maxlength="4" inputmode="numeric" placeholder="차량 4자리" class="w-[92px] flex-none px-3 py-2 bg-white rounded-xl text-[13.5px] font-mono border border-gray-200 outline-none focus:ring-2 focus:ring-blue-200">
+            <button type="button" onclick="hoDrvDel(${i})" class="flex-none w-8 h-8 rounded-lg bg-white border border-gray-200 text-[#FF3B30]" title="삭제"><i class="ph-bold ph-x"></i></button>
+          </div>
+          <div class="flex gap-2 items-center mt-1.5">
+            <input data-hodrv-memo="${i}" value="${svEsc(d.memo)}" maxlength="40" placeholder="메모 (예: 홍길동 기사 배우자 · 같은 차량)" class="flex-1 min-w-0 px-3 py-1.5 bg-white rounded-xl text-[12px] border border-gray-200 outline-none">
+            <select onchange="hoDrvCopy(${i}, this.value); this.value=''" class="flex-none w-[150px] px-2 py-1.5 bg-white rounded-xl text-[12px] border border-gray-200 text-gray-600"><option value="">같은 차량 기사 고르기</option>${opts}</select>
+          </div></div>`).join('') || '<div class="py-6 text-center text-[12.5px] text-gray-400">직접 추가한 이름이 없어요.<br>배차에 없는 기사(예: 부부가 함께 운송하는 경우 배우자)를 추가하세요.</div>';
+      isEl('hoDrvCount').textContent = `직접 추가 ${hoDrvDraft.length}명`;
+      isEl('hoDrvMeta').textContent = `배차 업로드에서 자동으로 불러오는 기사 ${hoAutoDrivers.length}명 + 여기서 직접 추가한 이름이 @ 목록에 함께 나와요.`;
+    }
+    const hoDrvSync = () => { const L = isEl('hoDrvList'); hoDrvDraft.forEach((d, i) => { const g = k => L.querySelector(`[data-hodrv-${k}="${i}"]`); if (g('name')) d.name = g('name').value.trim(); if (g('car')) d.car4 = g('car').value.replace(/\D/g, '').slice(0, 4); if (g('memo')) d.memo = g('memo').value.trim(); }); };
+    function hoDrvAdd() { hoDrvSync(); hoDrvDraft.push({ name: '', car4: '', memo: '' }); hoRenderDrv(); const t = isEl('hoDrvList').querySelectorAll('[data-hodrv-name]'); if (t.length) t[t.length - 1].focus(); }
+    function hoDrvDel(i) { hoDrvSync(); hoDrvDraft.splice(i, 1); hoRenderDrv(); }
+    function hoDrvCopy(i, name) {                                         // 같은 차량 기사 → 차량번호 4자리 · 메모 채우기
+      if (!name) return; hoDrvSync();
+      const d = hoAutoDrivers.find(x => x.name === name); if (!d) return;
+      hoDrvDraft[i].car4 = d.car4 || ''; if (!hoDrvDraft[i].memo) hoDrvDraft[i].memo = `${name} 기사와 같은 차량`;
+      hoRenderDrv();
+    }
+    async function hoDrvSave() {
+      hoDrvSync();
+      const seen = new Set(), list = [];
+      for (const d of hoDrvDraft) {
+        if (!d.name) continue;
+        if (seen.has(d.name)) { showToastNotification('기사 이름', `'${d.name}' 이름이 두 번 들어 있어요.`, 'warning'); return; }
+        seen.add(d.name); list.push({ name: d.name, car4: d.car4 || '', memo: d.memo || '' });
+      }
+      const res = await dbRun('기사 이름 저장', async () => { await settingsSave([{ key: HO_MANUAL_KEY, value: list }]); });
+      if (!res.ok) return;
+      hoDrivers = null;
+      isBroadcast('hodrivers', {});
+      isLog([{ action: '수정', row_id: null, field_key: '', field: '인수인계 기사 이름', old_value: '', new_value: `직접 추가 ${list.length}명`, row_label: '인수인계 @ 기사 이름' }]);
+      hoCloseDrv();
+      showToastNotification('기사 이름 저장', `직접 추가한 이름 ${list.length}명이 @ 목록에 나와요.`, 'success');
     }
     const hoMention = { list: [], idx: 0, token: null };
     function hoMentionToken(ta) {                                      // 커서 앞 '@이름' 조각
@@ -12638,7 +12716,7 @@
     }
     function hoMentionBox(ta) {
       let box = isEl('hoMentionBox');
-      if (!box) { box = document.createElement('div'); box.id = 'hoMentionBox'; box.className = 'ho-noprint'; Object.assign(box.style, { position: 'absolute', left: '8px', bottom: '8px', zIndex: 20, maxHeight: '220px', overflowY: 'auto', minWidth: '220px', background: '#fff', border: '1px solid #E5E7EB', borderRadius: '12px', boxShadow: '0 10px 30px rgba(0,0,0,.18)', fontSize: '13px' }); box.addEventListener('mousedown', (e) => { const it = e.target.closest('[data-ho-m]'); if (it) { e.preventDefault(); hoMentionPick(+it.dataset.hoM); } }); }
+      if (!box) { box = document.createElement('div'); box.id = 'hoMentionBox'; box.className = 'ho-noprint'; Object.assign(box.style, { position: 'absolute', left: '8px', bottom: '8px', zIndex: 20, maxHeight: '220px', overflowY: 'auto', minWidth: '220px', background: '#fff', border: '1px solid #E5E7EB', borderRadius: '12px', boxShadow: '0 10px 30px rgba(0,0,0,.18)', fontSize: '13px' }); box.addEventListener('mousedown', (e) => { const ad = e.target.closest('[data-ho-add]'); if (ad) { e.preventDefault(); const q = hoMention.token ? hoMention.token.q : ''; box.remove(); hoOpenDrv(q || undefined); return; } const it = e.target.closest('[data-ho-m]'); if (it) { e.preventDefault(); hoMentionPick(+it.dataset.hoM); } }); }
       if (box.parentElement !== ta.parentElement) ta.parentElement.appendChild(box);
       return box;
     }
@@ -12651,8 +12729,9 @@
       hoMention.list = all.filter(d => !q || d.name.includes(q)).slice(0, 30);
       hoMention.token = tk; hoMention.idx = 0; hoMention.ta = ta;
       const b = hoMentionBox(ta);
-      b.innerHTML = hoMention.list.length ? `<div style="padding:6px 10px 4px;font-size:10.5px;font-weight:700;color:#9CA3AF">기사 (구간차량 관리)</div>` + hoMention.list.map((d, i) => `<div data-ho-m="${i}" style="padding:6px 10px;cursor:pointer;display:flex;gap:8px;${i === hoMention.idx ? 'background:#EEF5FF' : ''}"><b style="flex:1">${svEsc(d.name)}</b><span style="color:#007AFF;font-family:monospace">${svEsc(d.car4 || '----')}</span></div>`).join('')
-        : `<div style="padding:8px 10px;color:#9CA3AF;font-size:12px">'${svEsc(q)}' 기사를 찾지 못했어요.</div>`;
+      const addLink = `<div data-ho-add="1" style="padding:7px 10px;cursor:pointer;color:#007AFF;font-size:12px;font-weight:700;border-top:1px solid #F3F4F6">+ ${q ? `'${svEsc(q)}' ` : ''}기사 이름 직접 추가</div>`;
+      b.innerHTML = (hoMention.list.length ? `<div style="padding:6px 10px 4px;font-size:10.5px;font-weight:700;color:#9CA3AF">기사 (배차 업로드 · 직접 추가)</div>` + hoMention.list.map((d, i) => `<div data-ho-m="${i}" style="padding:6px 10px;cursor:pointer;display:flex;gap:8px;align-items:center;${i === hoMention.idx ? 'background:#EEF5FF' : ''}" title="${svEsc(d.memo || '')}"><b style="flex:1">${svEsc(d.name)}${d.manual ? ' <span style="font-size:10px;font-weight:700;color:#AF52DE;background:#F5EEFC;padding:1px 5px;border-radius:6px">직접</span>' : ''}</b><span style="color:#007AFF;font-family:monospace">${svEsc(d.car4 || '----')}</span></div>`).join('')
+        : `<div style="padding:8px 10px;color:#9CA3AF;font-size:12px">'${svEsc(q)}' 기사를 찾지 못했어요.</div>`) + addLink;
     }
     function hoMentionPick(i) {
       const d = hoMention.list[i], tk = hoMention.token, ta = hoMention.ta; if (!d || !tk || !ta) return false;
@@ -14809,6 +14888,7 @@
         .on('broadcast', { event: 'pend' }, () => { isLoadPending(); })
         .on('broadcast', { event: 'colw' }, () => { isLoadColW(); })
         .on('broadcast', { event: 'hodefaults' }, () => { hoDefLoaded = false; })
+        .on('broadcast', { event: 'hodrivers' }, () => { hoDrivers = null; })
         .on('broadcast', { event: 'hotitle' }, () => { hoLoadTitles(true).then(() => { if (isState.tab === 'handover' && !hoSt.edit) hoRenderSheet(); }); })
         .on('broadcast', { event: 'handover' }, () => { if (isState.tab === 'handover') { clearTimeout(isState.hoT); isState.hoT = setTimeout(() => hoLoad(true), 150); } })
         .on('broadcast', { event: 'hotype' }, ({ payload }) => hoOnType(payload))
@@ -15526,7 +15606,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.018';
+    const APP_VER = 'v2.26.12.019';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15608,6 +15688,7 @@
       ['2026-12-08','016','비용 정산 목록 기간 삭제(7일 보관 후 영구삭제, 삭제 취소) · 기간 제외(예산 미적용), 예산 다시 올려도 계정 항목관리 유지'],
       ['2026-12-08','017','비용 정산 다운로드 하루 · 기간 선택, 계정 미선택 시 M열에 계정 표시, 품명이 없으면 비고 링크를 거래처 영수증으로, 부서활동비 예산은 공급가액으로 집계'],
       ['2026-12-08','018','안전보건회의비 · 사무용품비 · 기타소모품비도 예산 사용금액을 공급가액으로 집계'],
+      ['2026-12-09','019','인수인계 @ 기사 이름 직접 추가 (배차에 없는 이름 · 부부 운송 등)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
