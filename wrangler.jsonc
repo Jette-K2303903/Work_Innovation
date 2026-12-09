@@ -1,0 +1,11 @@
+// Cloudflare Workers 설정 : 안전관리 기사 페이지(safety 폴더)만 정적 사이트로 올림
+//  - GitHub main 에 올리면 Cloudflare 가 자동 배포 (대시보드 > Create application > Connect GitHub 로 연결)
+//  - Worker 코드 없음 → 정적 파일 요청은 무료 · 무제한
+//  - 메인 홈페이지(index.html)는 계속 Render 에서 서비스 (이 파일은 Render 에 영향 없음)
+{
+	"name": "jette-safety",
+	"compatibility_date": "2026-12-09",
+	"assets": {
+		"directory": "./safety"
+	}
+}
