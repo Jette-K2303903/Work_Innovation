@@ -2581,7 +2581,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.020</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.021</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -8500,9 +8500,10 @@
     }
 
     // ---------- 구간차량 관리 > 기사님 페이지 : 기사 실시간 현황 + 기사 화면 관리자 보기 (driver/index.html) ----------
-    const SV_DRIVER_PATH = 'driver/';
+    const SV_DRIVER_PATH = 'driver/';                                       // 관리자 미리보기(같은 사이트 안에서만 관리자 확인) : Render 의 driver/
+    const SV_DRIVER_PUBLIC_URL = 'https://delivery-connect.jette-miryang.workers.dev/';   // 기사님 공유 주소 : Cloudflare (무료 · 무제한)
     let svDrvList = [], svDrvSelected = '', svDrvQuery = '', svDrvDate = '', svDrvTimer = null, svDrvBusy = false;
-    function svDriverUrl() { return new URL(SV_DRIVER_PATH, location.href).href; }
+    function svDriverUrl() { return SV_DRIVER_PUBLIC_URL; }
     function svInitDriverPane() {
       document.getElementById('svDriverUrl').textContent = svDriverUrl();
       svDrvLoad(true);
@@ -15606,7 +15607,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.020';
+    const APP_VER = 'v2.26.12.021';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15690,6 +15691,7 @@
       ['2026-12-08','018','안전보건회의비 · 사무용품비 · 기타소모품비도 예산 사용금액을 공급가액으로 집계'],
       ['2026-12-09','019','인수인계 @ 기사 이름 직접 추가 (배차에 없는 이름 · 부부 운송 등)'],
       ['2026-12-09','020','안전관리 기사 페이지를 Cloudflare 주소로 이전 (기사님 공유 주소 변경)'],
+      ['2026-12-10','021','구간차량 관리 기사님 페이지를 Cloudflare 주소로 이전 (기사님 공유 주소 변경)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
