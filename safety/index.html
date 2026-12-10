@@ -578,7 +578,7 @@
         }
     </style>
     <!-- ▼ 안전관리 모듈 (driver/ 와 합칠 때 이 두 파일만 불러오면 됨) -->
-    <link rel="stylesheet" href="safety-module.css?v=2.26.12.020">
+    <link rel="stylesheet" href="safety-module.css?v=2.26.12.022">
 </head>
 <body>
 <div id="drv-app">
@@ -618,7 +618,6 @@
                             <span class="drv-otp-box"></span><span class="drv-otp-box"></span><span class="drv-otp-box"></span><span class="drv-otp-box"></span>
                             <input id="drv-pw-input" class="drv-otp-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" enterkeyhint="go" aria-label="인증번호 4자리">
                         </div>
-                        <p class="drv-otp-hint">인증번호 = 배차 차량번호 <b>뒤 4자리</b></p>
                         <p class="drv-pin-error" id="drv-pin-error" role="alert"></p>
                         <button type="button" class="drv-btn is-blue drv-press drv-pw-submit" id="drv-pw-submit" aria-disabled="true">로그인</button>
                     </div>
@@ -664,10 +663,26 @@
     </div>
 </div>
 
+<!-- 기사 공지(안전) 팝업 : 메인 사이트 안전관리 > 기사 관리 > 설정 에서 등록 (target = safety) -->
+<div id="drv-nt-layer" class="drv-nt-layer" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="drv-nt-title">
+    <div class="drv-nt">
+        <div class="drv-nt-head"><span class="drv-nt-ico">🔔</span><div style="min-width:0;flex:1"><small>안전 공지 <span id="drv-nt-pager"></span></small><h3 id="drv-nt-title"></h3></div></div>
+        <div class="drv-nt-body" id="drv-nt-body">
+            <div id="drv-nt-photos">
+                <button type="button" class="drv-nt-album" id="drv-nt-album" aria-label="사진 크게 보기"><img id="drv-nt-img" alt=""><b>🔍 크게 보기</b><em id="drv-nt-count"></em></button>
+                <div class="drv-nt-thumbs" id="drv-nt-thumbs"></div>
+            </div>
+            <p class="drv-nt-text" id="drv-nt-text"></p>
+        </div>
+        <div class="drv-nt-nav" id="drv-nt-nav"><button type="button" id="drv-nt-prev" aria-label="이전 공지">‹</button><div class="drv-nt-dots" id="drv-nt-dots"></div><button type="button" id="drv-nt-next" aria-label="다음 공지">›</button></div>
+        <div class="drv-nt-foot"><button type="button" id="drv-nt-hide">오늘 하루 보지 않기</button><button type="button" id="drv-nt-close">닫기</button></div>
+    </div>
+</div>
+
 <!-- 토스트 -->
 <div id="drv-toast" class="drv-toast" role="status" aria-live="polite"></div>
 
-<script src="safety-module.js?v=2.26.12.020"></script>
+<script src="safety-module.js?v=2.26.12.022"></script>
 <script>
 (function () {
     'use strict';
@@ -755,7 +770,7 @@
     }
     function renderFooter() {
         $('#drv-demo').classList.toggle('is-show', !S.live);
-        $('#drv-meta').textContent = S.live ? (S.latestDate ? `배차 기준일 ${S.latestDate} · ${CONFIG.VEHICLE_TYPE} 차량 ${S.drivers.length}대` : '등록된 배차 데이터가 없습니다') : '';
+        $('#drv-meta').textContent = S.live && !S.latestDate ? '등록된 배차 데이터가 없습니다' : '';
     }
 
     /* ---------- 로그인 : 검색 (driver 와 동일 화면) ---------- */
@@ -880,7 +895,7 @@
     function loadModule() {
         if (window.DrvSafety) return Promise.resolve(true);
         return new Promise(res => {
-            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.020&r=' + Date.now();
+            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.022&r=' + Date.now();
             sc.onload = () => res(!!window.DrvSafety); sc.onerror = () => res(false); document.head.appendChild(sc);
         });
     }
@@ -888,7 +903,73 @@
         $('#drv-home-name').textContent = S.session.name; $('#drv-home-hon').textContent = CONFIG.HONORIFIC;
         if (S.mod) S.mod.destroy();
         S.mod = window.DrvSafety.mount($('#drv-sf-root'), { sb: S.sb, session: S.session, readonly: !!S.session.admin, honorific: CONFIG.HONORIFIC, toast, showHUD, hideHUD });
+        setTimeout(ntShow, 300);
     }
+
+    /* ---------- 기사 공지(안전) 팝업 : app_settings.popup_notices 중 target = 'safety' · 게시 기간 안 ---------- */
+    const NT = { list: [], idx: 0, photo: 0, timer: null };
+    const ntLayer = $('#drv-nt-layer');
+    const ntEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const ntHideKey = () => `drv_sf_notice_hide|${S.session ? S.session.name : ''}`;
+    async function ntShow() {
+        if (!S.session || S.session.admin || !S.sb) return;
+        try { if (Date.now() < +(localStorage.getItem(ntHideKey()) || 0)) return; } catch (e) {}
+        let list = [];
+        try {
+            const { data, error } = await S.sb.from('app_settings').select('key,value').eq('key', 'popup_notices').maybeSingle();
+            if (error) throw error;
+            list = (data && Array.isArray(data.value)) ? data.value : [];
+        } catch (e) { console.warn('[안전관리] 공지 불러오기 실패', e && (e.message || e)); return; }
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+        NT.list = list.filter(n => n && n.target === 'safety' && n.title && n.start_date && n.end_date && today >= n.start_date && today <= n.end_date)
+            .map(n => ({ title: n.title, content: n.content || '', photos: (Array.isArray(n.photos) ? n.photos : []).filter(p => p && p.url).map(p => ({ url: p.url, thumb: p.thumb_url || p.url })) }));
+        if (!NT.list.length || !S.session) return;
+        NT.idx = 0; ntRender();
+        ntLayer.classList.add('is-open'); ntLayer.setAttribute('aria-hidden', 'false');
+        S.alertOpen = true; syncLock();
+    }
+    function ntRender() {
+        const n = NT.list[NT.idx]; if (!n) return;
+        const many = NT.list.length > 1;
+        $('#drv-nt-title').textContent = n.title;
+        $('#drv-nt-text').textContent = n.content;
+        $('#drv-nt-pager').textContent = many ? `${NT.idx + 1} / ${NT.list.length}` : '';
+        $('#drv-nt-nav').classList.toggle('is-show', many);
+        $('#drv-nt-dots').innerHTML = NT.list.map((_, i) => `<i class="${i === NT.idx ? 'is-on' : ''}"></i>`).join('');
+        $('#drv-nt-body').scrollTop = 0;
+        NT.photo = 0; clearInterval(NT.timer);
+        $('#drv-nt-photos').style.display = n.photos.length ? '' : 'none';
+        $('#drv-nt-thumbs').style.display = n.photos.length > 1 ? '' : 'none';
+        if (n.photos.length) ntPhoto();
+        if (n.photos.length > 1) NT.timer = setInterval(() => {
+            if (!ntLayer.classList.contains('is-open')) { clearInterval(NT.timer); return; }
+            NT.photo = (NT.photo + 1) % n.photos.length; ntPhoto();
+        }, 3000);
+    }
+    function ntPhoto() {
+        const n = NT.list[NT.idx]; if (!n || !n.photos[NT.photo]) return;
+        const img = $('#drv-nt-img');
+        img.style.opacity = '0';
+        setTimeout(() => { img.onload = () => { img.style.opacity = '1'; }; img.src = n.photos[NT.photo].url; if (img.complete) img.style.opacity = '1'; }, 120);
+        $('#drv-nt-count').textContent = n.photos.length > 1 ? `${NT.photo + 1} / ${n.photos.length}` : '';
+        $('#drv-nt-thumbs').innerHTML = n.photos.map((p, i) => `<button type="button" data-nt-photo="${i}" class="${i === NT.photo ? 'is-on' : ''}"><img src="${ntEsc(p.thumb)}" alt="" draggable="false"></button>`).join('');
+    }
+    function ntClose() {
+        clearInterval(NT.timer);
+        ntLayer.classList.remove('is-open'); ntLayer.setAttribute('aria-hidden', 'true');
+        S.alertOpen = false; syncLock();
+    }
+    function ntGo(step) { if (NT.list.length < 2) return; NT.idx = (NT.idx + step + NT.list.length) % NT.list.length; ntRender(); }
+    $('#drv-nt-prev').addEventListener('click', () => ntGo(-1));
+    $('#drv-nt-next').addEventListener('click', () => ntGo(1));
+    $('#drv-nt-close').addEventListener('click', ntClose);
+    $('#drv-nt-hide').addEventListener('click', () => {
+        const t = new Date(); t.setHours(24, 0, 0, 0);
+        try { localStorage.setItem(ntHideKey(), String(t.getTime())); } catch (e) {}
+        ntClose(); toast('오늘은 공지가 다시 표시되지 않아요');
+    });
+    $('#drv-nt-album').addEventListener('click', () => { const n = NT.list[NT.idx]; if (n && n.photos[NT.photo]) window.open(n.photos[NT.photo].url, '_blank', 'noopener'); });
+    $('#drv-nt-thumbs').addEventListener('click', e => { const b = e.target.closest('[data-nt-photo]'); if (b) { NT.photo = +b.dataset.ntPhoto; ntPhoto(); } });
     async function logout() {
         const ok = await iosAlert({ icon: '👋', title: '나가시겠어요?', message: '다음에 들어올 때 다시 성함과 인증번호를 입력해야 합니다.', buttons: [{ text: '취소', value: false }, { text: '나가기', style: 'danger', value: true }] });
         if (!ok) return;

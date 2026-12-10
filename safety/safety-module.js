@@ -7,69 +7,112 @@
        sb,                                   // supabase client
        session: { name, carFull },           // 로그인한 기사
        readonly: false,                      // 관리자 보기 등 업로드 막기
-       honorific: '사장님',
        toast(text, tone), showHUD(text), hideHUD()
      })  →  { reload(), destroy() }
+
+   업로드 규칙 (서버 함수 safety_submit_upload 가 한 번 더 검사)
+   - 오늘(한국 시간) 그 기사의 월임 배차가 있을 때만 · 하루 1번 · 사진 1~3장
+   - 카메라로 바로 찍은 사진만 (앨범 선택 없음) · 사진 속 촬영일(EXIF)이 오늘이어야 함
+   - 예전에 올린 것과 같은 파일(SHA-256)은 차단 · 비슷한 사진(dHash)은 막지 않고 '중복 의심'으로 표시 → 관리자 검증
+   - 올릴 때 사진 아래에 '촬영 시각 · 차량번호 · 이름'을 자동으로 넣음 (중복 검사는 글자를 넣기 전 원본으로)
+   달성률 = (사진 올린 날 + 예외 인정일) ÷ 그 기사의 월임 배차일 (완전 제외 기간 · 중복 확정 날은 빠짐) · 관리자 화면과 같은 규칙
    ========================================================= */
 (function () {
     'use strict';
     const CFG = {
-        BUCKET: 'safety-photos',     // Supabase Storage (공개 · 5MB · jpeg/png/webp)
-        TABLE: 'safety_uploads',     // driver_name, vehicle_no, upload_date, photo_urls, photo_count
-        EXC_TABLE: 'safety_exceptions', // 사무실 예외 : days(1~30일 올린 것으로 인정) · exclude(완전 제외)
+        BUCKET: 'safety-photos',
+        TABLE: 'safety_uploads',
+        EXC_TABLE: 'safety_exceptions',
         MAX_PHOTOS: 3,
-        TARGET: 85,                  // 업로드율 기준 (%)
-        MAX_EDGE: 1600,              // 사진 긴 쪽 최대 px
-        QUALITY: 0.82
+        TARGET: 85,
+        MAX_EDGE: 1600,
+        QUALITY: 0.82,
+        NO_EXIF_FRESH_MIN: 10          // 촬영 정보가 없을 때 : 방금(10분 안) 카메라로 찍은 파일만 허용
     };
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const kst = d => (d || new Date()).toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
-    // 운영일 = 일요일을 뺀 날 (이번 달은 오늘까지) · 관리자 화면(index.html sfOpDays)과 같은 규칙
-    function opDays(ym, today) {
-        const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate();
-        if (today && ym > today.slice(0, 7)) return 0;
-        const end = today && today.slice(0, 7) === ym ? +today.slice(8, 10) : last;
-        let n = 0; for (let d = 1; d <= end; d++) if (new Date(y, m - 1, d).getDay() !== 0) n++;
-        return n;
-    }
-    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    function opDates(ym, today) {
-        const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate(), out = [];
-        if (today && ym > today.slice(0, 7)) return out;
-        const end = today && today.slice(0, 7) === ym ? +today.slice(8, 10) : last;
-        for (let d = 1; d <= end; d++) { const dt = new Date(y, m - 1, d); if (dt.getDay() !== 0) out.push(iso(dt)); }
-        return out;
-    }
+    const kstTime = d => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(d); const g = t => (p.find(x => x.type === t) || {}).value; return `${g('year')}-${g('month')}-${g('day')}T${g('hour') === '24' ? '00' : g('hour')}:${g('minute')}:${g('second')}`; };
     const hit = (e, d) => e.start_date <= d && (!e.end_date || e.end_date >= d);
-    // 관리자 화면(index.html sfStats)과 같은 계산 : 완전 제외 날은 운영일에서 빼고, 예외 날은 올린 것으로 인정
-    function calc(ym, today, upDates, excs) {
-        const list = opDates(ym, today), ex = (excs || []).filter(e => e.kind === 'exclude'), dy = (excs || []).filter(e => e.kind === 'days');
+
+    // 관리자 화면(index.html sfStats)과 같은 계산
+    function calc(ym, today, dispatch, upDates, excs) {
+        const list = [...dispatch].filter(d => d.slice(0, 7) === ym && d <= today).sort();
+        const ex = (excs || []).filter(e => e.kind === 'exclude'), dy = (excs || []).filter(e => e.kind === 'days');
         const eff = list.filter(d => !ex.some(e => hit(e, d)));
         const up = eff.filter(d => upDates.has(d)).length, exc = eff.filter(d => !upDates.has(d) && dy.some(e => hit(e, d))).length;
         const excluded = ex.some(e => hit(e, today)) || (list.length > 0 && !eff.length);
-        return { op: eff.length, up, exc, credit: up + exc, excluded, pct: eff.length ? Math.min(100, Math.round((up + exc) / eff.length * 100)) : 0, todayExc: dy.some(e => hit(e, today)) };
+        return { op: eff.length, up, exc, credit: up + exc, excluded, pct: eff.length ? Math.min(100, Math.round((up + exc) / eff.length * 100)) : 0 };
     }
-    const ICON_CAM = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
-    const ICON_IMG = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>';
 
-    function shrink(file) {
+    // ---- 사진 속 촬영 시각 (JPEG EXIF DateTimeOriginal → DateTime) ----
+    async function readExifDate(file) {
+        try {
+            const buf = await file.slice(0, 256 * 1024).arrayBuffer(), v = new DataView(buf);
+            if (v.getUint16(0) !== 0xFFD8) return null;
+            let p = 2;
+            while (p + 4 < v.byteLength) {
+                const mk = v.getUint16(p), len = v.getUint16(p + 2);
+                if (mk === 0xFFE1 && v.getUint32(p + 4) === 0x45786966) {          // 'Exif'
+                    const t = p + 10, le = v.getUint16(t) === 0x4949;
+                    const u16 = o => v.getUint16(t + o, le), u32 = o => v.getUint32(t + o, le);
+                    const str = (o, n) => { let s = ''; for (let i = 0; i < n - 1; i++) s += String.fromCharCode(v.getUint8(t + o + i)); return s; };
+                    const scan = (ifd, want) => { const n = u16(ifd); const r = {}; for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12, tag = u16(e); if (want.includes(tag)) r[tag] = { cnt: u32(e + 4), off: u32(e + 8) }; } return r; };
+                    const ifd0 = scan(u32(4), [0x0132, 0x8769]);
+                    let dt = null;
+                    if (ifd0[0x8769]) { const ex = scan(ifd0[0x8769].off, [0x9003, 0x9004]); const e = ex[0x9003] || ex[0x9004]; if (e) dt = str(e.off, e.cnt); }
+                    if (!dt && ifd0[0x0132]) dt = str(ifd0[0x0132].off, ifd0[0x0132].cnt);
+                    const m = dt && dt.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+                    return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}` : null;
+                }
+                if ((mk & 0xFF00) !== 0xFF00) break;
+                p += 2 + len;
+            }
+        } catch (e) {}
+        return null;
+    }
+    async function sha256(file) {
+        const h = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+        return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function loadImage(file) {
+        return new Promise((res, rej) => { const url = URL.createObjectURL(file), img = new Image(); img.onload = () => { URL.revokeObjectURL(url); res(img); }; img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('IMG')); }; img.src = url; });
+    }
+    // 비슷한 사진 찾기용 64비트 값 (9×8 흑백으로 줄여 옆 칸과 밝기 비교)
+    function dhash(img) {
+        const c = document.createElement('canvas'); c.width = 9; c.height = 8;
+        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, 9, 8);
+        const d = x.getImageData(0, 0, 9, 8).data, g = (cx, cy) => { const i = (cy * 9 + cx) * 4; return d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; };
+        let hex = '';
+        for (let y = 0; y < 8; y++) { let byte = 0; for (let k = 0; k < 8; k++) byte = (byte << 1) | (g(k, y) > g(k + 1, y) ? 1 : 0); hex += byte.toString(16).padStart(2, '0'); }
+        return hex;
+    }
+    // 크기 줄이기 + 아래쪽에 '촬영 시각 · 차량번호 · 이름' 자동 표시
+    function stampAndShrink(img, label) {
         return new Promise(res => {
-            const img = new Image(), url = URL.createObjectURL(file);
-            img.onload = () => {
-                const k = Math.min(1, CFG.MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
-                const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-                c.toBlob(b => res(b || file), 'image/jpeg', CFG.QUALITY);
-            };
-            img.onerror = () => { URL.revokeObjectURL(url); res(file); };
-            img.src = url;
+            const k = Math.min(1, CFG.MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+            const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+            const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+            const fs = Math.max(14, Math.round(c.width / 34)), bar = Math.round(fs * 1.9);
+            x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, c.height - bar, c.width, bar);
+            x.fillStyle = '#fff'; x.font = `bold ${fs}px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`; x.textBaseline = 'middle';
+            x.fillText(label, Math.round(fs * 0.7), c.height - bar / 2, c.width - fs * 1.4);
+            c.toBlob(b => res(b), 'image/jpeg', CFG.QUALITY);
         });
     }
+    const ICON_CAM = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
+    const ERR = {
+        NO_DISPATCH: '오늘은 배차가 없어서 사진을 올릴 수 없어요',
+        ALREADY: '오늘 사진은 이미 올렸어요',
+        EXACT_DUP: '예전에 올린 사진과 같은 사진이에요. 새로 찍어 주세요',
+        NOT_TODAY: '오늘 찍은 사진만 올릴 수 있어요',
+        BAD_INPUT: '사진을 다시 골라 주세요'
+    };
+    const errCode = e => { const m = String((e && (e.message || e.details || e.hint)) || e || ''); return Object.keys(ERR).find(k => m.includes(k)) || ''; };
 
     function mount(root, opt) {
-        const o = Object.assign({ readonly: false, honorific: '사장님', toast() {}, showHUD() {}, hideHUD() {} }, opt || {});
+        const o = Object.assign({ readonly: false, toast() {}, showHUD() {}, hideHUD() {} }, opt || {});
         const me = o.session || {};
-        const st = { picks: [], rows: [], busy: false };
+        const st = { picks: [], busy: false, state: 'loading', rows: [] };
         root.innerHTML = `
           <div class="drv-sf">
             ${o.readonly ? '<div class="drv-sf-banner">관리자 보기 · 여기서는 사진을 올릴 수 없어요</div>' : ''}
@@ -79,103 +122,149 @@
                 <div class="drv-stat"><p>차량 번호</p><p>${esc(me.carFull || '-')}</p></div>
                 <div class="drv-stat"><p>이번 달 업로드</p><p data-sf="days">-</p></div>
               </div>
-              <div class="drv-sf-rate"><div class="drv-sf-pct" data-sf="pct">-</div><div class="drv-sf-goal">목표 <b>${CFG.TARGET}%</b><br>일요일 제외</div></div>
-              <div class="drv-sf-bar"><i data-sf="fill"></i><b style="left:${CFG.TARGET}%"></b></div>
+              <div class="drv-sf-rate"><div class="drv-sf-pct" data-sf="pct">-</div></div>
+              <div class="drv-sf-bar"><i data-sf="fill"></i></div>
               <div class="drv-sf-today" data-sf="today">확인 중…</div>
             </div>
-            <div class="drv-card drv-sf-card">
+            <div class="drv-card drv-sf-card" data-sf="upcard">
               <div class="drv-sf-head"><h3>차량 사진 올리기</h3><span data-sf="cnt"></span></div>
-              <div class="drv-sf-pick">
-                <button type="button" class="drv-press" data-sf="cam">${ICON_CAM}카메라</button>
-                <button type="button" class="drv-press" data-sf="img">${ICON_IMG}이미지</button>
-              </div>
+              <div class="drv-sf-pick is-one"><button type="button" class="drv-press" data-sf="cam">${ICON_CAM}카메라로 찍기</button></div>
               <div class="drv-sf-thumbs" data-sf="thumbs"></div>
               <button type="button" class="drv-btn is-blue is-full drv-press" style="width:100%" data-sf="up" aria-disabled="true">사진 올리기</button>
+              <p class="drv-sf-note">그 자리에서 찍은 오늘 사진만 올릴 수 있어요 · 하루 1번, 최대 ${CFG.MAX_PHOTOS}장</p>
               <input type="file" accept="image/*" capture="environment" hidden data-sf="cam-in">
-              <input type="file" accept="image/*" multiple hidden data-sf="img-in">
             </div>
             <div class="drv-card drv-sf-card">
-              <div class="drv-sf-head"><h3>이번 달 올린 사진</h3><span data-sf="hn"></span></div>
-              <div data-sf="hist"><div class="drv-empty">불러오는 중…</div></div>
+              <div class="drv-sf-head"><h3 data-sf="calt">이번 달 사진</h3><span class="drv-sf-legend"><b class="o">○</b> 올림 <b class="x">✕</b> 안 올림</span></div>
+              <div class="drv-sf-cal" data-sf="cal"></div>
             </div>
           </div>`;
         const $ = k => root.querySelector(`[data-sf="${k}"]`);
+        const canPick = () => !o.readonly && st.state === 'ok' && !st.busy;
 
         function renderPicks() {
             const n = st.picks.length, full = n >= CFG.MAX_PHOTOS;
             $('cnt').textContent = `${n} / ${CFG.MAX_PHOTOS}장`;
             $('thumbs').innerHTML = st.picks.map((p, i) => `<div class="drv-sf-thumb"><img src="${p.url}" alt=""><button type="button" class="drv-sf-x" data-rm="${i}" aria-label="사진 빼기">×</button></div>`).join('')
                 + Array.from({ length: CFG.MAX_PHOTOS - n }, () => '<div class="drv-sf-thumb is-slot">사진</div>').join('');
-            $('up').setAttribute('aria-disabled', (!n || o.readonly || st.busy) ? 'true' : 'false');
-            ['cam', 'img'].forEach(k => $(k).setAttribute('aria-disabled', (full || o.readonly) ? 'true' : 'false'));
+            $('up').setAttribute('aria-disabled', (!n || !canPick()) ? 'true' : 'false');
+            $('cam').setAttribute('aria-disabled', (full || !canPick()) ? 'true' : 'false');
+            $('upcard').classList.toggle('is-off', !canPick() && !st.busy);
         }
-        function addFiles(files) {
-            const room = CFG.MAX_PHOTOS - st.picks.length;
-            const list = [...(files || [])].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
-            if (list.length > room) o.toast(`사진은 최대 ${CFG.MAX_PHOTOS}장까지 올릴 수 있어요`);
-            list.slice(0, room).forEach(f => st.picks.push({ file: f, url: URL.createObjectURL(f) }));
+        async function addFile(f) {
+            if (!f) return;
+            if (st.picks.length >= CFG.MAX_PHOTOS) { o.toast(`사진은 최대 ${CFG.MAX_PHOTOS}장까지 올릴 수 있어요`); return; }
+            const today = kst();
+            let taken = await readExifDate(f), nofx = false;
+            if (!taken) {                                                     // 촬영 정보가 없는 사진 : 방금 카메라로 찍은 파일만
+                const age = Date.now() - (f.lastModified || 0);
+                if (f.lastModified && age >= -60000 && age <= CFG.NO_EXIF_FRESH_MIN * 60000) { taken = kstTime(new Date(f.lastModified)); nofx = true; }
+                else { o.toast('촬영 정보가 없는 사진은 올릴 수 없어요. 카메라로 바로 찍어 주세요'); return; }
+            }
+            if (taken.slice(0, 10) !== today) { o.toast(ERR.NOT_TODAY); return; }
+            let sha, img;
+            try { sha = await sha256(f); img = await loadImage(f); } catch (e) { o.toast('사진을 읽지 못했어요. 다시 찍어 주세요'); return; }
+            if (st.picks.some(p => p.sha === sha)) { o.toast('같은 사진을 두 번 넣을 수 없어요'); return; }
+            st.picks.push({ file: f, url: URL.createObjectURL(f), sha, dhash: dhash(img), taken, nofx, img });
             renderPicks();
         }
         async function reload() {
             const today = kst(), ym = today.slice(0, 7);
+            let dispatch = new Set(), excs = [];
             try {
-                const { data, error } = await o.sb.from(CFG.TABLE).select('id, upload_date, photo_urls, created_at').eq('driver_name', me.name).gte('upload_date', ym + '-01').lte('upload_date', today).order('created_at', { ascending: false });
-                if (error) throw error;
-                st.rows = (data || []).filter(r => String(r.upload_date).slice(0, 7) === ym);
-            } catch (e) { o.toast('업로드 기록을 불러오지 못했어요'); }
-            let excs = [];
-            try {
-                const { data, error } = await o.sb.from(CFG.EXC_TABLE).select('kind, start_date, end_date, reason').eq('driver_name', me.name).lte('start_date', today);
-                if (!error) excs = (data || []).filter(e => !e.end_date || e.end_date >= ym + '-01');
-            } catch (e) {}
-            const c = calc(ym, today, new Set(st.rows.map(r => r.upload_date)), excs), ok = c.excluded || c.pct >= CFG.TARGET;
+                const [dd, up, ex, pre] = await Promise.all([
+                    o.sb.rpc('safety_dispatch_days', { p_from: ym + '-01', p_to: today, p_driver: me.name }),
+                    o.sb.from(CFG.TABLE).select('id, upload_date, dup_status, created_at').eq('driver_name', me.name).gte('upload_date', ym + '-01').lte('upload_date', today),
+                    o.sb.from(CFG.EXC_TABLE).select('kind, start_date, end_date, reason').eq('driver_name', me.name).lte('start_date', today),
+                    o.readonly ? Promise.resolve({ data: null }) : o.sb.rpc('safety_precheck', { p_driver: me.name, p_shas: [] })
+                ]);
+                if (dd.error) throw dd.error;
+                dispatch = new Set((dd.data || []).map(r => r.d));
+                st.rows = (up.data || []).filter(r => String(r.upload_date).slice(0, 7) === ym);
+                excs = (ex.data || []).filter(e => !e.end_date || e.end_date >= ym + '-01');
+                st.state = o.readonly ? 'admin' : (pre.data && pre.data.ok ? 'ok' : ((pre.data && pre.data.code) || 'err'));
+            } catch (e) { st.state = 'err'; o.toast('정보를 불러오지 못했어요'); }
+            const upDates = new Set(st.rows.filter(r => r.dup_status !== 'confirmed').map(r => r.upload_date));
+            const c = calc(ym, today, dispatch, upDates, excs), ok = c.excluded || c.pct >= CFG.TARGET;
             $('month').textContent = `${+ym.slice(5)}월`;
-            $('days').textContent = `${c.up}일${c.exc ? ` + 예외 ${c.exc}일` : ''} / ${c.op}일`;
+            $('days').textContent = `${c.up}일${c.exc ? ` + 예외 ${c.exc}일` : ''} / 배차 ${c.op}일`;
             $('pct').className = 'drv-sf-pct ' + (c.excluded ? '' : ok ? 'is-ok' : 'is-low');
             $('pct').innerHTML = c.excluded ? '<span style="font-size:30px;color:var(--drv-sub)">제외</span>' : `${c.pct}<small>%</small>`;
             const f = $('fill'); f.style.width = (c.excluded ? 0 : c.pct) + '%'; f.style.background = ok ? 'var(--drv-green)' : 'var(--drv-orange)';
-            const done = st.rows.some(r => r.upload_date === today);
-            $('today').className = 'drv-sf-today ' + (done || c.todayExc || c.excluded ? 'is-ok' : 'is-no');
-            $('today').textContent = done ? '✅ 오늘 차량 사진을 올렸어요' : c.excluded ? '이번 달은 사무실에서 안전점검 대상에서 제외했어요' : c.todayExc ? '✅ 오늘은 사무실에서 예외로 처리했어요' : '오늘 아직 차량 사진을 올리지 않았어요';
-            $('hn').textContent = st.rows.length ? `${st.rows.length}번` : '';
-            $('hist').innerHTML = st.rows.length ? st.rows.map(r => {
-                const urls = Array.isArray(r.photo_urls) ? r.photo_urls : [];
-                const tm = new Date(r.created_at).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' });
-                return `<div class="drv-sf-hrow"><div class="drv-sf-hdate">${esc(String(r.upload_date).slice(5).replace('-', '/'))}<small>${esc(tm)}</small></div><div class="drv-sf-hphotos">${urls.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join('')}</div></div>`;
-            }).join('') : '<div class="drv-empty is-box">아직 이번 달에 올린 사진이 없어요</div>';
+            const done = st.rows.some(r => r.upload_date === today && r.dup_status !== 'confirmed');
+            const todayExc = excs.some(e => e.kind === 'days' && hit(e, today));
+            const msg = o.readonly ? (done ? '✅ 오늘 사진을 올렸어요' : dispatch.has(today) ? '오늘 아직 사진을 올리지 않았어요' : '오늘은 배차가 없어요')
+                : st.state === 'ALREADY' || done ? '✅ 오늘 차량 사진을 올렸어요'
+                : c.excluded ? '이번 달은 사무실에서 안전점검 대상에서 제외했어요'
+                : todayExc ? '✅ 오늘은 사무실에서 예외로 처리했어요'
+                : st.state === 'NO_DISPATCH' ? '오늘은 배차가 없어서 사진을 올리지 않아도 돼요'
+                : st.state === 'ok' ? '오늘 아직 차량 사진을 올리지 않았어요' : '확인하지 못했어요. 잠시 뒤 다시 열어 주세요';
+            const good = done || todayExc || c.excluded || st.state === 'NO_DISPATCH' || st.state === 'ALREADY';
+            $('today').className = 'drv-sf-today ' + (good ? 'is-ok' : 'is-no');
+            $('today').textContent = msg;
+            renderCal(ym, today, dispatch, upDates, excs);
+            renderPicks();
+        }
+        // 이번 달 달력 : 사진 있음 ○ · 배차가 있었는데 사진 없음 ✕ · 예외 인정 '예외' · 완전 제외 '제외'
+        function renderCal(ym, today, dispatch, upDates, excs) {
+            const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate(), first = new Date(y, m - 1, 1).getDay();
+            $('calt').textContent = `${m}월 사진`;
+            let h = ['일', '월', '화', '수', '목', '금', '토'].map((w, i) => `<span class="drv-sf-wd${i === 0 ? ' is-sun' : ''}">${w}</span>`).join('');
+            for (let i = 0; i < first; i++) h += '<span></span>';
+            for (let d = 1; d <= last; d++) {
+                const iso = `${ym}-${String(d).padStart(2, '0')}`, sun = new Date(y, m - 1, d).getDay() === 0;
+                const disp = dispatch.has(iso), up = upDates.has(iso);
+                const out = excs.some(e => e.kind === 'exclude' && hit(e, iso)), ex = excs.some(e => e.kind === 'days' && hit(e, iso));
+                let mark = '', cls = '';
+                if (up) { mark = '<b class="o">○</b>'; cls = 'is-up'; }
+                else if (iso <= today && disp && out) { mark = '<em>제외</em>'; cls = 'is-out'; }
+                else if (iso <= today && disp && ex) { mark = '<em>예외</em>'; cls = 'is-exc'; }
+                else if (iso < today && disp) { mark = '<b class="x">✕</b>'; cls = 'is-miss'; }
+                else if (iso === today && disp) { mark = '<em class="t">오늘</em>'; }
+                h += `<span class="drv-sf-day ${cls}${iso === today ? ' is-today' : ''}${!disp && !up ? ' is-off' : ''}"><i class="${sun ? 'is-sun' : ''}">${d}</i>${mark}</span>`;
+            }
+            $('cal').innerHTML = h;
         }
         async function upload() {
-            if (o.readonly || st.busy || !st.picks.length) return;
+            if (!canPick() || !st.picks.length) return;
             st.busy = true; renderPicks();
-            const today = kst(), ym = today.slice(0, 7), urls = [], n = st.picks.length;
+            const n = st.picks.length, urls = [], ym = kst().slice(0, 7);
             try {
+                o.showHUD('확인하는 중');
+                const pre = await o.sb.rpc('safety_precheck', { p_driver: me.name, p_shas: st.picks.map(p => p.sha) });
+                if (pre.error) throw pre.error;
+                if (!pre.data || !pre.data.ok) throw new Error((pre.data && pre.data.code) || 'ERR');
+                const safe = String(me.name || '').replace(/[^0-9A-Za-z가-힣]/g, '') || 'driver';
                 for (let i = 0; i < n; i++) {
+                    const p = st.picks[i];
                     o.showHUD(`사진 올리는 중 (${i + 1} / ${n})`);
-                    const blob = await shrink(st.picks[i].file);
-                    const safe = String(me.name || '').replace(/[^0-9A-Za-z가-힣]/g, '') || 'driver';
+                    const label = `촬영 ${p.taken.slice(0, 10).replace(/-/g, '.')} ${p.taken.slice(11, 16)} · ${me.carFull || ''} · ${me.name || ''}`;
+                    const blob = await stampAndShrink(p.img, label);
                     const path = `${ym}/${encodeURIComponent(safe)}/${Date.now()}_${i + 1}.jpg`;
                     const { error } = await o.sb.storage.from(CFG.BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
                     if (error) throw error;
                     urls.push(o.sb.storage.from(CFG.BUCKET).getPublicUrl(path).data.publicUrl);
                 }
-                const { error } = await o.sb.from(CFG.TABLE).insert({ driver_name: me.name, vehicle_no: me.carFull || null, upload_date: today, photo_urls: urls, photo_count: urls.length });
+                o.showHUD('저장하는 중');
+                const meta = st.picks.map(p => ({ sha: p.sha, dhash: p.dhash, taken_at: p.taken, nofx: p.nofx || undefined }));
+                const { error } = await o.sb.rpc('safety_submit_upload', { p_driver: me.name, p_vehicle: me.carFull || '', p_urls: urls, p_meta: meta });
                 if (error) throw error;
                 st.picks.forEach(p => URL.revokeObjectURL(p.url)); st.picks = [];
-                o.toast(`사진 ${urls.length}장을 올렸어요`, 'green');
-                await reload();
+                o.toast(`사진 ${n}장을 올렸어요`, 'green');
             } catch (e) {
                 console.error('[안전관리] 업로드 실패', e);
-                o.toast('올리지 못했어요. 잠시 뒤 다시 시도해 주세요');
-            } finally { st.busy = false; o.hideHUD(); renderPicks(); }
+                const code = errCode(e);
+                o.toast(ERR[code] || '올리지 못했어요. 잠시 뒤 다시 시도해 주세요');
+                if (code === 'EXACT_DUP') { st.picks.forEach(p => URL.revokeObjectURL(p.url)); st.picks = []; }
+            } finally { st.busy = false; o.hideHUD(); await reload(); }
         }
-        $('cam').addEventListener('click', () => { if (!o.readonly) $('cam-in').click(); });
-        $('img').addEventListener('click', () => { if (!o.readonly) $('img-in').click(); });
-        ['cam-in', 'img-in'].forEach(k => $(k).addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; }));
+        $('cam').addEventListener('click', () => { if (canPick() && st.picks.length < CFG.MAX_PHOTOS) $('cam-in').click(); });
+        $('cam-in').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; await addFile(f); });
         $('thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; const p = st.picks.splice(+b.dataset.rm, 1)[0]; if (p) URL.revokeObjectURL(p.url); renderPicks(); });
         $('up').addEventListener('click', upload);
         renderPicks(); reload();
         return { reload, destroy() { st.picks.forEach(p => URL.revokeObjectURL(p.url)); root.innerHTML = ''; } };
     }
 
-    window.DrvSafety = { CONFIG: CFG, mount, opDays, opDates, calc, kst };
+    window.DrvSafety = { CONFIG: CFG, mount, calc, kst, readExifDate, dhash, sha256 };
 })();
