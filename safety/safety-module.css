@@ -41,7 +41,6 @@
 /* v2 : 카메라 하나 · 이번 달 달력 */
 .drv-sf-pick.is-one { grid-template-columns: 1fr; }
 .drv-sf-card.is-off .drv-sf-thumbs, .drv-sf-card.is-off [data-sf="up"] { opacity: .45; }
-.drv-sf-note { margin: 10px 2px 0; font-size: 12px; font-weight: 700; color: var(--drv-sub); line-height: 1.5; }
 .drv-sf-legend { font-size: 12px; font-weight: 800; color: var(--drv-sub); }
 .drv-sf-legend b { font-weight: 900; margin-left: 6px; }
 .drv-sf-legend b.o, .drv-sf-day b.o { color: #DC2626; } .drv-sf-legend b.x, .drv-sf-day b.x { color: #DC2626; }

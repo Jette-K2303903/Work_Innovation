@@ -131,7 +131,6 @@
               <div class="drv-sf-pick is-one"><button type="button" class="drv-press" data-sf="cam">${ICON_CAM}카메라로 찍기</button></div>
               <div class="drv-sf-thumbs" data-sf="thumbs"></div>
               <button type="button" class="drv-btn is-blue is-full drv-press" style="width:100%" data-sf="up" aria-disabled="true">사진 올리기</button>
-              <p class="drv-sf-note">그 자리에서 찍은 오늘 사진만 올릴 수 있어요 · 하루 1번, 최대 ${CFG.MAX_PHOTOS}장</p>
               <input type="file" accept="image/*" capture="environment" hidden data-sf="cam-in">
             </div>
             <div class="drv-card drv-sf-card">
