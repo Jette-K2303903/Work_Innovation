@@ -2605,7 +2605,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.027</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.028</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -15667,7 +15667,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.027';
+    const APP_VER = 'v2.26.12.028';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15758,6 +15758,7 @@
       ['2026-12-10','025','안전관리 기사 화면 업로드 일수 간단 표시, 관리자 보기 달력에서 월 이동 (사진 삭제 후에도 기록 표시)'],
       ['2026-12-10','026','안전관리 기사님 주소를 카카오톡에 붙여넣으면 미리보기 이미지가 보이도록 추가'],
       ['2026-12-10','027','안전관리 링크 미리보기 제목을 제때 밀양센터 차량 안전 점검으로 변경'],
+      ['2026-12-10','028','안전관리 링크 미리보기 설명을 제때 밀양센터 안전관리 홈페이지로 변경'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null };
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
