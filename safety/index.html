@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="format-detection" content="telephone=no">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Delivery Connect · 안전관리">
+    <meta property="og:title" content="제때 밀양센터 차량 안전 점검">
     <meta property="og:description" content="차량 안전관리 사진 업로드">
     <meta property="og:url" content="https://driver-safety.jette-miryang.workers.dev/">
     <meta property="og:image" content="https://driver-safety.jette-miryang.workers.dev/og-image.png">
@@ -583,7 +583,7 @@
         }
     </style>
     <!-- ▼ 안전관리 모듈 (driver/ 와 합칠 때 이 두 파일만 불러오면 됨) -->
-    <link rel="stylesheet" href="safety-module.css?v=2.26.12.026">
+    <link rel="stylesheet" href="safety-module.css?v=2.26.12.027">
 </head>
 <body>
 <div id="drv-app">
@@ -687,7 +687,7 @@
 <!-- 토스트 -->
 <div id="drv-toast" class="drv-toast" role="status" aria-live="polite"></div>
 
-<script src="safety-module.js?v=2.26.12.026"></script>
+<script src="safety-module.js?v=2.26.12.027"></script>
 <script>
 (function () {
     'use strict';
@@ -900,7 +900,7 @@
     function loadModule() {
         if (window.DrvSafety) return Promise.resolve(true);
         return new Promise(res => {
-            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.026&r=' + Date.now();
+            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.027&r=' + Date.now();
             sc.onload = () => res(!!window.DrvSafety); sc.onerror = () => res(false); document.head.appendChild(sc);
         });
     }
