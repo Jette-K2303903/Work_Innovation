@@ -134,7 +134,7 @@
               <input type="file" accept="image/*" capture="environment" hidden data-sf="cam-in">
             </div>
             <div class="drv-card drv-sf-card">
-              <div class="drv-sf-head"><h3 data-sf="calt">이번 달 사진</h3><span class="drv-sf-legend"><b class="o">○</b> 올림 <b class="x">✕</b> 안 올림</span></div>
+              <div class="drv-sf-head">${o.readonly ? '<div class="drv-sf-calnav"><button type="button" class="drv-press" data-sf="calprev" aria-label="이전 달">‹</button><h3 data-sf="calt">이번 달 사진</h3><button type="button" class="drv-press" data-sf="calnext" aria-label="다음 달">›</button></div>' : '<h3 data-sf="calt">이번 달 사진</h3>'}<span class="drv-sf-legend"><b class="o">○</b> 올림 <b class="x">✕</b> 안 올림</span></div>
               <div class="drv-sf-cal" data-sf="cal"></div>
             </div>
           </div>`;
@@ -186,7 +186,7 @@
             const upDates = new Set(st.rows.filter(r => r.dup_status !== 'confirmed').map(r => r.upload_date));
             const c = calc(ym, today, dispatch, upDates, excs), ok = c.excluded || c.pct >= CFG.TARGET;
             $('month').textContent = `${+ym.slice(5)}월`;
-            $('days').textContent = `${c.up}일${c.exc ? ` + 예외 ${c.exc}일` : ''} / 배차 ${c.op}일`;
+            $('days').textContent = `${c.up}일`;
             $('pct').className = 'drv-sf-pct ' + (c.excluded ? '' : ok ? 'is-ok' : 'is-low');
             $('pct').innerHTML = c.excluded ? '<span style="font-size:30px;color:var(--drv-sub)">제외</span>' : `${c.pct}<small>%</small>`;
             const f = $('fill'); f.style.width = (c.excluded ? 0 : c.pct) + '%'; f.style.background = ok ? 'var(--drv-green)' : 'var(--drv-orange)';
@@ -201,13 +201,36 @@
             const good = done || todayExc || c.excluded || st.state === 'NO_DISPATCH' || st.state === 'ALREADY';
             $('today').className = 'drv-sf-today ' + (good ? 'is-ok' : 'is-no');
             $('today').textContent = msg;
-            renderCal(ym, today, dispatch, upDates, excs);
+            if (!st.calYm || st.calYm === ym) { st.calYm = ym; renderCal(ym, today, dispatch, upDates, excs); } else loadCal(st.calYm);
             renderPicks();
         }
         // 이번 달 달력 : 사진 있음 ○ · 배차가 있었는데 사진 없음 ✕ · 예외 인정 '예외' · 완전 제외 '제외'
+        // 관리자 보기 : 달을 옮겨 가며 지난 기록 확인 (사진이 보관기간으로 지워져도 업로드 기록은 남아 ○ ✕ 예외 표시)
+        async function loadCal(ym) {
+            const today = kst(), [y, m] = ym.split('-').map(Number), end = `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`, to = end < today ? end : today;
+            try {
+                const [dd, up, ex] = await Promise.all([
+                    o.sb.rpc('safety_dispatch_days', { p_from: ym + '-01', p_to: to, p_driver: me.name }),
+                    o.sb.from(CFG.TABLE).select('upload_date, dup_status').eq('driver_name', me.name).gte('upload_date', ym + '-01').lte('upload_date', end),
+                    o.sb.from(CFG.EXC_TABLE).select('kind, start_date, end_date').eq('driver_name', me.name).lte('start_date', end)
+                ]);
+                if (dd.error) throw dd.error;
+                if (st.calYm !== ym) return;
+                const rows = (up.data || []).filter(r => String(r.upload_date).slice(0, 7) === ym && r.dup_status !== 'confirmed');
+                renderCal(ym, today, new Set((dd.data || []).map(r => String(r.d).slice(0, 10))), new Set(rows.map(r => r.upload_date)), (ex.data || []).filter(e => !e.end_date || e.end_date >= ym + '-01'));
+            } catch (e) { o.toast('기록을 불러오지 못했어요'); }
+        }
+        function moveCal(k) {
+            const [y, m] = (st.calYm || kst().slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + k, 1);
+            const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            if (ym > kst().slice(0, 7)) return;
+            st.calYm = ym; ym === kst().slice(0, 7) ? reload() : loadCal(ym);
+        }
         function renderCal(ym, today, dispatch, upDates, excs) {
             const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate(), first = new Date(y, m - 1, 1).getDay();
-            $('calt').textContent = `${m}월 사진`;
+            const cnt = [...upDates].filter(d => d.slice(0, 7) === ym).length;
+            $('calt').textContent = o.readonly ? `${ym === today.slice(0, 7) ? '' : y !== +today.slice(0, 4) ? y + '년 ' : ''}${m}월 사진 · ${cnt}일` : `${m}월 사진`;
+            if (o.readonly) $('calnext').setAttribute('aria-disabled', ym >= today.slice(0, 7) ? 'true' : 'false');
             let h = ['일', '월', '화', '수', '목', '금', '토'].map((w, i) => `<span class="drv-sf-wd${i === 0 ? ' is-sun' : ''}">${w}</span>`).join('');
             for (let i = 0; i < first; i++) h += '<span></span>';
             for (let d = 1; d <= last; d++) {
@@ -261,6 +284,7 @@
         $('cam-in').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; await addFile(f); });
         $('thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; const p = st.picks.splice(+b.dataset.rm, 1)[0]; if (p) URL.revokeObjectURL(p.url); renderPicks(); });
         $('up').addEventListener('click', upload);
+        if (o.readonly) { $('calprev').addEventListener('click', () => moveCal(-1)); $('calnext').addEventListener('click', () => moveCal(1)); }
         renderPicks(); reload();
         return { reload, destroy() { st.picks.forEach(p => URL.revokeObjectURL(p.url)); root.innerHTML = ''; } };
     }

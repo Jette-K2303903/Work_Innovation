@@ -54,3 +54,9 @@
 .drv-sf-day em.t { color: var(--drv-primary); }
 .drv-sf-day.is-off { background: transparent; }
 .drv-sf-day.is-today { box-shadow: inset 0 0 0 2px var(--drv-primary); }
+.drv-sf-calnav { display: flex; align-items: center; gap: 6px; }
+.drv-sf-calnav button { width: 30px; height: 30px; border-radius: 50%; background: var(--drv-fill-2); color: var(--drv-text); font-size: 18px; font-weight: 900; line-height: 1; }
+.drv-sf-calnav button[aria-disabled="true"] { opacity: .3; pointer-events: none; }
+.drv-sf-head:has(.drv-sf-calnav) { flex-wrap: wrap; row-gap: 6px; }
+.drv-sf-calnav h3 { white-space: nowrap; }
+.drv-sf-legend { white-space: nowrap; }

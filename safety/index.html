@@ -578,7 +578,7 @@
         }
     </style>
     <!-- ▼ 안전관리 모듈 (driver/ 와 합칠 때 이 두 파일만 불러오면 됨) -->
-    <link rel="stylesheet" href="safety-module.css?v=2.26.12.023">
+    <link rel="stylesheet" href="safety-module.css?v=2.26.12.025">
 </head>
 <body>
 <div id="drv-app">
@@ -682,7 +682,7 @@
 <!-- 토스트 -->
 <div id="drv-toast" class="drv-toast" role="status" aria-live="polite"></div>
 
-<script src="safety-module.js?v=2.26.12.023"></script>
+<script src="safety-module.js?v=2.26.12.025"></script>
 <script>
 (function () {
     'use strict';
@@ -895,7 +895,7 @@
     function loadModule() {
         if (window.DrvSafety) return Promise.resolve(true);
         return new Promise(res => {
-            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.023&r=' + Date.now();
+            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.025&r=' + Date.now();
             sc.onload = () => res(!!window.DrvSafety); sc.onerror = () => res(false); document.head.appendChild(sc);
         });
     }
