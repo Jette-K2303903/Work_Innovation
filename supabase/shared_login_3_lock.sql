@@ -53,13 +53,13 @@ alter policy "ito_select" on public.issue_tab_out to authenticated using (public
 alter policy "ito_insert" on public.issue_tab_out to authenticated with check (public.is_staff());
 alter policy "ito_update" on public.issue_tab_out to authenticated using (public.is_staff()) with check (public.is_staff());
 alter policy "ito_delete" on public.issue_tab_out to authenticated using (public.is_staff());
-alter policy "safety_exc_select" on public.safety_exceptions to authenticated using (public.is_staff());
+-- safety_exc_select 는 열어 둠: 기사 안전점검 화면(safety/safety-module.js)이 로그인 없이 자기 예외 기록을 읽음
 alter policy "safety_exc_insert" on public.safety_exceptions to authenticated with check (public.is_staff());
 alter policy "safety_exc_update" on public.safety_exceptions to authenticated using (public.is_staff()) with check (public.is_staff());
 alter policy "safety_exc_delete" on public.safety_exceptions to authenticated using (public.is_staff());
 alter policy "safety_photo_purge_select" on public.safety_photo_purge to authenticated using (public.is_staff());
 alter policy "safety_photo_purge_delete" on public.safety_photo_purge to authenticated using (public.is_staff());
-alter policy "safety select" on public.safety_uploads to authenticated using (public.is_staff());
+-- "safety select" 는 열어 둠: 기사 안전점검 화면이 로그인 없이 자기 업로드 기록(달성률·달력)을 읽음
 alter policy "safety_uploads_update" on public.safety_uploads to authenticated using (public.is_staff()) with check (public.is_staff());
 alter policy "safety_weekly_reports_select" on public.safety_weekly_reports to authenticated using (public.is_staff());
 alter policy "sms_templates_select" on public.sms_templates to authenticated using (public.is_staff());
