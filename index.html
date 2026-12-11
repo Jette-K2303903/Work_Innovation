@@ -5401,6 +5401,16 @@
     if (homeBlueBtn) homeBlueBtn.addEventListener('click', navigateHome);
 
     // 6. 로그인/로그아웃 시스템
+    // 공용 로그인 계정(Supabase Auth) : 사무실 · 현장 각 1개. 주소는 로그인 아이디일 뿐 실제 메일함이 아닙니다.
+    // 계정은 supabase/shared_login_1_prepare.sql 로 만들고, 비밀번호는 기존 공용 비밀번호와 같습니다.
+    const SHARED_LOGIN_EMAIL = { office: 'office@shared-login.invalid', field: 'field@shared-login.invalid' };
+    function authRoleOf(session) {
+      return (session && session.user && session.user.app_metadata && session.user.app_metadata.role) || null;
+    }
+    // 이 브라우저의 로그인만 끝냅니다. (scope 'local' : 같은 공용 계정을 쓰는 다른 직원 기기는 그대로)
+    async function authSignOutLocal() {
+      try { if (supabaseClient) await supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) { /* 무시 */ }
+    }
     let currentRole = 'field';
     let isLoggedIn = false;
     let targetLoginRole = 'office';
@@ -5559,18 +5569,22 @@
 
       try {
         if (supabaseClient) {
-          // 비밀번호는 DB 함수(verify_login)에서 해시로 검증합니다. (비밀번호 테이블은 브라우저에 노출되지 않음)
-          const { data, error } = await supabaseClient.rpc('verify_login', { p_role: targetLoginRole, p_password: inputPw });
+          // 공용 계정(Supabase Auth)으로 로그인합니다. 로그인해야 받는 토큰이 있어야 사무실 전용 자료를 읽고 쓸 수 있습니다.
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email: SHARED_LOGIN_EMAIL[targetLoginRole], password: inputPw });
 
           if (error && DEV_OFFLINE_FALLBACK && isNetworkError(error)) {
             // [DEV 전용] 네트워크 차단 환경: 임시 비밀번호(1234)로 로그인 - 배포 전 DEV_OFFLINE_FALLBACK=false
             if (inputPw === '1234') isSuccess = true;
             showToastNotification('오프라인 테스트 모드', 'Supabase에 연결할 수 없어 임시 로그인(1234)을 사용했습니다.', 'info');
           } else if (error) {
-            console.error('Supabase 인증 오류:', error);
-            showToastNotification('서버 오류', 'Supabase 인증 함수를 호출하지 못했습니다.', 'warning');
-          } else if (data === true) {
+            if (!(error.status === 400 || /invalid login credentials/i.test(String(error.message || '')))) {
+              console.error('Supabase 로그인 오류:', error);
+              showToastNotification('서버 오류', 'Supabase 로그인 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해주세요.', 'warning');
+            }
+          } else if (authRoleOf(data && data.session) === targetLoginRole) {
             isSuccess = true;
+          } else {
+            await authSignOutLocal();     // 역할이 맞지 않는 계정이면 로그인하지 않음
           }
         } else {
           showToastNotification('연결 설정 필요', 'Supabase에 연결되지 않아 로그인할 수 없습니다. 접속 설정을 확인해주세요.', 'warning');
@@ -5616,6 +5630,7 @@
         officeDisplayMode = 'mobile';
         applyRoleState();
         sessionSave();
+        authSignOutLocal();
         showModal('로그아웃 완료', '정상적으로 로그아웃되었습니다.');
       }, '로그아웃 확인', '로그아웃하시겠습니까?');
     }
@@ -5639,6 +5654,7 @@
       officeDisplayMode = 'mobile';
       applyRoleState();
       sessionSave();
+      authSignOutLocal();
       showModal('자동 로그아웃', `${hours}시간 동안 활동이 없어 자동으로 로그아웃되었습니다. 계속 사용하시려면 다시 로그인해주세요.`);
     }
     // ===== 로그인 유지 (새로고침해도 일정 시간 동안 로그인 상태 유지) =====
@@ -5661,7 +5677,7 @@
         const j = JSON.parse(localStorage.getItem(SESSION_STORE_KEY) || 'null');
         if (!j || (j.role !== 'office' && j.role !== 'field') || !j.last) return;
         const age = Date.now() - j.last;
-        if (age < 0 || age > sessionKeepMs(j.role)) { localStorage.removeItem(SESSION_STORE_KEY); return; }
+        if (age < 0 || age > sessionKeepMs(j.role)) { localStorage.removeItem(SESSION_STORE_KEY); authSignOutLocal(); return; }
         isLoggedIn = true; currentRole = j.role;
         officeDisplayMode = (j.role === 'office' && j.mode === 'pc') ? 'pc' : 'mobile';
         sessionLastActivity = j.last; sessionRestoredAge = age;
@@ -5674,10 +5690,34 @@
       if (!isLoggedIn || sessionRestoredAge === null) return;
       if (sessionRestoredAge > sessionKeepMs(currentRole)) {
         isLoggedIn = false; currentRole = 'field'; officeDisplayMode = 'mobile';
-        applyRoleState(); sessionSave();
+        applyRoleState(); sessionSave(); authSignOutLocal();
         showModal('로그인 시간 만료', '로그인 유지 시간이 지나 로그아웃되었습니다. 다시 로그인해주세요.');
       }
       sessionRestoredAge = null;
+    }
+    // 새로고침 뒤 : 화면의 로그인 상태와 Supabase 로그인 토큰이 맞는지 확인합니다.
+    // (예전 방식으로 로그인해 둔 기기는 토큰이 없으므로, 공용 계정으로 바뀐 뒤 한 번 다시 로그인하게 됩니다.)
+    async function sessionVerifyAuth() {
+      if (!supabaseClient) return;
+      let session = null;
+      try {
+        const r = await supabaseClient.auth.getSession();
+        if (r && r.error && isNetworkError(r.error)) return;   // 통신 오류일 때는 그대로 둠
+        session = r && r.data && r.data.session;
+      } catch (e) { return; }
+      if (!isLoggedIn) { if (session) authSignOutLocal(); return; }
+      if (authRoleOf(session) === currentRole) return;
+      isLoggedIn = false; currentRole = 'field'; officeDisplayMode = 'mobile';
+      applyRoleState(); sessionSave();
+      showModal('다시 로그인해주세요', '로그인 방식이 바뀌어 한 번만 다시 로그인하면 됩니다. 비밀번호는 그대로입니다.');
+    }
+    // 다른 탭에서 로그아웃하거나 로그인 토큰이 끊기면 이 화면도 로그아웃 상태로 맞춥니다.
+    if (supabaseClient) {
+      supabaseClient.auth.onAuthStateChange((event) => {
+        if (event !== 'SIGNED_OUT' || !isLoggedIn) return;
+        isLoggedIn = false; currentRole = 'field'; officeDisplayMode = 'mobile';
+        applyRoleState(); sessionSave();
+      });
     }
     setInterval(sessionSave, 15 * 1000);
     window.addEventListener('pagehide', sessionSave);
@@ -8035,7 +8075,9 @@
 
     renderDynamicNavMenus();
     sessionRestore();   // 새로고침 전 로그인 상태 복원
-    trackLoad(settingsLoadAll()).finally(() => {
+    const sessionAuthCheck = sessionVerifyAuth();   // 복원한 로그인에 Supabase 로그인 토큰이 있는지 확인
+    trackLoad(settingsLoadAll()).finally(async () => {
+      await sessionAuthCheck;
       sessionRevalidateAfterSettings();
       if (isLoggedIn && currentRole === 'office') { runRetentionPurge(); setTimeout(() => sfWeeklyShow(false), 2500); }   // 새로고침으로 복원된 사무실 로그인도 유지기간 정리 · 주간 보고
       setTimeout(checkAndShowActiveNotice, 300);
