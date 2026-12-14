@@ -256,13 +256,14 @@
                 const pre = await o.sb.rpc('safety_precheck', { p_driver: me.name, p_shas: st.picks.map(p => p.sha) });
                 if (pre.error) throw pre.error;
                 if (!pre.data || !pre.data.ok) throw new Error((pre.data && pre.data.code) || 'ERR');
-                const safe = String(me.name || '').replace(/[^0-9A-Za-z가-힣]/g, '') || 'driver';
+                // 저장소 경로에는 한글을 쓸 수 없어서(400 Invalid key) 이름을 영문·숫자(UTF-8 16진수)로 바꿔 폴더 이름으로 씀
+                const safe = [...new TextEncoder().encode(String(me.name || '').trim())].map(x => x.toString(16).padStart(2, '0')).join('') || 'driver';
                 for (let i = 0; i < n; i++) {
                     const p = st.picks[i];
                     o.showHUD(`사진 올리는 중 (${i + 1} / ${n})`);
                     const label = `촬영 ${p.taken.slice(0, 10).replace(/-/g, '.')} ${p.taken.slice(11, 16)} · ${me.carFull || ''} · ${me.name || ''}`;
                     const blob = await stampAndShrink(p.img, label);
-                    const path = `${ym}/${encodeURIComponent(safe)}/${Date.now()}_${i + 1}.jpg`;
+                    const path = `${ym}/${safe}/${Date.now()}_${i + 1}.jpg`;
                     const { error } = await o.sb.storage.from(CFG.BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
                     if (error) throw error;
                     urls.push(o.sb.storage.from(CFG.BUCKET).getPublicUrl(path).data.publicUrl);
