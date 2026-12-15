@@ -104,7 +104,8 @@
         NO_DISPATCH: '오늘은 배차가 없어서 사진을 올릴 수 없어요',
         ALREADY: '오늘 사진은 이미 올렸어요',
         EXACT_DUP: '예전에 올린 사진과 같은 사진이에요. 새로 찍어 주세요',
-        NOT_TODAY: '오늘 찍은 사진만 올릴 수 있어요',
+        NOT_TODAY: '업로드 시간 안에 찍은 사진만 올릴 수 있어요',
+        CLOSED: '업로드 외 시간이에요',
         BAD_INPUT: '사진을 다시 골라 주세요'
     };
     const errCode = e => { const m = String((e && (e.message || e.details || e.hint)) || e || ''); return Object.keys(ERR).find(k => m.includes(k)) || ''; };
@@ -153,14 +154,14 @@
         async function addFile(f) {
             if (!f) return;
             if (st.picks.length >= CFG.MAX_PHOTOS) { o.toast(`사진은 최대 ${CFG.MAX_PHOTOS}장까지 올릴 수 있어요`); return; }
-            const today = kst();
             let taken = await readExifDate(f), nofx = false;
             if (!taken) {                                                     // 촬영 정보가 없는 사진 : 방금 카메라로 찍은 파일만
                 const age = Date.now() - (f.lastModified || 0);
                 if (f.lastModified && age >= -60000 && age <= CFG.NO_EXIF_FRESH_MIN * 60000) { taken = kstTime(new Date(f.lastModified)); nofx = true; }
                 else { o.toast('촬영 정보가 없는 사진은 올릴 수 없어요. 카메라로 바로 찍어 주세요'); return; }
             }
-            if (taken.slice(0, 10) !== today) { o.toast(ERR.NOT_TODAY); return; }
+            const ws = st.win && st.win.ws ? String(st.win.ws).slice(0, 19) : kst() + 'T00:00:00';   // 촬영 시각 : 업로드 시작 ~ 지금
+            if (taken < ws || taken > kstTime(new Date(Date.now() + 5 * 60000))) { o.toast(ERR.NOT_TODAY); return; }
             let sha, img;
             try { sha = await sha256(f); img = await loadImage(f); } catch (e) { o.toast('사진을 읽지 못했어요. 다시 찍어 주세요'); return; }
             if (st.picks.some(p => p.sha === sha)) { o.toast('같은 사진을 두 번 넣을 수 없어요'); return; }
@@ -168,20 +169,23 @@
             renderPicks();
         }
         async function reload() {
-            const today = kst(), ym = today.slice(0, 7);
+            // 업로드 가능 시간 (서버 safety_window) : 열려 있으면 그 배송일이 '오늘' (예: 18:00~10:00 이면 전날 18시부터 다음 날 몫)
+            let pre = { data: null };
+            if (!o.readonly) { try { pre = await o.sb.rpc('safety_precheck', { p_driver: me.name, p_shas: [] }); } catch (e) { pre = { data: null }; } }
+            const pd = pre.data || {}; st.win = pd.win || null;
+            const today = (st.win && st.win.open && pd.today) ? String(pd.today).slice(0, 10) : kst(), ym = today.slice(0, 7);
             let dispatch = new Set(), excs = [];
             try {
-                const [dd, up, ex, pre] = await Promise.all([
+                const [dd, up, ex] = await Promise.all([
                     o.sb.rpc('safety_dispatch_days', { p_from: ym + '-01', p_to: today, p_driver: me.name }),
                     o.sb.from(CFG.TABLE).select('id, upload_date, dup_status, created_at').eq('driver_name', me.name).gte('upload_date', ym + '-01').lte('upload_date', today),
-                    o.sb.from(CFG.EXC_TABLE).select('kind, start_date, end_date, reason').eq('driver_name', me.name).lte('start_date', today),
-                    o.readonly ? Promise.resolve({ data: null }) : o.sb.rpc('safety_precheck', { p_driver: me.name, p_shas: [] })
+                    o.sb.from(CFG.EXC_TABLE).select('kind, start_date, end_date, reason').eq('driver_name', me.name).lte('start_date', today)
                 ]);
                 if (dd.error) throw dd.error;
                 dispatch = new Set((dd.data || []).map(r => r.d));
                 st.rows = (up.data || []).filter(r => String(r.upload_date).slice(0, 7) === ym);
                 excs = (ex.data || []).filter(e => !e.end_date || e.end_date >= ym + '-01');
-                st.state = o.readonly ? 'admin' : (pre.data && pre.data.ok ? 'ok' : ((pre.data && pre.data.code) || 'err'));
+                st.state = o.readonly ? 'admin' : (pd.ok ? 'ok' : (pd.code || 'err'));
             } catch (e) { st.state = 'err'; o.toast('정보를 불러오지 못했어요'); }
             const upDates = new Set(st.rows.filter(r => r.dup_status !== 'confirmed').map(r => r.upload_date));
             const c = calc(ym, today, dispatch, upDates, excs), ok = c.excluded || c.pct >= CFG.TARGET;
@@ -196,6 +200,7 @@
                 : st.state === 'ALREADY' || done ? '✅ 오늘 차량 사진을 올렸어요'
                 : c.excluded ? '이번 달은 사무실에서 안전점검 대상에서 제외했어요'
                 : todayExc ? '✅ 오늘은 사무실에서 예외로 처리했어요'
+                : st.state === 'CLOSED' ? `업로드 외 시간이에요${st.win ? ` (${st.win.start} ~ ${st.win.end})` : ''}`
                 : st.state === 'NO_DISPATCH' ? '오늘은 배차가 없어서 사진을 올리지 않아도 돼요'
                 : st.state === 'ok' ? '오늘 아직 차량 사진을 올리지 않았어요' : '확인하지 못했어요. 잠시 뒤 다시 열어 주세요';
             const good = done || todayExc || c.excluded || st.state === 'NO_DISPATCH' || st.state === 'ALREADY';

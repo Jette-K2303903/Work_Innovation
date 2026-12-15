@@ -1285,10 +1285,10 @@
           <div class="flex items-center gap-2 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-green-50 text-[#34C759] flex items-center justify-center flex-none"><i class="ph-bold ph-link text-lg"></i></div>
             <div class="flex-1 min-w-0">
-              <p class="text-[11px] font-bold text-gray-500">기사님 공유 주소 (월임 차량 기사 · 이름 검색 → 차량번호 뒤 4자리 → 사진 업로드) · 설정 = 기사 공지(안전)</p>
+              <p class="text-[11px] font-bold text-gray-500">기사님 공유 주소 (월임 차량 기사 · 이름 검색 → 차량번호 뒤 4자리 → 사진 업로드) · 설정 = 업로드 가능 시간 · 기사 공지(안전)</p>
               <p id="sfDriverUrl" class="truncate text-[13px] font-semibold text-gray-800 select-all"></p>
             </div>
-            <button type="button" onclick="openNoticeManageModal('safety')" title="기사님 페이지 로그인 때 보이는 공지" class="flex-none px-3 py-2 rounded-xl bg-amber-50 text-amber-700 text-[12px] font-bold active:scale-[0.97] transition-transform flex items-center gap-1"><i class="ph-bold ph-gear-six"></i>설정</button>
+            <button type="button" onclick="sfOpenSet()" title="사진 업로드 가능 시간 · 기사 공지(안전)" class="flex-none px-3 py-2 rounded-xl bg-amber-50 text-amber-700 text-[12px] font-bold active:scale-[0.97] transition-transform flex items-center gap-1"><i class="ph-bold ph-gear-six"></i>설정</button>
             <button type="button" onclick="sfCopyUrl()" class="flex-none px-3 py-2 rounded-xl bg-gray-100 text-gray-800 text-[12px] font-bold active:scale-[0.97] transition-transform">복사</button>
             <button type="button" onclick="window.open(SF_PUBLIC_URL, '_blank')" class="flex-none px-3 py-2 rounded-xl bg-[#007AFF] text-white text-[12px] font-bold active:scale-[0.97] transition-transform">열기</button>
           </div>
@@ -1350,6 +1350,17 @@
           <button type="button" onclick="sfCloseExc()" class="flex-none w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
         </div>
         <div id="sfExcModalBody" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>
+      </div>
+    </div>
+
+    <!-- 안전관리 설정 : 사진 업로드 가능 시간 (기본 · 기사별) · 기사 공지(안전) -->
+    <div id="sfSetModal" class="hidden fixed inset-0 z-[45] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if (event.target === this) sfCloseSet()">
+      <div class="bg-[#F2F2F7] rounded-[24px] shadow-2xl w-full max-w-[980px] max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between gap-2 px-5 py-3.5 bg-white border-b border-gray-200/80">
+          <div class="min-w-0"><h3 class="text-[17px] font-bold text-gray-900 tracking-tight">안전관리 설정</h3><p class="text-[11.5px] text-gray-500 truncate">사진 업로드 가능 시간 · 기사별 시간 · 기사 공지(안전)</p></div>
+          <button type="button" onclick="sfCloseSet()" class="flex-none w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
+        </div>
+        <div id="sfSetBody" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>
       </div>
     </div>
 
@@ -2607,7 +2618,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.031</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.032</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -15669,7 +15680,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.031';
+    const APP_VER = 'v2.26.12.032';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15764,6 +15775,7 @@
       ['2026-12-11','029','홈페이지 새 주소(online-office) 카카오톡 미리보기 이미지·제목 추가'],
       ['2026-12-14','030','안전관리 사진 올리기 오류 수정 (저장 경로에 한글 이름이 들어가 업로드가 막히던 문제)'],
       ['2026-12-15','031','안전관리 주간 보고를 팝업 대신 때때 알림(새로운 보고서가 있어요)으로, 누르면 때때 채팅창에 보고'],
+      ['2026-12-15','032','안전관리 사진 업로드 가능 시간 (기본 00:00~10:00, 기사별 시간 일괄 설정), 업로드 외 시간 안내'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -18207,6 +18219,147 @@
       if (next >= 0) SF.dupIdx = next; else if (first >= 0) SF.dupIdx = first;
       sfDupRender(); sfRender();
       if (first < 0) setTimeout(() => { sfCloseDup(); showToastNotification('중복 검증', '중복 의심 사진을 모두 검증했어요.', 'success'); }, 600);
+    }
+    // ----- 설정 : 사진 업로드 가능 시간 (기본 + 기사별 · 여러 기사 일괄) · 기사 공지(안전) -----
+    //  기본 = app_settings.safety_upload_window {start, end} (없으면 00:00~10:00)
+    //  기사별 = safety_upload_rules (기본 대신 이 시간) · 시작이 끝보다 늦으면 전날 시작 (예: 18:00~10:00)
+    const SF_WIN_DEF = { start: '00:00', end: '10:00' };
+    const sfTimeOk = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '');
+    const sfWinText = (s, e) => `${s} ~ ${e}${s >= e ? ' (시작은 전날)' : ''}`;
+    async function sfOpenSet() {
+      SF.stSel = new Set(SF.sel ? [SF.sel] : []); SF.stQ = '';
+      document.getElementById('sfSetModal').classList.remove('hidden');
+      document.getElementById('sfSetBody').innerHTML = '<div class="py-10 text-center text-[13px] text-gray-400">불러오는 중...</div>';
+      await sfLoadWin(); sfRenderSet();
+    }
+    function sfCloseSet() { document.getElementById('sfSetModal').classList.add('hidden'); }
+    async function sfLoadWin() {
+      try {
+        const [a, r] = await Promise.all([
+          supabaseClient.from('app_settings').select('value').eq('key', 'safety_upload_window').maybeSingle(),
+          supabaseClient.from('safety_upload_rules').select('*').order('driver_name')
+        ]);
+        const v = (a && a.data && a.data.value) || {};
+        SF.win = { start: sfTimeOk(v.start) ? v.start : SF_WIN_DEF.start, end: sfTimeOk(v.end) ? v.end : SF_WIN_DEF.end };
+        SF.rules = (r && r.data) || [];
+      } catch (e) { SF.win = SF.win || { ...SF_WIN_DEF }; SF.rules = SF.rules || []; showToastNotification('설정', '불러오지 못했어요: ' + dbErrorMessage(e), 'warning'); }
+      if (!SF.stStart) { SF.stStart = SF.win.start; SF.stEnd = SF.win.end; }
+    }
+    const sfSetOpen = () => { const m = document.getElementById('sfSetModal'); return m && !m.classList.contains('hidden'); };
+    function sfStKeep() {
+      const g = id => document.getElementById(id);
+      if (g('sfStStart')) SF.stStart = g('sfStStart').value;
+      if (g('sfStEnd')) SF.stEnd = g('sfStEnd').value;
+      if (g('sfStMemo')) SF.stMemo = g('sfStMemo').value;
+      if (g('sfWinStart')) SF.winStartDraft = g('sfWinStart').value;
+      if (g('sfWinEnd')) SF.winEndDraft = g('sfWinEnd').value;
+    }
+    const sfSetDrivers = () => sfStats(SF.ym, SF.uploads, SF.drivers).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    function sfStListHtml(list) {
+      const esc1 = v => svEsc(v).replace(/'/g, "\\'");
+      return list.length ? list.map(s => {
+        const on = SF.stSel.has(s.name), r = (SF.rules || []).find(x => x.driver_name === s.name);
+        return `<button type="button" onclick="sfStToggle('${esc1(s.name)}')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border ${on ? 'border-[#007AFF] bg-blue-50/70' : 'border-gray-100 hover:bg-gray-50'} text-left">
+          <span class="flex-none w-5 h-5 rounded-md border-2 ${on ? 'bg-[#007AFF] border-[#007AFF] text-white' : 'border-gray-300 bg-white'} flex items-center justify-center text-[12px]">${on ? '<i class="ph-bold ph-check"></i>' : ''}</span>
+          <div class="min-w-0 flex-1"><div class="text-[13.5px] font-bold text-gray-900 truncate">${svEsc(s.name)}</div><div class="text-[11px] text-gray-500 font-mono truncate">${svEsc(s.car || '-')}</div></div>
+          <div class="flex-none text-right text-[11.5px] font-bold ${r ? 'text-[#AF52DE]' : 'text-gray-400'}">${r ? svEsc(`${r.start_time} ~ ${r.end_time}`) : '기본'}</div>
+        </button>`; }).join('') : '<div class="py-6 text-center text-[12px] text-gray-400">검색 결과가 없어요.</div>';
+    }
+    function sfStToggle(name) { SF.stSel.has(name) ? SF.stSel.delete(name) : SF.stSel.add(name); sfRenderSet(); }
+    function sfStAll(on) {
+      const q = (SF.stQ || '').toLowerCase();
+      sfSetDrivers().filter(s => !q || s.name.toLowerCase().includes(q) || String(s.car || '').toLowerCase().includes(q)).forEach(s => on ? SF.stSel.add(s.name) : SF.stSel.delete(s.name));
+      sfRenderSet();
+    }
+    function sfStFilter() {
+      const box = document.getElementById('sfStList'); if (!box) return;
+      const q = (SF.stQ || '').toLowerCase();
+      box.innerHTML = sfStListHtml(sfSetDrivers().filter(s => !q || s.name.toLowerCase().includes(q) || String(s.car || '').toLowerCase().includes(q)));
+    }
+    function sfRenderSet() {
+      if (!sfSetOpen()) return;
+      sfStKeep();
+      const all = sfSetDrivers(), q = (SF.stQ || '').toLowerCase();
+      const list = all.filter(s => !q || s.name.toLowerCase().includes(q) || String(s.car || '').toLowerCase().includes(q));
+      const n = SF.stSel.size, w = SF.win || SF_WIN_DEF;
+      const inp = 'px-2.5 py-2 rounded-xl bg-gray-100 text-[14px] font-bold text-gray-900 outline-none';
+      const dis = n ? '' : 'disabled style="opacity:.4;pointer-events:none"';
+      const selRules = (SF.rules || []).filter(r => SF.stSel.has(r.driver_name));
+      const left = `
+        <section class="bg-white rounded-[20px] border border-gray-200/80 p-3.5 min-w-0" style="flex:1 1 300px;max-width:100%">
+          <div class="flex items-center justify-between gap-2 mb-2"><h4 class="text-[14px] font-bold text-gray-900">기사 선택 <span class="text-[#007AFF]">${n}명</span></h4>
+            <div class="flex gap-1"><button type="button" onclick="sfStAll(true)" class="text-[11.5px] font-bold text-[#007AFF] px-2 py-1 rounded-lg bg-blue-50">전체 선택</button><button type="button" onclick="sfStAll(false)" class="text-[11.5px] font-bold text-gray-600 px-2 py-1 rounded-lg bg-gray-100">선택 해제</button></div></div>
+          <input type="search" value="${svEsc(SF.stQ || '')}" oninput="SF.stQ = this.value.trim(); sfStFilter()" placeholder="기사명 · 차량번호 검색" style="display:block;width:100%" class="mb-2 px-3 py-2 rounded-xl bg-gray-100 text-[13px] font-semibold text-gray-900 outline-none">
+          <div id="sfStList" class="space-y-1 max-h-[56vh] overflow-y-auto no-scrollbar">${sfStListHtml(list)}</div>
+        </section>`;
+      const right = `
+        <section class="min-w-0 space-y-3" style="flex:1.3 1 360px;max-width:100%">
+          <div class="bg-white rounded-[20px] border border-gray-200/80 p-3.5">
+            <h4 class="text-[14px] font-bold text-gray-900">기본 업로드 가능 시간</h4>
+            <p class="text-[11px] text-gray-500 mt-0.5">기사별 시간이 없는 기사님은 모두 이 시간에만 올릴 수 있어요. 지금 : <b class="text-gray-800">${svEsc(sfWinText(w.start, w.end))}</b></p>
+            <div class="mt-2 flex items-center gap-2 flex-wrap">
+              <input id="sfWinStart" type="time" value="${svEsc(SF.winStartDraft || w.start)}" class="${inp}"><span class="font-bold text-gray-400">~</span><input id="sfWinEnd" type="time" value="${svEsc(SF.winEndDraft || w.end)}" class="${inp}">
+              <button type="button" onclick="sfSaveWin()" class="ml-auto px-4 py-2.5 rounded-xl bg-[#007AFF] text-white text-[13px] font-bold active:scale-[0.98] transition-transform">기본 시간 저장</button>
+            </div>
+          </div>
+          <div class="bg-white rounded-[20px] border border-gray-200/80 p-3.5">
+            <h4 class="text-[14px] font-bold text-gray-900">기사별 업로드 시간 <span class="text-[#007AFF]">${n ? `${n}명 선택` : ''}</span></h4>
+            <p class="text-[11px] text-gray-500 mt-0.5">선택한 기사님은 기본 시간 대신 이 시간에 올릴 수 있어요.</p>
+            <div class="mt-2 flex items-center gap-2 flex-wrap">
+              <input id="sfStStart" type="time" value="${svEsc(SF.stStart || w.start)}" class="${inp}"><span class="font-bold text-gray-400">~</span><input id="sfStEnd" type="time" value="${svEsc(SF.stEnd || w.end)}" class="${inp}">
+              <input id="sfStMemo" type="text" maxlength="40" value="${svEsc(SF.stMemo || '')}" placeholder="메모 (선택)" class="flex-1 min-w-[120px] px-2.5 py-2 rounded-xl bg-gray-100 text-[13px] font-semibold text-gray-900 outline-none">
+            </div>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button type="button" onclick="sfSaveRules()" ${dis} class="flex-1 min-w-[170px] py-2.5 rounded-xl bg-[#AF52DE] text-white text-[13px] font-bold active:scale-[0.98] transition-transform">기사별 시간 적용${n ? ` (${n}명)` : ''}</button>
+              <button type="button" onclick="sfDelRules()" ${selRules.length ? '' : 'disabled style="opacity:.4;pointer-events:none"'} class="flex-none px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-700 text-[13px] font-bold">기본 시간으로 되돌리기${selRules.length ? ` (${selRules.length}명)` : ''}</button>
+            </div>
+            ${n ? '' : '<p class="mt-1.5 text-[11px] font-bold text-[#FF9500]">왼쪽에서 기사를 먼저 선택하세요.</p>'}
+            <div class="mt-3 pt-3 border-t border-gray-100">
+              <h4 class="text-[13px] font-bold text-gray-900 mb-1.5">기사별 시간 목록 <span class="text-gray-400 font-semibold">${(SF.rules || []).length}명</span></h4>
+              <div class="space-y-1.5 max-h-[28vh] overflow-y-auto no-scrollbar">${(SF.rules || []).length ? SF.rules.map(r => `<div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-purple-50/60 border border-purple-100">
+                  <div class="min-w-0 flex-1"><div class="text-[12.5px] font-bold text-gray-900 truncate">${svEsc(r.driver_name)} · ${svEsc(sfWinText(r.start_time, r.end_time))}${r.memo ? ` <span class="font-semibold text-gray-500">· ${svEsc(r.memo)}</span>` : ''}</div>
+                    <div class="text-[10.5px] text-gray-400 truncate">${svEsc(r.updated_by || '')} · ${svEsc(new Date(r.updated_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</div></div>
+                  <button type="button" onclick="sfDelRules('${svEsc(r.driver_name).replace(/'/g, "\\'")}')" class="flex-none text-[11.5px] font-bold text-[#FF3B30] px-2 py-1 rounded-lg bg-white border border-red-100">삭제</button>
+                </div>`).join('') : '<div class="py-3 text-center text-[12px] text-gray-400">기사별 시간이 없어요. 모두 기본 시간을 써요.</div>'}</div>
+            </div>
+          </div>
+          <button type="button" onclick="sfCloseSet(); openNoticeManageModal('safety')" class="w-full py-3 rounded-[16px] bg-white border border-gray-200/80 text-[13.5px] font-bold text-amber-700 flex items-center justify-center gap-1.5"><i class="ph-bold ph-megaphone"></i>기사 공지(안전) 설정</button>
+        </section>`;
+      document.getElementById('sfSetBody').innerHTML = `<div class="flex flex-wrap gap-3 items-start">${left}${right}</div>`;
+    }
+    async function sfSaveWin() {
+      sfStKeep();
+      const s = SF.winStartDraft || (SF.win || SF_WIN_DEF).start, e = SF.winEndDraft || (SF.win || SF_WIN_DEF).end;
+      if (!sfTimeOk(s) || !sfTimeOk(e)) { showToastNotification('설정', '시간을 바르게 입력해 주세요.', 'warning'); return; }
+      const { error } = await supabaseClient.from('app_settings').upsert({ key: 'safety_upload_window', value: { start: s, end: e } }, { onConflict: 'key' });
+      if (error) { showToastNotification('저장 실패', dbErrorMessage(error), 'warning'); return; }
+      SF.win = { start: s, end: e }; SF.winStartDraft = SF.winEndDraft = '';
+      showToastNotification('설정', `기본 업로드 시간을 ${sfWinText(s, e)}로 저장했어요.`, 'success');
+      sfRenderSet(); sfReloadPhone();
+    }
+    async function sfSaveRules() {
+      sfStKeep();
+      const names = [...SF.stSel].sort((a, b) => a.localeCompare(b, 'ko')), s = SF.stStart, e = SF.stEnd, memo = (SF.stMemo || '').trim();
+      if (!names.length) { showToastNotification('설정', '기사를 먼저 선택하세요.', 'warning'); return; }
+      if (!sfTimeOk(s) || !sfTimeOk(e)) { showToastNotification('설정', '시간을 바르게 입력해 주세요.', 'warning'); return; }
+      showConfirmModal(async () => {
+        const rows = names.map(nm => ({ driver_name: nm, start_time: s, end_time: e, memo: memo || null, updated_by: sfWho(), updated_at: new Date().toISOString() }));
+        const { error } = await supabaseClient.from('safety_upload_rules').upsert(rows, { onConflict: 'driver_name' });
+        if (error) { showToastNotification('저장 실패', dbErrorMessage(error), 'warning'); return; }
+        SF.stMemo = '';
+        showToastNotification('설정', `${names.length}명의 업로드 시간을 ${sfWinText(s, e)}로 정했어요.`, 'success');
+        await sfLoadWin(); sfRenderSet(); sfReloadPhone();
+      }, '기사별 업로드 시간', `<b>${sfNameList(names)}</b> 기사님${names.length > 1 ? ` (${names.length}명)` : ''}<br>업로드 가능 시간을 <b>${svEsc(sfWinText(s, e))}</b>로 정할까요?`);
+    }
+    function sfDelRules(one) {
+      const names = one ? [one] : (SF.rules || []).filter(r => SF.stSel.has(r.driver_name)).map(r => r.driver_name);
+      if (!names.length) return;
+      showConfirmModal(async () => {
+        const { error } = await supabaseClient.from('safety_upload_rules').delete().in('driver_name', names);
+        if (error) { showToastNotification('삭제 실패', dbErrorMessage(error), 'warning'); return; }
+        showToastNotification('설정', `${names.length}명을 기본 시간으로 되돌렸어요.`, 'success');
+        await sfLoadWin(); sfRenderSet(); sfReloadPhone();
+      }, '기본 시간으로', `<b>${sfNameList(names)}</b> 기사님${names.length > 1 ? ` (${names.length}명)` : ''}의 기사별 시간을 지우고<br>기본 시간(${svEsc(sfWinText((SF.win || SF_WIN_DEF).start, (SF.win || SF_WIN_DEF).end))})으로 되돌릴까요?`);
     }
     // ----- 예외처리 팝업 (여러 기사 일괄) -----
     function sfOpenExc() {
