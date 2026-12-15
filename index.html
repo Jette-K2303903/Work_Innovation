@@ -2624,7 +2624,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.035</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.036</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -4201,8 +4201,29 @@
     if (viewerPrevBtn) viewerPrevBtn.addEventListener('click', (e) => { e.stopPropagation(); prevPhoto(); });
     if (viewerNextBtn) viewerNextBtn.addEventListener('click', (e) => { e.stopPropagation(); nextPhoto(); });
 
+    // 사진 뷰어에서 Ctrl+C (맥 ⌘+C) : 보고 있는 사진을 클립보드에 이미지로 복사
+    function viewerCopyImage() {
+      const ph = currentViewerPhotos[currentViewerIndex]; if (!ph) return;
+      const src = typeof ph === 'string' ? ph : (ph.dataUrl || ph.url);
+      if (!src || !navigator.clipboard || typeof ClipboardItem === 'undefined') { showIosAutoToast('이 브라우저에서는 사진 복사를 지원하지 않아요.'); return; }
+      const toPng = (async () => {
+        const blob = await (await fetch(src, { mode: 'cors' })).blob();
+        if (blob.type === 'image/png') return blob;
+        const bmp = await createImageBitmap(blob);
+        const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+        c.getContext('2d').drawImage(bmp, 0, 0);
+        return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('PNG')), 'image/png'));
+      })();
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng })])
+        .then(() => showIosAutoToast('사진을 복사했어요. 붙여넣기(Ctrl+V) 하세요.'))
+        .catch((err) => { console.warn('사진 복사 실패', err); showIosAutoToast('사진을 복사하지 못했어요.'); });
+    }
     window.addEventListener('keydown', (e) => {
       if (photoViewerModal && photoViewerModal.classList.contains('opacity-100')) {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'c' || e.key === 'C' || e.code === 'KeyC')) {
+          const sel = window.getSelection && String(window.getSelection() || '');
+          if (!sel) { e.preventDefault(); viewerCopyImage(); return; }
+        }
         if (e.key === 'ArrowLeft') prevPhoto();
         if (e.key === 'ArrowRight') nextPhoto();
         if (e.key === 'Escape') closePhotoViewer();
@@ -15715,7 +15736,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.035';
+    const APP_VER = 'v2.26.12.036';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15814,6 +15835,7 @@
       ['2026-12-15','033','안전관리 홈화면 기사 이름 검색 (추천 목록)'],
       ['2026-12-15','034','안전관리 기사님 페이지 자동 업데이트 (열어 둔 옛 화면도 새 버전으로 자동 새로고침)'],
       ['2026-12-15','035','게스트 로그인 (사무실 담당자 탭, 보기 전용, 10분 후 자동 로그아웃)'],
+      ['2026-12-15','036','안전관리 미업로드로 되돌리기, 기사 사진 팝업으로 크게 보기, 사진 보기에서 Ctrl+C 로 사진 복사'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -18229,9 +18251,40 @@
         const tm = new Date(r.created_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
         const lab = SF_DUP_LABEL[r.dup_status];
         return `<div class="flex items-center gap-3"><div class="w-[86px] flex-none"><div class="text-[12px] font-bold text-gray-700">${svEsc(tm)}</div>${lab ? `<span class="inline-block mt-0.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded ${lab[1]}">${lab[0]}</span>` : ''}</div>
-          <div class="flex gap-2 min-w-0 flex-1">${urls.length ? urls.map(u => `<a href="${svEsc(u)}" target="_blank" rel="noopener"><img src="${svEsc(u)}" alt="" loading="lazy" class="w-16 h-16 rounded-xl object-cover bg-gray-100 border border-gray-100"></a>`).join('') : `<span class="text-[11.5px] text-gray-400">${r.photos_purged_at ? '보관기간이 지나 사진 삭제됨' : '사진 없음'}</span>`}</div>
-          ${r.dup_status && r.dup_status !== 'none' ? `<button type="button" onclick="sfOpenDup(${r.id})" class="flex-none text-[12px] font-bold px-2.5 py-1.5 rounded-lg ${r.dup_status === 'suspect' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-700'}">검증</button>` : ''}</div>`;
+          <div class="flex gap-2 min-w-0 flex-1">${urls.length ? urls.map((u, i) => `<button type="button" onclick="sfViewPhotos(${r.id}, ${i})" class="flex-none"><img src="${svEsc(u)}" alt="" loading="lazy" class="w-16 h-16 rounded-xl object-cover bg-gray-100 border border-gray-100"></button>`).join('') : `<span class="text-[11.5px] text-gray-400">${r.photos_purged_at ? '보관기간이 지나 사진 삭제됨' : '사진 없음'}</span>`}</div>
+          <div class="flex-none flex flex-col gap-1 items-end">
+            ${r.dup_status && r.dup_status !== 'none' ? `<button type="button" onclick="sfOpenDup(${r.id})" class="text-[12px] font-bold px-2.5 py-1.5 rounded-lg ${r.dup_status === 'suspect' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-700'}">검증</button>` : ''}
+            <button type="button" onclick="sfRevertUpload(${r.id})" title="이 업로드를 지우고 올리지 않은 상태로" class="text-[11.5px] font-bold px-2 py-1.5 rounded-lg bg-white border border-red-100 text-[#FF3B30] whitespace-nowrap">미업로드로 되돌리기</button>
+          </div></div>`;
       }).join('') : '<div class="py-6 text-center text-[12.5px] text-gray-400">이번 달에 올린 사진이 없어요.</div>';
+    }
+    // 사진 크게 보기 : 업로드 내역과 같은 팝업 뷰어 (Ctrl+C 로 사진 복사)
+    function sfViewPhotos(id, i) {
+      const r = SF.uploads.find(x => x.id === id) || (SF.dupQ || []).find(x => x.id === id);
+      const urls = r && Array.isArray(r.photo_urls) ? r.photo_urls : [];
+      if (urls.length) openPhotoViewer(i || 0, urls.slice());
+    }
+    function sfViewUrl(u) { if (u) openPhotoViewer(0, [u]); }
+    // ----- 미업로드로 되돌리기 : 업로드 기록 · 사진 지움 (지운 기록은 남김) → 업로드 시간 안이면 기사님이 다시 올릴 수 있음 -----
+    function sfRevertUpload(id) {
+      const r = SF.uploads.find(x => x.id === id); if (!r) return;
+      const d = String(r.upload_date), md = `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;
+      showConfirmModal(async () => {
+        showBusy('되돌리는 중...');
+        try {
+          const { data, error } = await supabaseClient.rpc('safety_revert_upload', { p_id: id, p_by: sfWho(), p_reason: null });
+          if (error) throw error;
+          const paths = (data && data.paths) || [];
+          if (paths.length) {                                                // 사진 파일 지우기 (실패하면 정리 대기열에 남아 자동 정리)
+            const rm = await supabaseClient.storage.from('safety-photos').remove(paths);
+            if (!rm.error) await supabaseClient.from('safety_photo_purge').delete().in('path', paths);
+          }
+          SF.uploads = SF.uploads.filter(x => x.id !== id);
+          showToastNotification('안전관리', `${r.driver_name} 기사님 ${md} 업로드를 미업로드로 되돌렸어요.`, 'success');
+          sfRender(); sfReloadPhone();
+        } catch (e) { showToastNotification('되돌리기 실패', dbErrorMessage(e), 'warning'); }
+        finally { hideBusy(); }
+      }, '미업로드로 되돌리기', `<b>${svEsc(r.driver_name)}</b> 기사님 <b>${md}</b> 업로드(사진 ${(r.photo_urls || []).length || r.photo_count || 0}장)를 지울까요?<br><span style="color:#8E8E93">그날은 올리지 않은 것으로 계산되고, 업로드 시간 안이면 기사님이 다시 올릴 수 있어요. 지운 기록은 남아요.</span>`);
     }
     // ----- 중복 의심 검증 : 이 사진 ↔ 비슷한 예전 사진을 나란히 보고 관리자가 판단 -----
     async function sfOpenDup(id) {
@@ -18257,7 +18310,7 @@
       const pend = SF.dupQ.filter(x => x.dup_status === 'suspect').length;
       document.getElementById('sfDupTitle').textContent = `중복 의심 검증 · ${SF.dupIdx + 1} / ${SF.dupQ.length}`;
       document.getElementById('sfDupSub').textContent = `남은 의심 ${pend}건 · 비슷해 보이는 예전 사진과 나란히 비교해요`;
-      const img = (u, cap) => u ? `<a href="${svEsc(u)}" target="_blank" rel="noopener" class="block"><img src="${svEsc(u)}" alt="" class="w-full aspect-[4/3] object-cover rounded-xl bg-gray-200" onerror="this.outerHTML='<div class=&quot;w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400&quot;>사진이 삭제되었어요</div>'"></a>` : `<div class="w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400">${cap || '사진 없음'}</div>`;
+      const img = (u, cap) => u ? `<a href="javascript:void(0)" onclick="sfViewUrl('${svEsc(u).replace(/'/g, "\\'")}')" class="block"><img src="${svEsc(u)}" alt="" class="w-full aspect-[4/3] object-cover rounded-xl bg-gray-200" onerror="this.outerHTML='<div class=&quot;w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400&quot;>사진이 삭제되었어요</div>'"></a>` : `<div class="w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400">${cap || '사진 없음'}</div>`;
       const pairs = mt.length ? mt.map(m => {
         const tk = meta[m.i] && meta[m.i].taken_at ? String(meta[m.i].taken_at).replace('T', ' ').slice(0, 16) : '';
         const sim = m.dist === 0 ? '거의 같은 사진' : m.dist <= 2 ? '매우 비슷함' : '비슷함';
