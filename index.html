@@ -1370,6 +1370,39 @@
       </div>
     </div>
 
+    <!-- 안전관리 미업로드로 되돌리기 : 사유 + 사진에 빨간 표시 -->
+    <div id="sfRevModal" class="hidden fixed inset-0 z-[47] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+      <section class="bg-[#F2F2F7] rounded-[24px] shadow-2xl w-full max-w-[1020px] max-h-[94vh] flex flex-col overflow-hidden" aria-labelledby="sfRevTitle">
+        <header class="flex items-center justify-between gap-2 px-5 py-3.5 bg-white border-b border-gray-200/80">
+          <div class="min-w-0"><h3 id="sfRevTitle" class="text-[17px] font-bold text-gray-900 tracking-tight">미업로드로 되돌리기</h3><p id="sfRevSub" class="text-[12px] text-gray-500 truncate"></p></div>
+          <button type="button" onclick="sfRevClose()" aria-label="닫기" class="flex-none w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
+        </header>
+        <div class="flex-1 min-h-0 overflow-y-auto p-3.5 flex flex-wrap gap-3.5">
+          <div class="bg-white rounded-[18px] p-3 flex flex-col gap-2.5 min-w-0" style="flex:1.45 1 420px">
+            <div id="sfRevTools" role="toolbar" aria-label="사진 표시 도구" class="flex items-center gap-1.5 flex-wrap"></div>
+            <div id="sfRevStage" class="rounded-[14px] bg-[#2C2C2E] flex items-center justify-center min-h-[260px] p-2 overflow-hidden"></div>
+            <div class="flex items-center gap-2"><div id="sfRevThumbs" class="flex gap-2"></div><p class="ml-auto text-[12px] text-gray-500">사진 위를 끌어서 표시해요</p></div>
+          </div>
+          <div class="flex flex-col gap-3 min-w-0" style="flex:1 1 300px">
+            <div class="bg-white rounded-[18px] p-3.5">
+              <p class="text-[13.5px] font-extrabold text-gray-900 mb-2">사유</p>
+              <div id="sfRevChips" class="flex flex-wrap gap-1.5 mb-2.5"></div>
+              <label for="sfRevReason" class="block text-[12px] font-bold text-gray-500 mb-1">기사님께 보낼 말</label>
+              <textarea id="sfRevReason" rows="5" maxlength="300" placeholder="예) 차량 옆면 전체가 나오게 다시 찍어 주세요." class="block w-full px-3 py-2.5 rounded-xl bg-gray-100 text-[14px] leading-relaxed text-gray-900 outline-none resize-none focus:bg-white focus:ring-2 focus:ring-[#007AFF]/30"></textarea>
+            </div>
+            <div class="bg-white rounded-[18px] p-3.5 flex gap-2.5 items-start">
+              <i class="ph-bold ph-info text-[#007AFF] text-lg flex-none"></i>
+              <p class="text-[12.5px] leading-relaxed text-gray-700">표시한 사진과 사유는 <b id="sfRevDrv"></b> 기사님이 <b>다음 날 처음 들어올 때</b> 팝업으로 보여요. 업로드 가능 시간 안이면 기사님이 다시 올릴 수 있고, 다시 올리면 이 기록은 자동으로 지워져요.</p>
+            </div>
+            <div class="mt-auto flex gap-2">
+              <button type="button" onclick="sfRevClose()" class="flex-1 h-12 rounded-[14px] bg-gray-200 text-gray-700 text-[15px] font-bold">취소</button>
+              <button type="button" onclick="sfRevSubmit()" class="flex-[2] h-12 rounded-[14px] bg-[#FF3B30] text-white text-[15px] font-bold active:scale-[0.98] transition-transform">미업로드로 되돌리기</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <!-- 안전관리 중복 의심 검증 팝업 -->
     <div id="sfDupModal" class="hidden fixed inset-0 z-[46] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if (event.target === this) sfCloseDup()">
       <div class="bg-[#F2F2F7] rounded-[24px] shadow-2xl w-full max-w-[720px] max-h-[92vh] flex flex-col overflow-hidden">
@@ -2624,7 +2657,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.036</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.037</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -4201,6 +4234,13 @@
     if (viewerPrevBtn) viewerPrevBtn.addEventListener('click', (e) => { e.stopPropagation(); prevPhoto(); });
     if (viewerNextBtn) viewerNextBtn.addEventListener('click', (e) => { e.stopPropagation(); nextPhoto(); });
 
+    // 아주 짧은 알림 (약 1초 · 화면을 가리지 않고 누르는 것도 막지 않음)
+    function quickToast(text) {
+      let t = document.getElementById('quickToast');
+      if (!t) { t = document.createElement('div'); t.id = 'quickToast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);z-index:100;padding:8px 16px;border-radius:999px;background:rgba(44,44,46,.9);color:#fff;font-size:13px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .15s'; document.body.appendChild(t); }
+      t.textContent = text; t.style.opacity = '1';
+      clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = '0'; }, 1000);
+    }
     // 사진 뷰어에서 Ctrl+C (맥 ⌘+C) : 보고 있는 사진을 클립보드에 이미지로 복사
     function viewerCopyImage() {
       const ph = currentViewerPhotos[currentViewerIndex]; if (!ph) return;
@@ -4215,7 +4255,7 @@
         return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('PNG')), 'image/png'));
       })();
       navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng })])
-        .then(() => showIosAutoToast('사진을 복사했어요. 붙여넣기(Ctrl+V) 하세요.'))
+        .then(() => quickToast('복사되었어요.'))
         .catch((err) => { console.warn('사진 복사 실패', err); showIosAutoToast('사진을 복사하지 못했어요.'); });
     }
     window.addEventListener('keydown', (e) => {
@@ -15736,7 +15776,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.036';
+    const APP_VER = 'v2.26.12.037';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15836,6 +15876,7 @@
       ['2026-12-15','034','안전관리 기사님 페이지 자동 업데이트 (열어 둔 옛 화면도 새 버전으로 자동 새로고침)'],
       ['2026-12-15','035','게스트 로그인 (사무실 담당자 탭, 보기 전용, 10분 후 자동 로그아웃)'],
       ['2026-12-15','036','안전관리 미업로드로 되돌리기, 기사 사진 팝업으로 크게 보기, 사진 보기에서 Ctrl+C 로 사진 복사'],
+      ['2026-12-15','037','미업로드로 되돌리기에 사유와 사진 표시(동그라미 체크 사각형 직선), 기사님 다음 날 안내 팝업, 기사님 달력에서 사진 보기, 다운로드에 미업로드 처리 시트, Ctrl+C 복사 알림'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -18265,26 +18306,108 @@
       if (urls.length) openPhotoViewer(i || 0, urls.slice());
     }
     function sfViewUrl(u) { if (u) openPhotoViewer(0, [u]); }
-    // ----- 미업로드로 되돌리기 : 업로드 기록 · 사진 지움 (지운 기록은 남김) → 업로드 시간 안이면 기사님이 다시 올릴 수 있음 -----
+    // ----- 미업로드로 되돌리기 : 사유 + 사진에 빨간 표시 (동그라미 · 체크 · 사각형 · 직선) → 다음 날 기사님 첫 화면에 안내 -----
+    //  기록 · 사진은 남겨 두고(기사님 안내 · 다운로드), 기사님이 같은 날 다시 올리면 서버가 자동으로 지움 · 사진 유지기간이 지나면 정리
+    const SF_REV_REASONS = ['차량 일부만 보임', '사진이 흐림', '다른 차량', '차량이 아님'];
+    const SF_REV_TOOLS = [['circle', '동그라미', '<circle cx="12" cy="12" r="8"/>'], ['check', '체크', '<path d="m5 12 5 5 9-10"/>'], ['rect', '사각형', '<rect x="5" y="6" width="14" height="12"/>'], ['line', '직선', '<path d="M5 19 19 5"/>']];
+    function sfDrawMarks(ctx, w, h, shapes) {
+      if (!Array.isArray(shapes)) return;
+      ctx.save(); ctx.strokeStyle = '#FF3B30'; ctx.lineWidth = Math.max(3, Math.round(Math.min(w, h) * 0.012)); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      shapes.forEach(s => {
+        if (!s) return;
+        const x1 = s.x1 * w, y1 = s.y1 * h, x2 = s.x2 * w, y2 = s.y2 * h, l = Math.min(x1, x2), t = Math.min(y1, y2), bw = Math.abs(x2 - x1), bh = Math.abs(y2 - y1);
+        ctx.beginPath();
+        if (s.t === 'circle') ctx.ellipse(l + bw / 2, t + bh / 2, Math.max(2, bw / 2), Math.max(2, bh / 2), 0, 0, Math.PI * 2);
+        else if (s.t === 'rect') ctx.rect(l, t, bw, bh);
+        else if (s.t === 'line') { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+        else if (s.t === 'check') { ctx.moveTo(l, t + bh * 0.55); ctx.lineTo(l + bw * 0.38, t + bh); ctx.lineTo(l + bw, t); }
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+    // 표시를 합친 사진 (다운로드용) → { dataUrl, w, h }
+    async function sfMarkedImage(url, shapes, maxEdge) {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = url + (url.includes('?') ? '&' : '?') + 'cv=1'; });
+      const k = Math.min(1, (maxEdge || 1400) / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height); sfDrawMarks(x, c.width, c.height, shapes);
+      return { dataUrl: c.toDataURL('image/jpeg', 0.88), w: c.width, h: c.height };
+    }
     function sfRevertUpload(id) {
       const r = SF.uploads.find(x => x.id === id); if (!r) return;
-      const d = String(r.upload_date), md = `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;
-      showConfirmModal(async () => {
-        showBusy('되돌리는 중...');
-        try {
-          const { data, error } = await supabaseClient.rpc('safety_revert_upload', { p_id: id, p_by: sfWho(), p_reason: null });
-          if (error) throw error;
-          const paths = (data && data.paths) || [];
-          if (paths.length) {                                                // 사진 파일 지우기 (실패하면 정리 대기열에 남아 자동 정리)
-            const rm = await supabaseClient.storage.from('safety-photos').remove(paths);
-            if (!rm.error) await supabaseClient.from('safety_photo_purge').delete().in('path', paths);
-          }
-          SF.uploads = SF.uploads.filter(x => x.id !== id);
-          showToastNotification('안전관리', `${r.driver_name} 기사님 ${md} 업로드를 미업로드로 되돌렸어요.`, 'success');
-          sfRender(); sfReloadPhone();
-        } catch (e) { showToastNotification('되돌리기 실패', dbErrorMessage(e), 'warning'); }
-        finally { hideBusy(); }
-      }, '미업로드로 되돌리기', `<b>${svEsc(r.driver_name)}</b> 기사님 <b>${md}</b> 업로드(사진 ${(r.photo_urls || []).length || r.photo_count || 0}장)를 지울까요?<br><span style="color:#8E8E93">그날은 올리지 않은 것으로 계산되고, 업로드 시간 안이면 기사님이 다시 올릴 수 있어요. 지운 기록은 남아요.</span>`);
+      const urls = Array.isArray(r.photo_urls) ? r.photo_urls : [];
+      SF.rv = { id, r, urls, idx: 0, tool: 'circle', marks: urls.map(() => []), reason: '', draft: null };
+      const d = String(r.upload_date);
+      document.getElementById('sfRevSub').textContent = `${r.driver_name} · ${r.vehicle_no || ''} · ${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일 업로드 (사진 ${urls.length || r.photo_count || 0}장)`;
+      document.getElementById('sfRevReason').value = '';
+      document.getElementById('sfRevChips').innerHTML = SF_REV_REASONS.map(t => `<button type="button" onclick="sfRevChip(this)" class="h-8 px-3 rounded-full bg-gray-100 text-gray-700 text-[12.5px] font-bold">${svEsc(t)}</button>`).join('');
+      document.getElementById('sfRevDrv').textContent = r.driver_name;
+      document.getElementById('sfRevModal').classList.remove('hidden');
+      sfRevRender();
+    }
+    function sfRevClose() { document.getElementById('sfRevModal').classList.add('hidden'); SF.rv = null; }
+    function sfRevChip(b) {
+      const ta = document.getElementById('sfRevReason'), t = b.textContent.trim();
+      ta.value = ta.value.trim() ? `${ta.value.replace(/\s+$/, '')}\n${t}` : t; ta.focus();
+    }
+    function sfRevTool(t) { if (!SF.rv) return; SF.rv.tool = t; sfRevRender(); }
+    function sfRevPick(i) { if (!SF.rv) return; SF.rv.idx = i; sfRevRender(); }
+    function sfRevUndo() { if (!SF.rv) return; SF.rv.marks[SF.rv.idx].pop(); sfRevPaint(); }
+    function sfRevClear() { if (!SF.rv) return; SF.rv.marks[SF.rv.idx] = []; sfRevPaint(); }
+    function sfRevRender() {
+      const v = SF.rv; if (!v) return;
+      document.getElementById('sfRevTools').innerHTML = SF_REV_TOOLS.map(([k, label, svg]) => `<button type="button" onclick="sfRevTool('${k}')" aria-pressed="${v.tool === k}" class="h-9 px-3 rounded-[10px] text-[13px] font-bold flex items-center gap-1.5 ${v.tool === k ? 'bg-red-50 text-[#FF3B30] ring-[1.5px] ring-[#FF3B30]' : 'bg-gray-100 text-gray-700'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg}</svg>${label}</button>`).join('')
+        + `<span class="w-px h-6 bg-gray-200 mx-1"></span><button type="button" onclick="sfRevUndo()" class="h-9 px-3 rounded-[10px] bg-gray-100 text-gray-700 text-[13px] font-bold">되돌리기</button><button type="button" onclick="sfRevClear()" class="h-9 px-3 rounded-[10px] bg-gray-100 text-gray-700 text-[13px] font-bold">모두 지우기</button>`;
+      document.getElementById('sfRevThumbs').innerHTML = v.urls.map((u, i) => `<button type="button" onclick="sfRevPick(${i})" aria-label="${i + 1}번 사진" class="w-16 h-12 rounded-[10px] overflow-hidden flex-none ${i === v.idx ? 'ring-[2.5px] ring-[#007AFF]' : 'opacity-70'}"><img src="${svEsc(u)}" alt="" class="w-full h-full object-cover"></button>`).join('');
+      const img = document.getElementById('sfRevImg'), stage = document.getElementById('sfRevStage');
+      if (!v.urls.length) { stage.innerHTML = '<div class="text-[13px] text-white/70">사진이 없어요 (보관기간이 지나 지워졌어요). 사유만 남길 수 있어요.</div>'; return; }
+      if (!img) { stage.innerHTML = '<div class="relative inline-block max-w-full max-h-full"><img id="sfRevImg" alt="" class="block max-w-full max-h-[calc(92vh-260px)] object-contain select-none" draggable="false"><canvas id="sfRevCv" class="absolute inset-0 w-full h-full cursor-crosshair touch-none"></canvas></div>'; sfRevBind(); }
+      const im = document.getElementById('sfRevImg');
+      if (im.dataset.src !== v.urls[v.idx]) { im.dataset.src = v.urls[v.idx]; im.onload = sfRevPaint; im.src = v.urls[v.idx]; } else sfRevPaint();
+    }
+    function sfRevPaint() {
+      const v = SF.rv, im = document.getElementById('sfRevImg'), cv = document.getElementById('sfRevCv'); if (!v || !im || !cv) return;
+      const w = im.clientWidth, h = im.clientHeight, dpr = window.devicePixelRatio || 1;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+      sfDrawMarks(x, w, h, v.draft ? [...v.marks[v.idx], v.draft] : v.marks[v.idx]);
+    }
+    function sfRevBind() {
+      const cv = document.getElementById('sfRevCv');
+      const pos = e => { const b = cv.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y: Math.min(1, Math.max(0, (e.clientY - b.top) / b.height)) }; };
+      let start = null;
+      cv.addEventListener('pointerdown', e => { if (!SF.rv) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); start = pos(e); SF.rv.draft = { t: SF.rv.tool, x1: start.x, y1: start.y, x2: start.x, y2: start.y }; sfRevPaint(); });
+      cv.addEventListener('pointermove', e => { if (!start || !SF.rv || !SF.rv.draft) return; const p = pos(e); SF.rv.draft.x2 = p.x; SF.rv.draft.y2 = p.y; sfRevPaint(); });
+      const end = () => {
+        const v = SF.rv; if (!start || !v || !v.draft) { start = null; return; }
+        const d = v.draft; start = null; v.draft = null;
+        const tiny = Math.abs(d.x2 - d.x1) < 0.015 && Math.abs(d.y2 - d.y1) < 0.015;
+        if (tiny) {                                                          // 그냥 누르면 알맞은 크기로
+          if (d.t === 'line') { sfRevPaint(); return; }
+          const r = d.t === 'check' ? 0.05 : 0.07, im = document.getElementById('sfRevImg'), ar = im ? im.clientWidth / Math.max(1, im.clientHeight) : 1;
+          d.x1 -= r; d.x2 += r; d.y1 -= r * ar; d.y2 += r * ar;
+        }
+        ['x1', 'y1', 'x2', 'y2'].forEach(k => { d[k] = Math.round(Math.min(1, Math.max(0, d[k])) * 10000) / 10000; });
+        v.marks[v.idx].push(d); sfRevPaint();
+      };
+      cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+      window.addEventListener('resize', () => { if (SF.rv) sfRevPaint(); });
+    }
+    async function sfRevSubmit() {
+      const v = SF.rv; if (!v) return;
+      const reason = document.getElementById('sfRevReason').value.trim();
+      if (!reason) { showToastNotification('미업로드로 되돌리기', '기사님께 보낼 사유를 적어 주세요.', 'warning'); document.getElementById('sfRevReason').focus(); return; }
+      const marks = v.marks.some(m => m.length) ? v.marks : null;
+      showBusy('되돌리는 중...');
+      try {
+        const { error } = await supabaseClient.rpc('safety_revert_upload', { p_id: v.id, p_by: sfWho(), p_reason: reason, p_marks: marks });
+        if (error) throw error;
+        const d = String(v.r.upload_date);
+        SF.uploads = SF.uploads.filter(x => x.id !== v.id);
+        showToastNotification('안전관리', `${v.r.driver_name} 기사님 ${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일 업로드를 미업로드로 되돌렸어요. 내일 첫 화면에 안내돼요.`, 'success');
+        sfRevClose(); sfRender(); sfReloadPhone();
+      } catch (e) { showToastNotification('되돌리기 실패', dbErrorMessage(e), 'warning'); }
+      finally { hideBusy(); }
     }
     // ----- 중복 의심 검증 : 이 사진 ↔ 비슷한 예전 사진을 나란히 보고 관리자가 판단 -----
     async function sfOpenDup(id) {
@@ -18659,6 +18782,9 @@
         const all = await sfLoadUploads(`${months[0]}-01`, today);
         const disp = await sfLoadDisp(`${months[0]}-01`, today);
         const excs = await sfLoadExcs();
+        // 사무실에서 미업로드로 되돌린 기록 (사진 유지기간 동안 보관) → 비고 + 건마다 시트
+        let dels = [];
+        try { const q = await supabaseClient.from('safety_upload_deletions').select('*').gte('upload_date', `${months[0]}-01`).order('upload_date', { ascending: true }).order('driver_name', { ascending: true }); dels = (q && q.data) || []; } catch (e) { dels = []; }
         if (!SF.drivers.length) SF.drivers = await sfLoadDrivers();
         await costLoadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
         const wb = new ExcelJS.Workbook();
@@ -18680,10 +18806,12 @@
             const row = ws.getRow(r++), under = !s.excluded && s.op && s.pct < SF_TARGET; rowsN++;
             const notes = s.excRows.filter(e => e.start_date <= mTo && (!e.end_date || e.end_date >= mFrom)).sort((a, b) => a.start_date.localeCompare(b.start_date))
               .map(e => `${e.kind === 'exclude' ? '완전 제외' : '예외'} ${+e.start_date.slice(5, 7)}/${+e.start_date.slice(8)}${e.kind === 'exclude' ? (e.end_date ? `~${+e.end_date.slice(5, 7)}/${+e.end_date.slice(8)}` : '~') : (e.end_date !== e.start_date ? `~${+e.end_date.slice(5, 7)}/${+e.end_date.slice(8)}` : '')} ${e.reason || ''}${e.memo ? `(${e.memo})` : ''}`.trim()).join(', ');
+            const revs = dels.filter(d => d.driver_name === s.name && String(d.upload_date) >= mFrom && String(d.upload_date) <= mTo).map(d => `미업로드 처리 ${+String(d.upload_date).slice(5, 7)}/${+String(d.upload_date).slice(8, 10)}${d.reason ? `(${String(d.reason).replace(/\s+/g, ' ').slice(0, 30)})` : ''}`);
+            const notesAll = [notes, ...revs].filter(Boolean).join(', ');
             // 운송사 = '운송사' 시트에 붙여넣은 명단에서 성명(B열)이 같은 사람의 운송사(F열) · 없으면 '확인 필요'
             const rn = r - 1, look = `INDEX('운송사'!$F:$F,MATCH(B${rn},'운송사'!$B:$B,0))`;
             const carrier = { formula: `IFERROR(IF(${look}="","확인 필요",${look}),"확인 필요")`, result: '확인 필요' };
-            [`${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`, s.name, s.car || '', s.op, s.upDays, s.excDays, s.op ? s.pct / 100 : '-', s.excluded ? '제외' : !s.op ? '-' : under ? '미달' : '달성', s.conf || 0, carrier, notes].forEach((v, i) => {
+            [`${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`, s.name, s.car || '', s.op, s.upDays, s.excDays, s.op ? s.pct / 100 : '-', s.excluded ? '제외' : !s.op ? '-' : under ? '미달' : '달성', s.conf || 0, carrier, notesAll].forEach((v, i) => {
               const c = row.getCell(i + 1); c.value = v;
               c.font = F(i === 7 ? { bold: true, color: { argb: s.excluded ? 'FF8E8E93' : under ? 'FFFF3B30' : 'FF1E8E3E' } } : i === 5 && s.excDays ? { color: { argb: 'FF007AFF' }, bold: true } : i === 8 && s.conf ? { color: { argb: 'FFFF3B30' }, bold: true } : {});
               c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i === 10 };
@@ -18702,12 +18830,45 @@
         cHead.forEach((h, i) => { const c = cs.getRow(1).getCell(i + 1); c.value = h; c.font = F({ bold: true, color: { argb: 'FFFFFFFF' } }); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: i === 1 || i === 5 ? 'FFED7D31' : 'FF4472C4' } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = { top: thin, bottom: thin, left: thin, right: thin }; });
         cs.getRow(1).height = 20;
         for (let k = 2; k <= 301; k++) { const row = cs.getRow(k); for (let i = 1; i <= cHead.length; i++) { const c = row.getCell(i); c.font = F(); c.border = { top: thin, bottom: thin, left: thin, right: thin }; c.alignment = { vertical: 'middle', horizontal: i === 8 || i === 13 ? 'left' : 'center' }; } }
+        // 미업로드로 되돌린 건마다 시트 'YYMMDD_기사이름(차량번호 뒤 4자리)' : 사무실 표시가 들어간 사진 그대로
+        const usedNames = new Set(['월별 업로드', '운송사']), tsK = v => v ? new Date(v).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        for (let k = 0; k < dels.length; k++) {
+          const d = dels[k], dd = String(d.upload_date), last4 = (String(d.vehicle_no || '').match(/\d/g) || []).slice(-4).join('');
+          showBusy(`엑셀 만드는 중... (미업로드 사진 ${k + 1} / ${dels.length})`);
+          let nm = `${dd.slice(2, 4)}${dd.slice(5, 7)}${dd.slice(8, 10)}_${d.driver_name}${last4 ? `(${last4})` : ''}`.replace(/[\\\/\?\*\[\]:']/g, '').slice(0, 31);
+          const base = nm; let dup = 2; while (usedNames.has(nm)) { const suf = `_${dup++}`; nm = base.slice(0, 31 - suf.length) + suf; } usedNames.add(nm);
+          const sh = wb.addWorksheet(nm, { views: [{ showGridLines: false }] });
+          sh.columns = [{ width: 16 }, { width: 72 }];
+          sh.mergeCells('A1:B1'); sh.getCell('A1').value = `미업로드 처리 · ${d.driver_name} · ${+dd.slice(5, 7)}월 ${+dd.slice(8, 10)}일`; sh.getCell('A1').font = F({ size: 15, bold: true }); sh.getRow(1).height = 26;
+          const info = [['기사명', d.driver_name], ['차량번호', d.vehicle_no || ''], ['배송일', dd], ['올린 시각', tsK(d.uploaded_at)], ['미업로드 처리', tsK(d.deleted_at)], ['처리자', d.deleted_by || ''], ['사유', d.reason || ''], ['기사님 확인', d.driver_seen_at ? tsK(d.driver_seen_at) : '아직 확인 전']];
+          info.forEach(([lab, val], i) => {
+            const row = sh.getRow(3 + i), a = row.getCell(1), b = row.getCell(2);
+            a.value = lab; a.font = F({ bold: true, color: { argb: 'FF6E6E73' } }); a.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F7' } };
+            b.value = val; b.font = F(lab === '사유' ? { bold: true, color: { argb: 'FFFF3B30' } } : {}); b.alignment = { wrapText: true, vertical: 'middle' };
+            [a, b].forEach(c => { c.border = { top: thin, bottom: thin, left: thin, right: thin }; });
+            if (lab === '사유') row.height = Math.max(20, 16 * Math.ceil(String(val).length / 40 + (String(val).match(/\n/g) || []).length));
+          });
+          let rr = 3 + info.length + 1;                                     // 0부터 세는 행 번호 (사진 위치)
+          const urls = Array.isArray(d.photo_urls) ? d.photo_urls : [];
+          if (!urls.length) sh.getCell(`A${rr + 1}`).value = '사진이 없어요 (보관기간이 지나 지워졌어요)';
+          for (let i = 0; i < urls.length; i++) {
+            sh.getCell(`A${rr + 1}`).value = `사진 ${i + 1}`; sh.getCell(`A${rr + 1}`).font = F({ bold: true }); rr += 1;
+            try {
+              const im = await sfMarkedImage(urls[i], (d.marks || [])[i], 1400);
+              const id = wb.addImage({ base64: im.dataUrl, extension: 'jpeg' }), W = 560, H = Math.round(W * im.h / im.w);
+              sh.addImage(id, { tl: { col: 0, row: rr }, ext: { width: W, height: H } });
+              rr += Math.ceil(H / 20) + 2;
+            } catch (e) {
+              sh.getCell(`A${rr + 1}`).value = { text: '사진을 불러오지 못했어요 (눌러서 열기)', hyperlink: urls[i] }; rr += 2;
+            }
+          }
+        }
         wb.calcProperties = Object.assign(wb.calcProperties || {}, { fullCalcOnLoad: true });
         const buf = await wb.xlsx.writeBuffer();
         const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `안전관리 월임 차량 사진 업로드 현황_${today.replace(/-/g, '')}.xlsx`;
         document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-        showToastNotification('다운로드', `${months.length}개월 · 기사 ${rowsN}줄을 받았어요.`, 'success');
+        showToastNotification('다운로드', `${months.length}개월 · 기사 ${rowsN}줄${dels.length ? ` · 미업로드 처리 ${dels.length}건 시트` : ''}을 받았어요.`, 'success');
       } catch (e) { showToastNotification('다운로드 실패', dbErrorMessage(e), 'warning'); }
       finally { hideBusy(); }
     }

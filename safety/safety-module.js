@@ -23,6 +23,7 @@
         BUCKET: 'safety-photos',
         TABLE: 'safety_uploads',
         EXC_TABLE: 'safety_exceptions',
+        DEL_TABLE: 'safety_upload_deletions',
         MAX_PHOTOS: 3,
         TARGET: 85,
         MAX_EDGE: 1600,
@@ -98,6 +99,43 @@
             x.fillText(label, Math.round(fs * 0.7), c.height - bar / 2, c.width - fs * 1.4);
             c.toBlob(b => res(b), 'image/jpeg', CFG.QUALITY);
         });
+    }
+    // ---- 사무실이 사진에 남긴 빨간 표시 (동그라미 · 사각형 · 직선 · 체크) : 좌표는 0~1 비율 ----
+    function drawMarks(ctx, w, h, shapes) {
+        if (!Array.isArray(shapes)) return;
+        ctx.save(); ctx.strokeStyle = '#FF3B30'; ctx.lineWidth = Math.max(3, Math.round(Math.min(w, h) * 0.012)); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        shapes.forEach(s => {
+            if (!s) return;
+            const x1 = s.x1 * w, y1 = s.y1 * h, x2 = s.x2 * w, y2 = s.y2 * h, l = Math.min(x1, x2), t = Math.min(y1, y2), bw = Math.abs(x2 - x1), bh = Math.abs(y2 - y1);
+            ctx.beginPath();
+            if (s.t === 'circle') ctx.ellipse(l + bw / 2, t + bh / 2, Math.max(2, bw / 2), Math.max(2, bh / 2), 0, 0, Math.PI * 2);
+            else if (s.t === 'rect') ctx.rect(l, t, bw, bh);
+            else if (s.t === 'line') { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+            else if (s.t === 'check') { ctx.moveTo(l, t + bh * 0.55); ctx.lineTo(l + bw * 0.38, t + bh); ctx.lineTo(l + bw, t); }
+            ctx.stroke();
+        });
+        ctx.restore();
+    }
+    function loadCors(url) {
+        return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = url + (url.includes('?') ? '&' : '?') + 'cv=1'; });
+    }
+    async function markedSrc(url, shapes) {                                  // 표시가 있으면 사진 위에 그려서 돌려줌 (실패하면 원본)
+        if (!Array.isArray(shapes) || !shapes.length) return url;
+        try {
+            const img = await loadCors(url), k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+            const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+            const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height); drawMarks(x, c.width, c.height, shapes);
+            return c.toDataURL('image/jpeg', 0.9);
+        } catch (e) { return url; }
+    }
+    const mdK = iso => `${+String(iso).slice(5, 7)}월 ${+String(iso).slice(8, 10)}일`;
+    const tmK = ts => { const d = new Date(ts); const p = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d); const g = t => (p.find(x => x.type === t) || {}).value || ''; return `${g('month')}월 ${g('day')}일 ${g('hour')}:${g('minute')}`; };
+    // 좌우로 밀어 넘기기 (터치) · 마우스 끌기
+    function swipe(el, go) {
+        let sx = null, sy = 0;
+        el.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+        el.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1); });
+        el.addEventListener('pointercancel', () => { sx = null; });
     }
     const ICON_CAM = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
     const ERR = {
@@ -176,11 +214,13 @@
             const today = (st.win && st.win.open && pd.today) ? String(pd.today).slice(0, 10) : kst(), ym = today.slice(0, 7);
             let dispatch = new Set(), excs = [];
             try {
-                const [dd, up, ex] = await Promise.all([
+                const [dd, up, ex, dl] = await Promise.all([
                     o.sb.rpc('safety_dispatch_days', { p_from: ym + '-01', p_to: today, p_driver: me.name }),
-                    o.sb.from(CFG.TABLE).select('id, upload_date, dup_status, created_at').eq('driver_name', me.name).gte('upload_date', ym + '-01').lte('upload_date', today),
-                    o.sb.from(CFG.EXC_TABLE).select('kind, start_date, end_date, reason').eq('driver_name', me.name).lte('start_date', today)
+                    o.sb.from(CFG.TABLE).select('id, upload_date, dup_status, created_at, photo_urls').eq('driver_name', me.name).gte('upload_date', ym + '-01').lte('upload_date', today),
+                    o.sb.from(CFG.EXC_TABLE).select('kind, start_date, end_date, reason').eq('driver_name', me.name).lte('start_date', today),
+                    o.sb.from(CFG.DEL_TABLE).select('id, upload_date, photo_urls, reason, marks, deleted_at').eq('driver_name', me.name).gte('upload_date', ym + '-01').lte('upload_date', today)
                 ]);
+                st.cal = { ym, ups: (up.data || []).filter(r => String(r.upload_date).slice(0, 7) === ym), dels: (dl && dl.data || []).filter(r => String(r.upload_date).slice(0, 7) === ym) };
                 if (dd.error) throw dd.error;
                 dispatch = new Set((dd.data || []).map(r => r.d));
                 st.rows = (up.data || []).filter(r => String(r.upload_date).slice(0, 7) === ym);
@@ -214,13 +254,15 @@
         async function loadCal(ym) {
             const today = kst(), [y, m] = ym.split('-').map(Number), end = `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`, to = end < today ? end : today;
             try {
-                const [dd, up, ex] = await Promise.all([
+                const [dd, up, ex, dl] = await Promise.all([
                     o.sb.rpc('safety_dispatch_days', { p_from: ym + '-01', p_to: to, p_driver: me.name }),
-                    o.sb.from(CFG.TABLE).select('upload_date, dup_status').eq('driver_name', me.name).gte('upload_date', ym + '-01').lte('upload_date', end),
-                    o.sb.from(CFG.EXC_TABLE).select('kind, start_date, end_date').eq('driver_name', me.name).lte('start_date', end)
+                    o.sb.from(CFG.TABLE).select('upload_date, dup_status, photo_urls').eq('driver_name', me.name).gte('upload_date', ym + '-01').lte('upload_date', end),
+                    o.sb.from(CFG.EXC_TABLE).select('kind, start_date, end_date').eq('driver_name', me.name).lte('start_date', end),
+                    o.sb.from(CFG.DEL_TABLE).select('id, upload_date, photo_urls, reason, marks, deleted_at').eq('driver_name', me.name).gte('upload_date', ym + '-01').lte('upload_date', end)
                 ]);
                 if (dd.error) throw dd.error;
                 if (st.calYm !== ym) return;
+                st.cal = { ym, ups: (up.data || []).filter(r => String(r.upload_date).slice(0, 7) === ym), dels: (dl && dl.data || []).filter(r => String(r.upload_date).slice(0, 7) === ym) };
                 const rows = (up.data || []).filter(r => String(r.upload_date).slice(0, 7) === ym && r.dup_status !== 'confirmed');
                 renderCal(ym, today, new Set((dd.data || []).map(r => String(r.d).slice(0, 10))), new Set(rows.map(r => r.upload_date)), (ex.data || []).filter(e => !e.end_date || e.end_date >= ym + '-01'));
             } catch (e) { o.toast('기록을 불러오지 못했어요'); }
@@ -248,9 +290,79 @@
                 else if (iso <= today && disp && ex) { mark = '<em>예외</em>'; cls = 'is-exc'; }
                 else if (iso < today && disp) { mark = '<b class="x">✕</b>'; cls = 'is-miss'; }
                 else if (iso === today && disp) { mark = '<em class="t">오늘</em>'; }
-                h += `<span class="drv-sf-day ${cls}${iso === today ? ' is-today' : ''}${!disp && !up ? ' is-off' : ''}"><i class="${sun ? 'is-sun' : ''}">${d}</i>${mark}</span>`;
+                h += `<span data-d="${iso}" class="drv-sf-day ${cls}${iso === today ? ' is-today' : ''}${!disp && !up ? ' is-off' : ''}"><i class="${sun ? 'is-sun' : ''}">${d}</i>${mark}</span>`;
             }
             $('cal').innerHTML = h;
+        }
+        // ---- 달력 날짜 → 그날 올린 사진 (사무실에서 되돌린 날도 표시 · 사유와 빨간 표시 함께) ----
+        function dayPhotos(iso) {
+            const c = st.cal || { ups: [], dels: [] };
+            const up = c.ups.find(r => r.upload_date === iso && Array.isArray(r.photo_urls) && r.photo_urls.length);
+            if (up) return { urls: up.photo_urls, marks: null, del: null };
+            const del = [...c.dels].filter(r => r.upload_date === iso && Array.isArray(r.photo_urls) && r.photo_urls.length).sort((a, b) => String(b.deleted_at).localeCompare(String(a.deleted_at)))[0];
+            return del ? { urls: del.photo_urls, marks: del.marks, del } : null;
+        }
+        function openViewer(iso, p) {
+            const n = p.urls.length; let i = 0;
+            const v = document.createElement('div'); v.className = 'drv-sf-vw'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
+            v.innerHTML = `<div class="drv-sf-vw-top"><div><p class="drv-sf-vw-t">${esc(mdK(iso))} 사진</p>${p.del ? '<p class="drv-sf-vw-s">사무실에서 미업로드로 처리했어요</p>' : ''}</div><button type="button" class="drv-sf-vw-x" aria-label="닫기">×</button></div>
+                <div class="drv-sf-vw-stage"><img alt="${esc(mdK(iso))} 사진"></div>
+                ${p.del && p.del.reason ? `<div class="drv-sf-vw-r">${esc(p.del.reason)}</div>` : ''}
+                <div class="drv-sf-vw-bot"><div class="drv-sf-dots"></div><span class="drv-sf-vw-n"></span></div>`;
+            document.body.appendChild(v);
+            const img = v.querySelector('img'), srcs = p.urls.slice();
+            const show = () => {
+                img.src = srcs[i]; v.querySelector('.drv-sf-vw-n').textContent = n > 1 ? `${i + 1} / ${n}` : '';
+                v.querySelector('.drv-sf-dots').innerHTML = n > 1 ? srcs.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('') : '';
+            };
+            const go = k => { const j = Math.max(0, Math.min(n - 1, i + k)); if (j !== i) { i = j; show(); } };
+            const key = e => { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); else if (e.key === 'Escape') close(); };
+            const close = () => { document.removeEventListener('keydown', key); v.remove(); };
+            v.querySelector('.drv-sf-vw-x').addEventListener('click', close);
+            swipe(v.querySelector('.drv-sf-vw-stage'), go);
+            document.addEventListener('keydown', key);
+            show();
+            if (p.marks) p.urls.forEach((u, k) => markedSrc(u, p.marks[k]).then(src => { srcs[k] = src; if (k === i) img.src = src; }));
+        }
+        $('cal').addEventListener('click', e => {
+            const d = e.target.closest('[data-d]'); if (!d) return;
+            const p = dayPhotos(d.dataset.d);
+            if (p) openViewer(d.dataset.d, p); else o.toast('업로드된 사진이 없어요');
+        });
+        // ---- 다음 날 처음 열 때 : 사무실에서 되돌린 사진 · 사유 안내 (한 번만 · 여러 건이면 차례로) ----
+        async function revertNotice() {
+            if (o.readonly) return;
+            let list = [];
+            try {
+                const r = await o.sb.from(CFG.DEL_TABLE).select('id, upload_date, photo_urls, reason, marks, deleted_at, driver_seen_at').eq('driver_name', me.name).is('driver_seen_at', null).order('upload_date', { ascending: true });
+                const today = kst();
+                list = (r.data || []).filter(x => !x.driver_seen_at && kst(new Date(x.deleted_at)) < today);
+            } catch (e) { return; }
+            const next = async () => {
+                const d = list.shift(); if (!d) return;
+                while (document.querySelector('.drv-nt-layer.is-open, .drv-sf-vw')) await new Promise(r => setTimeout(r, 500));   // 공지 팝업이 먼저 닫힐 때까지
+                const urls = Array.isArray(d.photo_urls) ? d.photo_urls : [], n = urls.length; let i = 0;
+                const m = document.createElement('div'); m.className = 'drv-sf-rp'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+                m.innerHTML = `<section class="drv-sf-rp-box">
+                    <div class="drv-sf-rp-head"><span class="drv-sf-rp-ico" aria-hidden="true">!</span><div><p class="drv-sf-rp-k">사무실 확인 결과</p><h3>${esc(mdK(d.upload_date))} 사진이<br>미업로드로 처리됐어요</h3></div></div>
+                    ${n ? `<div class="drv-sf-rp-ph"><img alt="사무실이 표시한 사진"><span class="drv-sf-rp-n"></span></div><div class="drv-sf-dots dark"></div>` : ''}
+                    ${d.reason ? `<p class="drv-sf-rp-l">사무실에서 남긴 사유</p><div class="drv-sf-rp-r">${esc(d.reason)}</div>` : ''}
+                    <p class="drv-sf-rp-t">처리 ${esc(tmK(d.deleted_at))}</p>
+                    <button type="button" class="drv-btn is-blue is-full drv-press drv-sf-rp-ok">확인했어요</button></section>`;
+                document.body.appendChild(m);
+                const img = m.querySelector('img'), srcs = urls.slice();
+                const show = () => { if (!img) return; img.src = srcs[i]; m.querySelector('.drv-sf-rp-n').textContent = n > 1 ? `${i + 1} / ${n}` : ''; m.querySelector('.drv-sf-dots').innerHTML = n > 1 ? srcs.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('') : ''; };
+                const go = k => { const j = Math.max(0, Math.min(n - 1, i + k)); if (j !== i) { i = j; show(); } };
+                const key = e => { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); };
+                document.addEventListener('keydown', key);
+                if (img) { swipe(m.querySelector('.drv-sf-rp-ph'), go); show(); urls.forEach((u, k) => markedSrc(u, (d.marks || [])[k]).then(src => { srcs[k] = src; if (k === i) img.src = src; })); }
+                m.querySelector('.drv-sf-rp-ok').addEventListener('click', async () => {
+                    document.removeEventListener('keydown', key); m.remove();
+                    try { await o.sb.rpc('safety_revert_seen', { p_id: d.id, p_driver: me.name }); } catch (e) {}
+                    next();
+                });
+            };
+            next();
         }
         async function upload() {
             if (!canPick() || !st.picks.length) return;
@@ -292,9 +404,9 @@
         $('thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; const p = st.picks.splice(+b.dataset.rm, 1)[0]; if (p) URL.revokeObjectURL(p.url); renderPicks(); });
         $('up').addEventListener('click', upload);
         if (o.readonly) { $('calprev').addEventListener('click', () => moveCal(-1)); $('calnext').addEventListener('click', () => moveCal(1)); }
-        renderPicks(); reload();
+        renderPicks(); reload(); setTimeout(revertNotice, 900);
         return { reload, destroy() { st.picks.forEach(p => URL.revokeObjectURL(p.url)); root.innerHTML = ''; } };
     }
 
-    window.DrvSafety = { CONFIG: CFG, mount, calc, kst, readExifDate, dhash, sha256 };
+    window.DrvSafety = { CONFIG: CFG, mount, calc, kst, readExifDate, dhash, sha256, drawMarks, markedSrc };
 })();
