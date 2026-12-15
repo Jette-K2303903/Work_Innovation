@@ -1275,6 +1275,12 @@
           </div>
           <div id="sfSummary" class="mt-3 grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))"></div>
           <p class="mt-2 text-[11px] text-gray-400">달성률 = (사진 올린 날 + 예외 인정일) ÷ 월임 배차일 (이번 달은 오늘까지 · 완전 제외 기간과 중복 확정은 빠짐) · 기준 85%</p>
+          <div class="relative mt-3">
+            <i class="ph-bold ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+            <input id="sfHomeQ" type="text" autocomplete="off" placeholder="기사 이름 · 차량번호 검색" oninput="sfHomeInput(this.value)" onfocus="sfHomeSug(true)" onblur="setTimeout(() => sfHomeSug(false), 150)" onkeydown="sfHomeKey(event)" style="display:block;width:100%" class="pl-10 pr-10 py-2.5 rounded-xl bg-gray-100 text-[14px] font-semibold text-gray-900 outline-none focus:bg-white focus:ring-2 focus:ring-[#007AFF]/30">
+            <button type="button" id="sfHomeQx" onclick="sfHomeClear()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center" aria-label="검색 지우기"><i class="ph-bold ph-x text-[12px]"></i></button>
+            <div id="sfHomeSugBox" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white/95 backdrop-blur-xl rounded-xl border border-gray-200/90 shadow-xl z-30 max-h-72 overflow-y-auto no-scrollbar divide-y divide-gray-100"></div>
+          </div>
         </section>
         <div id="sfCards" class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))"></div>
       </div>
@@ -2618,7 +2624,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.032</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.033</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -15680,7 +15686,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.032';
+    const APP_VER = 'v2.26.12.033';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15776,6 +15782,7 @@
       ['2026-12-14','030','안전관리 사진 올리기 오류 수정 (저장 경로에 한글 이름이 들어가 업로드가 막히던 문제)'],
       ['2026-12-15','031','안전관리 주간 보고를 팝업 대신 때때 알림(새로운 보고서가 있어요)으로, 누르면 때때 채팅창에 보고'],
       ['2026-12-15','032','안전관리 사진 업로드 가능 시간 (기본 00:00~10:00, 기사별 시간 일괄 설정), 업로드 외 시간 안내'],
+      ['2026-12-15','033','안전관리 홈화면 기사 이름 검색 (추천 목록)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -18109,7 +18116,8 @@
       document.getElementById('sfSummary').innerHTML = tile('기사', `${n}명${nEx ? `<span class="text-[12px] font-bold text-gray-400"> · 제외 ${nEx}</span>` : ''}`) + tile('평균 달성률', `${avg}%`, avg >= SF_TARGET ? 'text-[#1E8E3E]' : 'text-[#C2410C]') + tile('85% 미달', `${under}명`, under ? 'text-[#FF3B30]' : 'text-gray-900')
         + tile(cur ? '오늘 올린 기사' : '총 업로드', cur ? `${todayN} / ${todayDisp.length}명` : `${st.reduce((a, s) => a + s.count, 0)}번`)
         + (sus ? tile('중복 의심 · 검증하기', `${sus}건`, 'text-[#B45309]', 'sfOpenDup()') : tile('중복 의심', '0건'));
-      document.getElementById('sfCards').innerHTML = n ? st.map(s => {
+      const hq = (SF.hq || '').trim().toLowerCase(), shown = hq ? st.filter(s => s.name.toLowerCase().includes(hq) || String(s.car || '').toLowerCase().includes(hq)) : st;
+      document.getElementById('sfCards').innerHTML = !n ? '' : !shown.length ? `<div class="col-span-full bg-white rounded-[22px] border border-gray-200/80 p-10 text-center text-[13px] text-gray-400">'${svEsc(SF.hq)}' 검색 결과가 없어요.</div>` : shown.map(s => {
         const ok = s.excluded || s.pct >= SF_TARGET || !s.op, col = s.excluded ? '#C7C7CC' : ok ? '#34C759' : '#FF9500';
         const lastT = s.last ? new Date(s.last).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '없음';
         const todayTag = !cur || s.excluded ? '' : !s.dispDates.has(today) ? '<span class="text-gray-400 font-bold">오늘 배차 없음</span> · ' : s.excDates.has(today) ? '<span class="text-[#007AFF] font-bold">오늘 예외</span> · ' : s.dates.has(today) ? '<span class="text-[#1E8E3E] font-bold">✓ 오늘 올림</span> · ' : '<span class="text-[#C2410C] font-bold">오늘 아직</span> · ';
@@ -18124,9 +18132,38 @@
           <div class="relative mt-2 h-2.5 rounded-full bg-gray-100 overflow-hidden"><i class="absolute left-0 top-0 bottom-0 rounded-full" style="width:${s.pct}%;background:${col}"></i><b class="absolute top-0 bottom-0 w-[2px] bg-gray-800/30" style="left:${SF_TARGET}%"></b></div>
           <div class="mt-2 text-[11px] text-gray-400 truncate">${s.excluded ? '<span class="text-gray-500 font-bold">완전 제외 중</span> · ' : ''}${todayTag}마지막 ${svEsc(lastT)}</div>
         </button>`;
-      }).join('') : `<div class="col-span-full bg-white rounded-[22px] border border-gray-200/80 p-10 text-center text-[13px] text-gray-400">이 달에 월임 배차 기사가 없어요.</div>`;
+      }).join('');
+      if (!n) document.getElementById('sfCards').innerHTML = `<div class="col-span-full bg-white rounded-[22px] border border-gray-200/80 p-10 text-center text-[13px] text-gray-400">이 달에 월임 배차 기사가 없어요.</div>`;
       if (SF.tab === 'driver') { sfRenderDriverList(); sfRenderPhotos(); }
       const _m = document.getElementById('sfExcModal'); if (!(_m && _m.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) sfRenderExc();
+    }
+    // ----- 홈화면 기사 검색 : 입력하면 카드가 바로 걸러지고, 아래에 추천 목록 (↑↓ · Enter · Esc) -----
+    let sfSugIdx = -1;
+    function sfHomeList() {
+      const q = (SF.hq || '').trim().toLowerCase(); if (!q) return [];
+      return sfStats(SF.ym, SF.uploads, SF.drivers).filter(s => s.name.toLowerCase().includes(q) || String(s.car || '').toLowerCase().includes(q))
+        .sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name, 'ko')).slice(0, 8);
+    }
+    function sfHomeInput(v) { SF.hq = v; sfSugIdx = -1; document.getElementById('sfHomeQx').classList.toggle('hidden', !v); sfRender(); sfHomeSug(true); }
+    function sfHomeSug(show) {
+      const box = document.getElementById('sfHomeSugBox'); if (!box) return;
+      const list = show ? sfHomeList() : [];
+      if (!list.length || (list.length === 1 && list[0].name === (SF.hq || '').trim())) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      box.innerHTML = list.map((s, i) => `<button type="button" onmousedown="event.preventDefault(); sfHomePick('${svEsc(s.name).replace(/'/g, "\\'")}')" class="w-full flex items-center gap-2.5 px-3 py-2 text-left ${i === sfSugIdx ? 'bg-blue-50' : 'hover:bg-gray-50'}">
+          <span class="w-7 h-7 rounded-full bg-blue-50 text-[#007AFF] flex items-center justify-center text-[12px] font-extrabold flex-none">${svEsc(s.name.charAt(0))}</span>
+          <span class="min-w-0 flex-1"><span class="block text-[13.5px] font-bold text-gray-900 truncate">${svEsc(s.name)}</span><span class="block text-[11px] text-gray-500 font-mono truncate">${svEsc(s.car || '-')}</span></span>
+          <span class="flex-none text-[12.5px] font-extrabold" style="color:${s.excluded || !s.op ? '#8E8E93' : s.pct >= SF_TARGET ? '#1E8E3E' : '#C2410C'}">${s.excluded ? '제외' : !s.op ? '-' : s.pct + '%'}</span>
+        </button>`).join('');
+      box.classList.remove('hidden');
+    }
+    function sfHomePick(name) { const i = document.getElementById('sfHomeQ'); i.value = name; SF.hq = name; sfSugIdx = -1; document.getElementById('sfHomeQx').classList.remove('hidden'); sfRender(); sfHomeSug(false); }
+    function sfHomeClear() { const i = document.getElementById('sfHomeQ'); i.value = ''; sfHomeInput(''); i.focus(); }
+    function sfHomeKey(e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      const list = sfHomeList();
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!list.length) return; e.preventDefault(); sfSugIdx = (sfSugIdx + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length; sfHomeSug(true); }
+      else if (e.key === 'Enter') { const p = list[sfSugIdx >= 0 ? sfSugIdx : 0]; if (p) { e.preventDefault(); sfHomePick(p.name); } }
+      else if (e.key === 'Escape') { if (SF.hq) sfHomeClear(); else e.target.blur(); }
     }
     function sfRenderDriverList() {
       const box = document.getElementById('sfDrvList'); if (!box) return;
