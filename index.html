@@ -2624,7 +2624,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.033</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.034</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -15686,7 +15686,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.033';
+    const APP_VER = 'v2.26.12.034';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15783,6 +15783,7 @@
       ['2026-12-15','031','안전관리 주간 보고를 팝업 대신 때때 알림(새로운 보고서가 있어요)으로, 누르면 때때 채팅창에 보고'],
       ['2026-12-15','032','안전관리 사진 업로드 가능 시간 (기본 00:00~10:00, 기사별 시간 일괄 설정), 업로드 외 시간 안내'],
       ['2026-12-15','033','안전관리 홈화면 기사 이름 검색 (추천 목록)'],
+      ['2026-12-15','034','안전관리 기사님 페이지 자동 업데이트 (열어 둔 옛 화면도 새 버전으로 자동 새로고침)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');

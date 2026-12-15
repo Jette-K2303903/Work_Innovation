@@ -583,7 +583,7 @@
         }
     </style>
     <!-- ▼ 안전관리 모듈 (driver/ 와 합칠 때 이 두 파일만 불러오면 됨) -->
-    <link rel="stylesheet" href="safety-module.css?v=2.26.12.032">
+    <link rel="stylesheet" href="safety-module.css?v=2.26.12.034">
 </head>
 <body>
 <div id="drv-app">
@@ -687,7 +687,7 @@
 <!-- 토스트 -->
 <div id="drv-toast" class="drv-toast" role="status" aria-live="polite"></div>
 
-<script src="safety-module.js?v=2.26.12.032"></script>
+<script src="safety-module.js?v=2.26.12.034"></script>
 <script>
 (function () {
     'use strict';
@@ -900,14 +900,14 @@
     function loadModule() {
         if (window.DrvSafety) return Promise.resolve(true);
         return new Promise(res => {
-            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.032&r=' + Date.now();
+            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.034&r=' + Date.now();
             sc.onload = () => res(!!window.DrvSafety); sc.onerror = () => res(false); document.head.appendChild(sc);
         });
     }
     function renderHome() {
         $('#drv-home-name').textContent = S.session.name; $('#drv-home-hon').textContent = CONFIG.HONORIFIC;
         if (S.mod) S.mod.destroy();
-        S.mod = window.DrvSafety.mount($('#drv-sf-root'), { sb: S.sb, session: S.session, readonly: !!S.session.admin, honorific: CONFIG.HONORIFIC, toast, showHUD, hideHUD });
+        S.mod = window.DrvSafety.mount($('#drv-sf-root'), { sb: S.sb, session: S.session, readonly: !!S.session.admin, honorific: CONFIG.HONORIFIC, toast, showHUD, hideHUD, beforeUpload: async () => !(await verCheck()) });
         setTimeout(ntShow, 300);
     }
 
@@ -983,7 +983,30 @@
         S.session = null; searchInput.value = ''; loginEl.classList.remove('is-searching'); renderList(); showScreen('drv-login');
     }
     $('#drv-exit').addEventListener('click', logout);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.mod) S.mod.reload(); });
+    /* ---------- 자동 업데이트 : 새 버전이 올라가 있으면 열어 둔 옛 화면도 알아서 새로 열기 ----------
+       화면으로 돌아올 때 · 5분마다 · 사진 올리기 직전에 서버의 최신 페이지 버전을 확인 (로그인은 그대로 유지) */
+    const PAGE_VER = '2.26.12.034';
+    async function verCheck() {
+        if (S.session && S.session.admin) return false;
+        try {
+            const res = await fetch(location.pathname + '?_vc=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) return false;
+            const m = /safety-module\.js\?v=([\d.]+)/.exec(await res.text());
+            if (!m || m[1] === PAGE_VER) return false;
+            try {                                                            // 같은 버전으로 1분 안에 두 번 새로고침하지 않음 (캐시가 남은 경우)
+                const g = JSON.parse(sessionStorage.getItem('drv_sf_reload') || 'null');
+                if (g && g.v === m[1] && Date.now() - g.t < 60000) return false;
+                sessionStorage.setItem('drv_sf_reload', JSON.stringify({ v: m[1], t: Date.now() }));
+            } catch (e) {}
+            showHUD('새 버전으로 바꾸는 중');
+            setTimeout(() => location.reload(), 600);
+            return true;
+        } catch (e) { return false; }
+    }
+    document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { if (await verCheck()) return; if (S.mod) S.mod.reload(); } });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) verCheck(); });
+    setInterval(() => { if (document.visibilityState === 'visible') verCheck(); }, 5 * 60000);
+    setTimeout(verCheck, 3000);
 
     /* ---------- 관리자 보기 : 메인 사이트(사무실 로그인) 안의 미리보기에서만 · driver 와 같은 방식 ----------
        safety/?admin=1&name=기사명  +  부모 창이 사무실 로그인 상태임을 확인해 줘야 진입 (업로드는 막음) */

@@ -254,6 +254,7 @@
         }
         async function upload() {
             if (!canPick() || !st.picks.length) return;
+            if (o.beforeUpload && !(await o.beforeUpload())) return;          // 새 버전이 있으면 화면을 새로 열고 멈춤 (옛 코드로 올리지 않게)
             st.busy = true; renderPicks();
             const n = st.picks.length, urls = [], ym = kst().slice(0, 7);
             try {
