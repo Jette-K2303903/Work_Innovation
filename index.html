@@ -2624,7 +2624,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.034</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.035</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -3343,6 +3343,11 @@
       const sbFetch = async (input, init) => {
         const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
         const url = String(typeof input === 'string' ? input : (input && input.url) || '');
+        // 게스트(보기 전용) : 저장 · 수정 · 삭제 · 업로드 요청을 서버로 보내지 않음 (읽기용 함수 · 목록 조회만 허용)
+        if (window.__guestRO && !/^(GET|HEAD|OPTIONS)$/.test(method) && !/\/rest\/v1\/rpc\/(verify_login|safety_dispatch_days|safety_precheck|safety_window|safety_week_stats)(\?|$)|\/storage\/v1\/object\/(list|sign)\//.test(url)) {
+          try { const t = Date.now(); if (!window.__guestToastAt || t - window.__guestToastAt > 3000) { window.__guestToastAt = t; showIosAutoToast('게스트 계정은 볼 수만 있어요. 저장 · 수정 · 삭제는 되지 않아요.'); } } catch (e) {}
+          return new Response(JSON.stringify({ message: '게스트 계정은 볼 수만 있어요', code: 'GUEST_READ_ONLY', details: '', hint: '', error: 'GUEST_READ_ONLY', statusCode: '403' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+        }
         if (method !== 'GET' || !/\/rest\/v1\//.test(url)) return fetch(input, init);
         let lastErr = null;
         for (let k = 0; k < 3; k++) {
@@ -5417,6 +5422,23 @@
     let isLoggedIn = false;
     let targetLoginRole = 'office';
     let officeDisplayMode = 'pc';
+    // 게스트 : 사무실 화면을 모두 볼 수 있지만 저장 · 수정 · 삭제 불가 · 로그인 10분 뒤 알림 없이 자동 로그아웃
+    const GUEST_MS = 10 * 60 * 1000;
+    let isGuest = false, guestUntil = 0, guestTimer = 0;
+    function startGuest(until) {
+      isGuest = true; window.__guestRO = true; guestUntil = until;
+      clearTimeout(guestTimer); guestTimer = setTimeout(guestExpire, Math.max(0, until - Date.now()));
+    }
+    function stopGuest() { isGuest = false; window.__guestRO = false; guestUntil = 0; clearTimeout(guestTimer); }
+    function guestExpire() {
+      if (!isGuest) return;
+      if (Date.now() < guestUntil - 500) { clearTimeout(guestTimer); guestTimer = setTimeout(guestExpire, guestUntil - Date.now()); return; }
+      stopGuest();
+      isLoggedIn = false; currentRole = 'field'; officeDisplayMode = 'mobile';
+      try { if (typeof ibToggle === 'function' && ib.open) ibToggle(false); } catch (e) {}
+      applyRoleState(); sessionSave();
+      try { resetToHome(); } catch (e) {}
+    }
 
     const loginModal = document.getElementById('loginModal');
     const loginModalBox = document.getElementById('loginModalBox');
@@ -5567,7 +5589,7 @@
       if (loginSubmitBtn) loginSubmitBtn.disabled = true;
       if (loginSubmitLabel) loginSubmitLabel.textContent = '인증 중...';
 
-      let isSuccess = false;
+      let isSuccess = false, guestLogin = false;
 
       try {
         if (supabaseClient) {
@@ -5583,6 +5605,9 @@
             showToastNotification('서버 오류', 'Supabase 인증 함수를 호출하지 못했습니다.', 'warning');
           } else if (data === true) {
             isSuccess = true;
+          } else if (targetLoginRole === 'office') {
+            const g = await supabaseClient.rpc('verify_login', { p_role: 'guest', p_password: inputPw });
+            if (!g.error && g.data === true) { isSuccess = true; guestLogin = true; }
           }
         } else {
           showToastNotification('연결 설정 필요', 'Supabase에 연결되지 않아 로그인할 수 없습니다. 접속 설정을 확인해주세요.', 'warning');
@@ -5598,10 +5623,11 @@
       if (isSuccess) {
         currentRole = targetLoginRole;
         isLoggedIn = true;
+        if (guestLogin) startGuest(Date.now() + GUEST_MS); else stopGuest();
         sessionLastActivity = Date.now();
         sessionRestoredAge = null;
         closeLoginModal();
-        if (targetLoginRole === 'office') { runRetentionPurge(); setTimeout(() => sfWeeklyShow(false), 2500); }
+        if (targetLoginRole === 'office' && !guestLogin) { runRetentionPurge(); setTimeout(() => sfWeeklyShow(false), 2500); }
 
         if (currentRole === 'office') {
           applyRoleState();
@@ -5643,6 +5669,7 @@
       document.addEventListener(evt, markSessionActivity, { passive: true, capture: true }));
     function checkSessionIdle() {
       if (!isLoggedIn) return;
+      if (isGuest) { if (Date.now() >= guestUntil) guestExpire(); return; }
       const limit = SESSION_IDLE_LIMIT_MS[currentRole] || SESSION_IDLE_LIMIT_MS.field;
       if (Date.now() - sessionLastActivity < limit) return;
       const hours = limit / 3600000;
@@ -5665,7 +5692,7 @@
     function sessionSave() {
       try {
         if (!isLoggedIn) { localStorage.removeItem(SESSION_STORE_KEY); return; }
-        localStorage.setItem(SESSION_STORE_KEY, JSON.stringify({ role: currentRole, mode: officeDisplayMode, last: sessionLastActivity }));
+        localStorage.setItem(SESSION_STORE_KEY, JSON.stringify({ role: currentRole, mode: officeDisplayMode, last: sessionLastActivity, guest: isGuest ? guestUntil : 0 }));
       } catch (e) { /* 저장 불가 환경에서는 유지 기능만 동작하지 않음 */ }
     }
     function sessionRestore() {
@@ -5674,6 +5701,7 @@
         if (!j || (j.role !== 'office' && j.role !== 'field') || !j.last) return;
         const age = Date.now() - j.last;
         if (age < 0 || age > sessionKeepMs(j.role)) { localStorage.removeItem(SESSION_STORE_KEY); return; }
+        if (j.guest) { if (!(j.guest > Date.now())) { localStorage.removeItem(SESSION_STORE_KEY); return; } startGuest(j.guest); }   // 게스트 : 10분이 지났으면 복원 안 함
         isLoggedIn = true; currentRole = j.role;
         officeDisplayMode = (j.role === 'office' && j.mode === 'pc') ? 'pc' : 'mobile';
         sessionLastActivity = j.last; sessionRestoredAge = age;
@@ -5698,6 +5726,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSessionIdle(); });
 
     function applyRoleState() {
+      if (!isLoggedIn && isGuest) stopGuest();
       if (isLoggedIn && officeDisplayMode === 'pc') {
         document.body.classList.add('office-mode');
       } else {
@@ -5714,7 +5743,7 @@
       }
 
       if (isLoggedIn && currentRole === 'office') {
-        if (userRoleTitle) userRoleTitle.textContent = '사무실 담당자 모드';
+        if (userRoleTitle) userRoleTitle.textContent = isGuest ? '게스트 모드 (보기 전용)' : '사무실 담당자 모드';
         if (userRoleSub) userRoleSub.textContent = officeDisplayMode === 'pc' ? 'PC 최적화 통합 시스템' : '모바일 최적화 통합 시스템';
         if (userRoleAvatar) userRoleAvatar.className = 'w-10 h-10 rounded-full bg-blue-100 text-[#007AFF] flex items-center justify-center font-bold';
         if (officeGearBtn) {
@@ -8049,7 +8078,7 @@
     sessionRestore();   // 새로고침 전 로그인 상태 복원
     trackLoad(settingsLoadAll()).finally(() => {
       sessionRevalidateAfterSettings();
-      if (isLoggedIn && currentRole === 'office') { runRetentionPurge(); setTimeout(() => sfWeeklyShow(false), 2500); }   // 새로고침으로 복원된 사무실 로그인도 유지기간 정리 · 주간 보고
+      if (isLoggedIn && currentRole === 'office' && !isGuest) { runRetentionPurge(); setTimeout(() => sfWeeklyShow(false), 2500); }   // 새로고침으로 복원된 사무실 로그인도 유지기간 정리 · 주간 보고
       setTimeout(checkAndShowActiveNotice, 300);
     });
 
@@ -15686,7 +15715,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.034';
+    const APP_VER = 'v2.26.12.035';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15784,6 +15813,7 @@
       ['2026-12-15','032','안전관리 사진 업로드 가능 시간 (기본 00:00~10:00, 기사별 시간 일괄 설정), 업로드 외 시간 안내'],
       ['2026-12-15','033','안전관리 홈화면 기사 이름 검색 (추천 목록)'],
       ['2026-12-15','034','안전관리 기사님 페이지 자동 업데이트 (열어 둔 옛 화면도 새 버전으로 자동 새로고침)'],
+      ['2026-12-15','035','게스트 로그인 (사무실 담당자 탭, 보기 전용, 10분 후 자동 로그아웃)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
