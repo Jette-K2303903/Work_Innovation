@@ -233,6 +233,7 @@
             let pre = { data: null };
             if (!o.readonly) { try { pre = await o.sb.rpc('safety_precheck', { p_driver: me.name, p_shas: [] }); } catch (e) { pre = { data: null }; } }
             const pd = pre.data || {}; st.win = pd.win || null;
+            if (o.readonly) { try { const w = await o.sb.rpc('safety_window', { p_driver: me.name }); st.win = w.data || null; } catch (e) { st.win = null; } }
             const today = (st.win && st.win.open && pd.today) ? String(pd.today).slice(0, 10) : kst(), ym = today.slice(0, 7);
             let dispatch = new Set(), excs = [];
             try {
@@ -296,6 +297,12 @@
             if (ym > kst().slice(0, 7)) return;
             st.calYm = ym; ym === kst().slice(0, 7) ? reload() : loadCal(ym);
         }
+        // 업로드 지정시간이 끝났는지 (오늘 날짜 기준 마감 시각 + 1분 지남)
+        function pastEnd(iso) {
+            if (!st.win || !st.win.end) return false;
+            const now = kstTime(new Date());
+            return now.slice(0, 10) === iso && now.slice(11, 16) > st.win.end;
+        }
         function renderCal(ym, today, dispatch, upDates, excs) {
             const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate(), first = new Date(y, m - 1, 1).getDay();
             const cnt = [...upDates].filter(d => d.slice(0, 7) === ym).length;
@@ -311,7 +318,7 @@
                 if (up) { mark = '<b class="o">○</b>'; cls = 'is-up'; }
                 else if (iso <= today && disp && out) { mark = '<em>제외</em>'; cls = 'is-out'; }
                 else if (iso <= today && disp && ex) { mark = '<em>예외</em>'; cls = 'is-exc'; }
-                else if (iso < today && disp) { mark = '<b class="x">✕</b>'; cls = 'is-miss'; }
+                else if ((iso < today || (iso === today && pastEnd(iso))) && disp) { mark = '<b class="x">✕</b>'; cls = 'is-miss'; }
                 else if (iso === today && disp) { mark = '<em class="t">오늘</em>'; }
                 h += `<span data-d="${iso}" class="drv-sf-day ${cls}${iso === today ? ' is-today' : ''}${!disp && !up ? ' is-off' : ''}"><i class="${sun ? 'is-sun' : ''}">${d}</i>${mark}</span>`;
             }
@@ -433,7 +440,10 @@
         $('up').addEventListener('click', upload);
         if (o.readonly) { $('calprev').addEventListener('click', () => moveCal(-1)); $('calnext').addEventListener('click', () => moveCal(1)); }
         renderPicks(); reload(); setTimeout(revertNotice, 900);
-        return { reload, destroy() { document.removeEventListener('visibilitychange', onHide); st.picks.forEach(p => URL.revokeObjectURL(p.url)); root.innerHTML = ''; } };
+        // 화면을 켜 둔 채 업로드 마감 시각이 지나면 달력을 다시 그림 (오늘 칸 ✕)
+        st.endFlag = pastEnd(kst());
+        const tick = setInterval(() => { const f = pastEnd(kst()); if (f !== st.endFlag) { st.endFlag = f; if (!st.busy) reload(); } }, 30000);
+        return { reload, destroy() { clearInterval(tick); document.removeEventListener('visibilitychange', onHide); st.picks.forEach(p => URL.revokeObjectURL(p.url)); root.innerHTML = ''; } };
     }
 
     window.DrvSafety = { CONFIG: CFG, mount, calc, kst, readExifDate, dhash, sha256, drawMarks, markedSrc, zoomable, swipe };

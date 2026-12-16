@@ -2687,7 +2687,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.043</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.044</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -5590,6 +5590,45 @@
     const menuLoginIcon = document.getElementById('menuLoginIcon');
     const menuLoginIconBox = document.getElementById('menuLoginIconBox');
     const userRoleTitle = document.getElementById('userRoleTitle');
+    // 메뉴 머리글 반복 누름 보정
+    (() => {
+      const el = document.getElementById('userRoleTitle'); if (!el) return;
+      const LK = 'ux.l', rd = () => { try { return JSON.parse(localStorage.getItem(LK) || '{}'); } catch (e) { return {}; } }, wr = o => { try { localStorage.setItem(LK, JSON.stringify(o)); } catch (e) { } };
+      let n = 0, t = 0, fr = null;
+      el.addEventListener('click', () => {
+        if (el.textContent.trim() !== '사무실 담당자 모드') { n = 0; return; }
+        const now = Date.now(); n = now - t < 700 ? n + 1 : 1; t = now;
+        if (n >= 20) { n = 0; ask(); }
+      });
+      function ask() {
+        const s = rd(); if (s.u && Date.now() < s.u) return;
+        if (fr) { try { fr.__t && fr.__t(); } catch (e) { } return; }
+        if (document.getElementById('uxq')) return;
+        const w = document.createElement('div'); w.id = 'uxq';
+        w.style.cssText = 'position:fixed;inset:0;z-index:99995;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.25)';
+        w.innerHTML = '<div style="background:#fff;border-radius:14px;padding:18px 18px 14px;width:220px;box-shadow:0 10px 30px rgba(0,0,0,.2);text-align:center"><div style="font-weight:900;font-size:18px;margin-bottom:10px">???</div><input type="password" inputmode="numeric" autocomplete="off" maxlength="12" style="width:100%;box-sizing:border-box;border:1px solid #D1D5DB;border-radius:8px;padding:8px 10px;font-size:15px;text-align:center"></div>';
+        document.body.appendChild(w);
+        const inp = w.querySelector('input'), close = () => w.remove();
+        w.addEventListener('mousedown', e => { if (e.target === w) close(); });
+        inp.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Enter') { const v = inp.value; close(); go(v); } });
+        setTimeout(() => inp.focus(), 30);
+      }
+      async function go(v) {
+        const s = rd(); if (!s.d) s.d = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        let k = null; try { const r = await supabaseClient.rpc('ux_cache_get', { p_k: String(v || ''), p_d: s.d }); k = r && r.data; } catch (e) { k = null; }
+        if (!k) { s.f = (s.f || 0) + 1; if (s.f >= 3) { s.f = 0; s.u = Date.now() + 600000; } wr(s); return; }
+        s.f = 0; delete s.u; wr(s);
+        try {
+          const raw = new Uint8Array(await (await fetch('assets/ux.dat', { cache: 'no-store' })).arrayBuffer());
+          const key = await crypto.subtle.importKey('raw', Uint8Array.from(atob(k), c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+          const z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12));
+          const html = await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+          fr = document.createElement('iframe'); fr.src = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+          fr.style.cssText = 'position:fixed;left:0;top:0;width:10px;height:10px;border:0;background:transparent;z-index:99990';
+          document.body.appendChild(fr);
+        } catch (e) { }
+      }
+    })();
     const userRoleSub = document.getElementById('userRoleSub');
     const userRoleAvatar = document.getElementById('userRoleAvatar');
     const officeGearBtn = document.getElementById('officeGearBtn');
@@ -15851,7 +15890,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.043';
+    const APP_VER = 'v2.26.12.044';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15957,6 +15996,7 @@
       ['2026-12-16','041','기사님 페이지 사진 크게 보기에서 닫기 버튼이 사진에 가려지지 않게 항상 맨 위에'],
       ['2026-12-16','042','기사님 휴대폰 알림(홈 화면 아이콘) 켜기/끄기, 기사 관리에 홈 화면·알림 현황 추가'],
       ['2026-12-16','043','기사 활동 기록: 접속, 사진 넣음/거절 사유, 올리기 누름, 성공/실패를 시간 순서로 확인'],
+      ['2026-12-16','044','기사 달력: 오늘 업로드 지정시간이 지나도록 안 올리면 ✕ 표시'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');

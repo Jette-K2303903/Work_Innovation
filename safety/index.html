@@ -601,7 +601,7 @@
         }
     </style>
     <!-- ▼ 안전관리 모듈 (driver/ 와 합칠 때 이 두 파일만 불러오면 됨) -->
-    <link rel="stylesheet" href="safety-module.css?v=2.26.12.043">
+    <link rel="stylesheet" href="safety-module.css?v=2.26.12.044">
 </head>
 <body>
 <div id="drv-app">
@@ -715,7 +715,7 @@
 <!-- 토스트 -->
 <div id="drv-toast" class="drv-toast" role="status" aria-live="polite"></div>
 
-<script src="safety-module.js?v=2.26.12.043"></script>
+<script src="safety-module.js?v=2.26.12.044"></script>
 <script>
 (function () {
     'use strict';
@@ -930,7 +930,7 @@
     function loadModule() {
         if (window.DrvSafety) return Promise.resolve(true);
         return new Promise(res => {
-            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.043&r=' + Date.now();
+            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.044&r=' + Date.now();
             sc.onload = () => res(!!window.DrvSafety); sc.onerror = () => res(false); document.head.appendChild(sc);
         });
     }
@@ -1147,7 +1147,7 @@
     $('#drv-exit').addEventListener('click', logout);
     /* ---------- 자동 업데이트 : 새 버전이 올라가 있으면 열어 둔 옛 화면도 알아서 새로 열기 ----------
        화면으로 돌아올 때 · 5분마다 · 사진 올리기 직전에 서버의 최신 페이지 버전을 확인 (로그인은 그대로 유지) */
-    const PAGE_VER = '2.26.12.043';
+    const PAGE_VER = '2.26.12.044';
     async function verCheck() {
         if (S.session && S.session.admin) return false;
         try {
