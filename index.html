@@ -1295,6 +1295,7 @@
               <p id="sfDriverUrl" class="truncate text-[13px] font-semibold text-gray-800 select-all"></p>
             </div>
             <button type="button" onclick="sfOpenSet()" title="사진 업로드 가능 시간 · 기사 공지(안전)" class="flex-none px-3 py-2 rounded-xl bg-amber-50 text-amber-700 text-[12px] font-bold active:scale-[0.97] transition-transform flex items-center gap-1"><i class="ph-bold ph-gear-six"></i>설정</button>
+            <button type="button" onclick="sfOpenPush()" title="기사님 홈 화면 아이콘 사용 · 알림 받기 현황" class="flex-none px-3 py-2 rounded-xl bg-blue-50 text-[#007AFF] text-[12px] font-bold active:scale-[0.97] transition-transform flex items-center gap-1"><i class="ph-bold ph-bell-ringing"></i>홈 화면·알림</button>
             <button type="button" onclick="sfCopyUrl()" class="flex-none px-3 py-2 rounded-xl bg-gray-100 text-gray-800 text-[12px] font-bold active:scale-[0.97] transition-transform">복사</button>
             <button type="button" onclick="window.open(SF_PUBLIC_URL, '_blank')" class="flex-none px-3 py-2 rounded-xl bg-[#007AFF] text-white text-[12px] font-bold active:scale-[0.97] transition-transform">열기</button>
           </div>
@@ -1356,6 +1357,17 @@
           <button type="button" onclick="sfCloseExc()" class="flex-none w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
         </div>
         <div id="sfExcModalBody" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>
+      </div>
+    </div>
+
+    <!-- 안전관리 홈 화면·알림 현황 : 기사님이 홈 화면 아이콘으로 들어온 기록 · 알림 받기 (safety_push_status) -->
+    <div id="sfPushModal" class="hidden fixed inset-0 z-[45] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if (event.target === this) sfClosePush()">
+      <div class="bg-[#F2F2F7] rounded-[24px] shadow-2xl w-full max-w-[980px] max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between gap-2 px-5 py-3.5 bg-white border-b border-gray-200/80">
+          <div class="min-w-0"><h3 class="text-[17px] font-bold text-gray-900 tracking-tight">홈 화면·알림 현황</h3><p class="text-[11.5px] text-gray-500 truncate">기사님이 홈 화면 아이콘으로 들어온 기록과 알림 설정이에요.</p></div>
+          <button type="button" onclick="sfClosePush()" aria-label="닫기" class="flex-none w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
+        </div>
+        <div id="sfPushBody" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>
       </div>
     </div>
 
@@ -2657,7 +2669,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.041</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.042</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -3377,7 +3389,7 @@
         const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
         const url = String(typeof input === 'string' ? input : (input && input.url) || '');
         // 게스트(보기 전용) : 저장 · 수정 · 삭제 · 업로드 요청을 서버로 보내지 않음 (읽기용 함수 · 목록 조회만 허용)
-        if (window.__guestRO && !/^(GET|HEAD|OPTIONS)$/.test(method) && !/\/rest\/v1\/rpc\/(verify_login|safety_dispatch_days|safety_precheck|safety_window|safety_week_stats)(\?|$)|\/storage\/v1\/object\/(list|sign)\//.test(url)) {
+        if (window.__guestRO && !/^(GET|HEAD|OPTIONS)$/.test(method) && !/\/rest\/v1\/rpc\/(verify_login|safety_dispatch_days|safety_precheck|safety_window|safety_week_stats|safety_push_status)(\?|$)|\/storage\/v1\/object\/(list|sign)\//.test(url)) {
           try { const t = Date.now(); if (!window.__guestToastAt || t - window.__guestToastAt > 3000) { window.__guestToastAt = t; showIosAutoToast('게스트 계정은 볼 수만 있어요. 저장 · 수정 · 삭제는 되지 않아요.'); } } catch (e) {}
           return new Response(JSON.stringify({ message: '게스트 계정은 볼 수만 있어요', code: 'GUEST_READ_ONLY', details: '', hint: '', error: 'GUEST_READ_ONLY', statusCode: '403' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
         }
@@ -15821,7 +15833,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.041';
+    const APP_VER = 'v2.26.12.042';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15925,6 +15937,7 @@
       ['2026-12-16','038','안전관리 기사 관리 사진 보기에서 좌우 화살표로 다음 날, 다음 기사 사진까지 이어서 넘기기'],
       ['2026-12-16','040','안전관리 기사 관리 사진 보기에서 마우스 휠 확대 축소와 끌어서 이동, 기사님 페이지 공지 사진 크게 보기를 새 창 대신 화면 안에서'],
       ['2026-12-16','041','기사님 페이지 사진 크게 보기에서 닫기 버튼이 사진에 가려지지 않게 항상 맨 위에'],
+      ['2026-12-16','042','기사님 휴대폰 알림(홈 화면 아이콘) 켜기/끄기, 기사 관리에 홈 화면·알림 현황 추가'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -18526,6 +18539,71 @@
       sfDupRender(); sfRender();
       if (first < 0) setTimeout(() => { sfCloseDup(); showToastNotification('중복 검증', '중복 의심 사진을 모두 검증했어요.', 'success'); }, 600);
     }
+    // ----- 홈 화면·알림 현황 : 기사님 페이지(safety)를 홈 화면 아이콘으로 연 기록 + 알림 받기 켜짐 여부 -----
+    //  아이콘 사용 = 아이콘으로 한 번 이상 들어옴 (마지막 날짜) · 알림 = 켜짐 / 꺼짐 / 차단됨(휴대폰 설정에서 막힘)
+    //  알림이 실패(404/410)하면 서버가 자동으로 꺼짐 처리
+    const SF_DEV_NAME = { ios: '아이폰', galaxy: '갤럭시', android: '안드로이드', pc: 'PC' };
+    const sfPushEsc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    async function sfOpenPush() {
+      SF.pushQ = ''; SF.pushF = 'all';
+      document.getElementById('sfPushModal').classList.remove('hidden');
+      document.getElementById('sfPushBody').innerHTML = '<div class="py-10 text-center text-[13px] text-gray-400">불러오는 중...</div>';
+      try {
+        const [st] = await Promise.all([
+          supabaseClient.rpc('safety_push_status'),
+          SF.drivers.length ? null : sfLoadDrivers().then(d => { SF.drivers = d; })
+        ]);
+        if (st && st.error) throw st.error;
+        SF.pushSt = new Map(((st && st.data) || []).map(r => [String(r.driver_name || '').trim(), r]));
+      } catch (e) {
+        document.getElementById('sfPushBody').innerHTML = `<div class="py-10 text-center text-[13px] text-red-500">불러오지 못했어요: ${sfPushEsc(dbErrorMessage(e))}</div>`;
+        return;
+      }
+      sfRenderPush();
+    }
+    function sfClosePush() { document.getElementById('sfPushModal').classList.add('hidden'); }
+    function sfPushRows() {
+      return SF.drivers.map(d => {
+        const r = SF.pushSt.get(d.name) || {};
+        const icon = !!r.icon_last_at;
+        const noti = !icon ? '' : r.push_on ? 'on' : r.perm === 'denied' ? 'blocked' : 'off';
+        return { name: d.name, car: d.car, dev: SF_DEV_NAME[r.platform] || '—', icon, last: r.icon_last_at, noti };
+      }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    }
+    function sfPushSet(k, v) { SF[k] = v; sfRenderPush(); }
+    function sfRenderPush() {
+      const box = document.getElementById('sfPushBody'); if (!box) return;
+      const all = sfPushRows(), q = (SF.pushQ || '').trim().toLowerCase();
+      const cnt = { all: all.length, icon: all.filter(r => r.icon).length, on: all.filter(r => r.noti === 'on').length, off: all.filter(r => r.noti === 'off' || r.noti === 'blocked').length };
+      const rows = all.filter(r => (SF.pushF === 'noicon' ? !r.icon : SF.pushF === 'off' ? (r.noti === 'off' || r.noti === 'blocked') : true) && (!q || r.name.toLowerCase().includes(q)));
+      const pill = (t, cls) => `<span class="inline-flex items-center h-[26px] px-2.5 rounded-full text-[12.5px] font-bold ${cls}">${t}</span>`;
+      const md = v => { const k = new Date(new Date(v).getTime() + 9 * 3600000); return `${String(k.getUTCMonth() + 1).padStart(2, '0')}/${String(k.getUTCDate()).padStart(2, '0')}`; };
+      const stat = (k, v, c) => `<div class="flex-1 min-w-[120px] bg-white rounded-2xl px-4 py-3"><p class="text-[12.5px] font-semibold text-gray-500">${k}</p><p class="mt-1 text-[26px] font-extrabold ${c}">${v}<span class="ml-0.5 text-[14px] font-semibold text-gray-500">명</span></p></div>`;
+      const chip = (k, t) => `<button type="button" onclick="sfPushSet('pushF','${k}')" aria-pressed="${SF.pushF === k}" class="h-[34px] px-3.5 rounded-full text-[13px] font-bold ${SF.pushF === k ? 'bg-gray-900 text-white' : 'bg-white text-gray-700'}">${t}</button>`;
+      const tr = rows.map(r => `<tr class="border-b border-gray-100 last:border-0">
+          <td class="px-3.5 h-[52px] text-[14px] font-bold text-gray-900 whitespace-nowrap">${sfPushEsc(r.name)}<span class="ml-1.5 text-[12px] font-medium text-gray-400">${sfPushEsc(String(r.car || '').slice(-4))}</span></td>
+          <td class="px-3.5 text-[14px] text-gray-700 whitespace-nowrap">${r.dev}</td>
+          <td class="px-3.5 whitespace-nowrap">${r.icon ? pill('사용 중', 'bg-green-50 text-green-700') + `<span class="ml-1.5 text-[12px] text-gray-500">마지막 ${md(r.last)}</span>` : pill('미사용', 'bg-gray-100 text-gray-500')}</td>
+          <td class="px-3.5 whitespace-nowrap">${r.noti === 'on' ? pill('켜짐', 'bg-blue-50 text-blue-700') : r.noti === 'off' ? pill('꺼짐', 'bg-gray-100 text-gray-700') : r.noti === 'blocked' ? pill('차단됨', 'bg-amber-50 text-amber-700') + '<span class="ml-1.5 text-[12px] text-gray-500">휴대폰 설정에서 막힘</span>' : '<span class="text-[13px] text-gray-400">—</span>'}</td>
+        </tr>`).join('');
+      box.innerHTML = `<div class="space-y-3">
+        <div class="flex flex-wrap gap-2.5">${stat('전체 기사', cnt.all, 'text-gray-900')}${stat('아이콘 사용', cnt.icon, 'text-green-700')}${stat('알림 켜짐', cnt.on, 'text-blue-700')}${stat('알림 꺼짐·차단', cnt.off, 'text-amber-700')}</div>
+        <div class="flex flex-wrap items-center gap-2">${chip('all', '전체')}${chip('noicon', '아이콘 미사용')}${chip('off', '알림 꺼짐·차단')}
+          <label class="ml-auto relative flex items-center"><span class="sr-only">기사 검색</span><i class="ph-bold ph-magnifying-glass absolute left-3 text-gray-400"></i>
+            <input id="sfPushQ" type="search" value="${sfPushEsc(SF.pushQ || '')}" placeholder="기사 이름" oninput="SF.pushQ = this.value; sfRenderPushKeep()" class="w-[220px] h-9 pl-8 pr-3 rounded-[10px] border border-gray-300 bg-white text-[13.5px] outline-none focus:border-[#007AFF]"></label>
+        </div>
+        <div class="bg-white rounded-2xl overflow-x-auto">
+          <table class="w-full border-collapse"><thead><tr class="bg-[#F7F7FA] border-b border-gray-200 text-left text-[12.5px] font-bold text-gray-500">
+            <th scope="col" class="px-3.5 h-10 w-[180px]">기사</th><th scope="col" class="px-3.5 w-[110px]">기종</th><th scope="col" class="px-3.5 w-[260px]">홈 화면 아이콘</th><th scope="col" class="px-3.5">알림</th></tr></thead>
+          <tbody>${tr || '<tr><td colspan="4" class="py-10 text-center text-[13px] text-gray-400">해당하는 기사가 없어요</td></tr>'}</tbody></table>
+        </div></div>`;
+    }
+    function sfRenderPushKeep() {                                           // 검색 입력 중 다시 그려도 글자 입력이 끊기지 않게
+      const el = document.getElementById('sfPushQ'), pos = el ? el.selectionStart : null;
+      sfRenderPush();
+      const n = document.getElementById('sfPushQ'); if (n) { n.focus(); if (pos != null) try { n.setSelectionRange(pos, pos); } catch (e) {} }
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = document.getElementById('sfPushModal'); if (m && !m.classList.contains('hidden')) sfClosePush(); } });
     // ----- 설정 : 사진 업로드 가능 시간 (기본 + 기사별 · 여러 기사 일괄) · 기사 공지(안전) -----
     //  기본 = app_settings.safety_upload_window {start, end} (없으면 00:00~10:00)
     //  기사별 = safety_upload_rules (기본 대신 이 시간) · 시작이 끝보다 늦으면 전날 시작 (예: 18:00~10:00)

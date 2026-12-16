@@ -356,7 +356,7 @@
             try {
                 const r = await o.sb.from(CFG.DEL_TABLE).select('id, upload_date, photo_urls, reason, marks, deleted_at, driver_seen_at').eq('driver_name', me.name).is('driver_seen_at', null).order('upload_date', { ascending: true });
                 const today = kst();
-                list = (r.data || []).filter(x => !x.driver_seen_at && kst(new Date(x.deleted_at)) < today);
+                list = (r.data || []).filter(x => !x.driver_seen_at && (o.revertNow || kst(new Date(x.deleted_at)) < today));   // 알림을 눌러 들어오면 당일 처리분도 바로
             } catch (e) { return; }
             const next = async () => {
                 const d = list.shift(); if (!d) return;

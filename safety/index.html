@@ -8,6 +8,10 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="format-detection" content="telephone=no">
+    <meta name="apple-mobile-web-app-title" content="안전점검">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <meta property="og:type" content="website">
     <meta property="og:title" content="제때 밀양센터 차량 안전 점검">
     <meta property="og:description" content="제때 밀양센터 안전관리 홈페이지">
@@ -388,6 +392,20 @@
         .drv-toast { position: fixed; z-index: 980; top: calc(14px + var(--sat)); left: 50%; display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 32px - var(--sal) - var(--sar)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 12px 18px; border-radius: 999px; background: rgba(255,255,255,.95); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--drv-primary); box-shadow: 0 10px 30px rgba(0,0,0,.12); font-size: 14px; font-weight: 900; color: var(--drv-primary); transform: translate(-50%, -140%); opacity: 0; transition: transform .5s var(--drv-spring), opacity .3s var(--drv-ease); pointer-events: none; }
         .drv-toast.is-show { transform: translate(-50%, 0); opacity: 1; }
         .drv-toast.is-green { border-color: var(--drv-green); color: #15803D; }
+        /* 알림 받기 (홈 화면 아이콘으로 들어왔을 때만) */
+        .drv-push { background: #fff; border-radius: 20px; padding: 14px 14px 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+        .drv-push[hidden] { display: none; }
+        .drv-push-row { display: flex; align-items: center; gap: 12px; }
+        .drv-push-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; background: #F2F2F7; color: #8E8E93; display: flex; align-items: center; justify-content: center; }
+        .drv-push.is-on .drv-push-ico { background: #E6F0FF; color: var(--drv-primary); }
+        .drv-push-label { flex: 1; min-width: 0; font-size: 18px; font-weight: 900; color: #1C1C1E; }
+        .drv-switch { position: relative; flex: none; width: 56px; height: 34px; border: 0; border-radius: 17px; background: #D1D1D6; padding: 0; transition: background .25s var(--drv-ease); }
+        .drv-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .3s var(--drv-spring); }
+        .drv-switch[aria-checked="true"] { background: #34C759; }
+        .drv-switch[aria-checked="true"]::after { transform: translateX(22px); }
+        .drv-switch:disabled { opacity: .55; }
+        .drv-push-msg { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #FFF4E5; color: #9A4A00; font-size: 14px; font-weight: 800; line-height: 1.45; }
+        .drv-push-msg[hidden] { display: none; }
 
 
         /* =========================================================
@@ -583,7 +601,7 @@
         }
     </style>
     <!-- ▼ 안전관리 모듈 (driver/ 와 합칠 때 이 두 파일만 불러오면 됨) -->
-    <link rel="stylesheet" href="safety-module.css?v=2.26.12.041">
+    <link rel="stylesheet" href="safety-module.css?v=2.26.12.042">
 </head>
 <body>
 <div id="drv-app">
@@ -644,7 +662,17 @@
             <div class="drv-nav-title"><b id="drv-home-name"></b><span id="drv-home-hon">사장님</span><span class="drv-admin-badge">관리자 보기</span></div>
             <button type="button" id="drv-exit" class="drv-exit drv-press">나가기</button>
         </header>
-        <main class="drv-home-main"><div id="drv-sf-root"></div></main>
+        <main class="drv-home-main">
+            <section id="drv-push" class="drv-push" aria-label="알림 설정" hidden>
+                <div class="drv-push-row">
+                    <span class="drv-push-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>
+                    <span class="drv-push-label" id="drv-push-label">알림 받기</span>
+                    <button type="button" id="drv-push-sw" class="drv-switch" role="switch" aria-checked="false" aria-labelledby="drv-push-label"></button>
+                </div>
+                <p class="drv-push-msg" id="drv-push-msg" hidden>휴대폰 설정에서 '안전점검' 알림을 허용해 주세요.</p>
+            </section>
+            <div id="drv-sf-root"></div>
+        </main>
     </section>
 </div>
 
@@ -687,7 +715,7 @@
 <!-- 토스트 -->
 <div id="drv-toast" class="drv-toast" role="status" aria-live="polite"></div>
 
-<script src="safety-module.js?v=2.26.12.041"></script>
+<script src="safety-module.js?v=2.26.12.042"></script>
 <script>
 (function () {
     'use strict';
@@ -900,16 +928,93 @@
     function loadModule() {
         if (window.DrvSafety) return Promise.resolve(true);
         return new Promise(res => {
-            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.041&r=' + Date.now();
+            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.042&r=' + Date.now();
             sc.onload = () => res(!!window.DrvSafety); sc.onerror = () => res(false); document.head.appendChild(sc);
         });
     }
     function renderHome() {
         $('#drv-home-name').textContent = S.session.name; $('#drv-home-hon').textContent = CONFIG.HONORIFIC;
         if (S.mod) S.mod.destroy();
-        S.mod = window.DrvSafety.mount($('#drv-sf-root'), { sb: S.sb, session: S.session, readonly: !!S.session.admin, honorific: CONFIG.HONORIFIC, toast, showHUD, hideHUD, beforeUpload: async () => !(await verCheck()) });
+        S.mod = window.DrvSafety.mount($('#drv-sf-root'), { sb: S.sb, session: S.session, readonly: !!S.session.admin, honorific: CONFIG.HONORIFIC, toast, showHUD, hideHUD, beforeUpload: async () => !(await verCheck()), revertNow: REVERT_NOW });
+        if (REVERT_NOW) { REVERT_NOW = false; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
         setTimeout(ntShow, 300);
+        pushInit();
     }
+
+    /* ---------- 알림 받기 (웹 푸시) : 홈 화면 아이콘으로 들어온 경우에만 켜기/끄기 표시 ----------
+       로그인할 때마다 아이콘 사용 여부 · 기종 · 알림 권한을 기록 (관리자 > 기사 관리 > 홈 화면·알림)
+       알림 내용·보내는 시각은 서버(supabase/functions/safety-push · safety_push_collect)에서 정함 */
+    let REVERT_NOW = /[?&]rv=1(&|$)/.test(location.search);           // 미업로드 처리 알림을 눌러 들어오면 사유 팝업을 바로 보여 줌
+    const PUSH = { on: false, busy: false, reg: null };
+    const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const isIconApp = () => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
+    function devKind() {
+        const u = navigator.userAgent || '';
+        if (/iPhone|iPad|iPod/.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+        if (/Android/.test(u)) return /SM-|SAMSUNG|Samsung/.test(u) ? 'galaxy' : 'android';
+        return 'pc';
+    }
+    async function swReg() {
+        if (PUSH.reg) return PUSH.reg;
+        try { await navigator.serviceWorker.register('sw.js'); PUSH.reg = await navigator.serviceWorker.ready; } catch (e) { console.warn('[안전관리] 알림 준비 실패', e); }
+        return PUSH.reg;
+    }
+    function b64u(str) {
+        const b = atob(str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4));
+        const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a;
+    }
+    async function pushInit() {
+        const box = $('#drv-push'); box.hidden = true;
+        if (!S.session || S.session.admin || !S.sb) return;
+        const icon = isIconApp(), ok = pushOK(), perm = ok ? Notification.permission : 'unsupported';
+        let ep = null;
+        if (icon && ok) { const reg = await swReg(); try { const sub = reg && await reg.pushManager.getSubscription(); ep = sub ? sub.endpoint : null; } catch (e) {} }
+        let on = false;
+        try {
+            const { data } = await S.sb.rpc('safety_app_ping', { p_driver: S.session.name, p_icon: icon, p_platform: devKind(), p_perm: perm, p_endpoint: ep });
+            on = !!(data && data.push_on) && perm === 'granted';
+        } catch (e) { console.warn('[안전관리] 접속 기록 실패', e); }
+        if (!icon || !ok || !S.session) return;
+        PUSH.on = on; pushRender(); box.hidden = false;
+    }
+    function pushRender() {
+        const blocked = pushOK() && Notification.permission === 'denied';
+        if (blocked) PUSH.on = false;
+        const sw = $('#drv-push-sw');
+        sw.setAttribute('aria-checked', PUSH.on ? 'true' : 'false'); sw.disabled = blocked;
+        $('#drv-push').classList.toggle('is-on', PUSH.on); $('#drv-push-msg').hidden = !blocked;
+    }
+    async function pushToggle() {
+        if (PUSH.busy || !S.session) return;
+        PUSH.busy = true;
+        try {
+            if (!PUSH.on) {
+                const p = await Notification.requestPermission();              // 휴대폰이 '허용할까요?' 를 물어봄
+                if (p !== 'granted') {
+                    if (p === 'denied') S.sb.rpc('safety_app_ping', { p_driver: S.session.name, p_icon: true, p_platform: devKind(), p_perm: 'denied' }).then(() => {}, () => {});
+                    return;
+                }
+                const reg = await swReg(); if (!reg) throw new Error('NO_SW');
+                const { data: key, error: ke } = await S.sb.rpc('safety_push_pubkey'); if (ke || !key) throw (ke || new Error('NO_KEY'));
+                let sub = await reg.pushManager.getSubscription();
+                if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+                const j = sub.toJSON();
+                const { error } = await S.sb.rpc('safety_push_set', { p_driver: S.session.name, p_on: true, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_platform: devKind() });
+                if (error) throw error;
+                PUSH.on = true; toast('알림을 켰어요.', 'green');
+            } else {
+                const reg = await swReg(); const sub = reg && await reg.pushManager.getSubscription();
+                if (sub) {
+                    const { error } = await S.sb.rpc('safety_push_set', { p_driver: S.session.name, p_on: false, p_endpoint: sub.endpoint });
+                    if (error) throw error;
+                    try { await sub.unsubscribe(); } catch (e) {}
+                }
+                PUSH.on = false; toast('알림을 껐어요.');
+            }
+        } catch (e) { console.warn('[안전관리] 알림 설정 실패', e); toast('알림 설정을 바꾸지 못했어요. 다시 해 주세요.'); }
+        finally { PUSH.busy = false; pushRender(); }
+    }
+    $('#drv-push-sw').addEventListener('click', pushToggle);
 
     /* ---------- 기사 공지(안전) 팝업 : app_settings.popup_notices 중 target = 'safety' · 게시 기간 안 ---------- */
     const NT = { list: [], idx: 0, photo: 0, timer: null };
@@ -1010,7 +1115,7 @@
     $('#drv-exit').addEventListener('click', logout);
     /* ---------- 자동 업데이트 : 새 버전이 올라가 있으면 열어 둔 옛 화면도 알아서 새로 열기 ----------
        화면으로 돌아올 때 · 5분마다 · 사진 올리기 직전에 서버의 최신 페이지 버전을 확인 (로그인은 그대로 유지) */
-    const PAGE_VER = '2.26.12.041';
+    const PAGE_VER = '2.26.12.042';
     async function verCheck() {
         if (S.session && S.session.admin) return false;
         try {
@@ -1028,7 +1133,7 @@
             return true;
         } catch (e) { return false; }
     }
-    document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { if (await verCheck()) return; if (S.mod) S.mod.reload(); } });
+    document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { if (await verCheck()) return; if (S.mod) S.mod.reload(); if (!$('#drv-push').hidden) pushRender(); } });
     window.addEventListener('pageshow', (e) => { if (e.persisted) verCheck(); });
     setInterval(() => { if (document.visibilityState === 'visible') verCheck(); }, 5 * 60000);
     setTimeout(verCheck, 3000);
