@@ -2657,7 +2657,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.038</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.040</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -4185,7 +4185,9 @@
     const viewerSwipeArea = document.getElementById('viewerSwipeArea');
 
     let currentViewerCaps = null;   // 사진마다 제목 · 번호 (안전관리 : 기사 · 날짜 · 그날 몇 번째)
-    function openPhotoViewer(index, photoList = null, captions = null) {
+    let currentViewerZoom = false;  // 휠 확대 · 끌어서 이동 (안전관리 기사 관리에서 연 사진만)
+    function openPhotoViewer(index, photoList = null, captions = null, opts = null) {
+      currentViewerZoom = !!(opts && opts.zoom);
       if (photoList && Array.isArray(photoList)) {
         currentViewerPhotos = photoList;
       }
@@ -4203,6 +4205,7 @@
     function closePhotoViewer() {
       photoViewerModal.classList.remove('opacity-100');
       photoViewerModal.classList.add('opacity-0', 'pointer-events-none');
+      if (typeof vzReset === 'function') vzReset();
       viewerImage.style.transform = '';
     }
 
@@ -4211,6 +4214,7 @@
       if (!currentPhoto) return;
 
       const src = typeof currentPhoto === 'string' ? currentPhoto : currentPhoto.dataUrl;
+      if (typeof vzReset === 'function') vzReset();
       viewerImage.src = src;
       const cap = currentViewerCaps && currentViewerCaps[currentViewerIndex];
       viewerPageNumber.textContent = cap ? cap.sub : `${currentViewerIndex + 1} / ${currentViewerPhotos.length}`;
@@ -4274,6 +4278,43 @@
       }
     });
 
+    // [안전관리 기사 관리 사진] 마우스 휠로 확대 · 축소 (마우스가 있는 곳 중심) · 확대한 상태에서 누른 채 끌면 보는 위치 이동 · 두 번 클릭하면 원래 크기
+    const vz = { s: 1, tx: 0, ty: 0, drag: null };
+    function vzApply(anim) {
+      viewerImage.style.transformOrigin = '0 0';
+      viewerImage.style.transition = anim ? 'transform 90ms ease-out' : 'none';
+      viewerImage.style.transform = vz.s === 1 ? '' : `translate(${vz.tx}px, ${vz.ty}px) scale(${vz.s})`;
+      if (viewerSwipeArea) viewerSwipeArea.style.cursor = vz.s > 1 ? (vz.drag ? 'grabbing' : 'grab') : '';
+    }
+    function vzReset() { vz.s = 1; vz.tx = 0; vz.ty = 0; vz.drag = null; viewerImage.style.transformOrigin = ''; viewerImage.style.transition = ''; viewerImage.style.transform = ''; if (viewerSwipeArea) viewerSwipeArea.style.cursor = ''; }
+    function vzClamp() {
+      const w = viewerImage.offsetWidth, h = viewerImage.offsetHeight;
+      vz.tx = Math.min(0, Math.max(w - w * vz.s, vz.tx)); vz.ty = Math.min(0, Math.max(h - h * vz.s, vz.ty));
+    }
+    if (viewerSwipeArea) {
+      viewerSwipeArea.addEventListener('wheel', (e) => {
+        if (!currentViewerZoom || !photoViewerModal.classList.contains('opacity-100')) return;
+        e.preventDefault();
+        const r = viewerImage.getBoundingClientRect(), L = r.left - vz.tx, T = r.top - vz.ty;
+        const ns = Math.min(8, Math.max(1, vz.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2)));
+        if (ns <= 1.001) { vzReset(); return; }
+        const px = e.clientX - L, py = e.clientY - T;
+        vz.tx = px - (px - vz.tx) * (ns / vz.s); vz.ty = py - (py - vz.ty) * (ns / vz.s); vz.s = ns;
+        vzClamp(); vzApply(true);
+      }, { passive: false });
+      viewerSwipeArea.addEventListener('pointerdown', (e) => {
+        if (!currentViewerZoom || e.pointerType !== 'mouse' || e.button !== 0 || vz.s <= 1 || e.target.closest('button')) return;
+        e.preventDefault(); vz.drag = { x: e.clientX, y: e.clientY, tx: vz.tx, ty: vz.ty }; viewerSwipeArea.setPointerCapture(e.pointerId); vzApply(false);
+      });
+      viewerSwipeArea.addEventListener('pointermove', (e) => {
+        if (!vz.drag) return;
+        vz.tx = vz.drag.tx + (e.clientX - vz.drag.x); vz.ty = vz.drag.ty + (e.clientY - vz.drag.y); vzClamp(); vzApply(false);
+      });
+      const vzEnd = () => { if (vz.drag) { vz.drag = null; vzApply(false); } };
+      viewerSwipeArea.addEventListener('pointerup', vzEnd); viewerSwipeArea.addEventListener('pointercancel', vzEnd);
+      viewerSwipeArea.addEventListener('dblclick', (e) => { if (currentViewerZoom && vz.s > 1 && !e.target.closest('button')) vzReset(); });
+    }
+
     let touchStartX = 0;
     let touchStartY = 0;
     let touchCurrentY = 0;
@@ -4288,7 +4329,7 @@
       viewerSwipeArea.addEventListener('touchmove', (e) => {
         touchCurrentY = e.changedTouches[0].screenY;
         const deltaY = touchCurrentY - touchStartY;
-        if (deltaY > 0) {
+        if (deltaY > 0 && !(currentViewerZoom && vz.s > 1)) {
           const scale = Math.max(0.7, 1 - deltaY / 800);
           viewerImage.style.transform = `translateY(${deltaY}px) scale(${scale})`;
         }
@@ -4300,7 +4341,7 @@
         const deltaX = touchEndX - touchStartX;
         const deltaY = touchEndY - touchStartY;
 
-        viewerImage.style.transform = 'translateY(0px) scale(1)';
+        if (!(currentViewerZoom && vz.s > 1)) viewerImage.style.transform = 'translateY(0px) scale(1)';
 
         if (deltaY > 90 && Math.abs(deltaX) < 100) {
           closePhotoViewer();
@@ -15780,7 +15821,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.038';
+    const APP_VER = 'v2.26.12.040';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15882,6 +15923,7 @@
       ['2026-12-15','036','안전관리 미업로드로 되돌리기, 기사 사진 팝업으로 크게 보기, 사진 보기에서 Ctrl+C 로 사진 복사'],
       ['2026-12-15','037','미업로드로 되돌리기에 사유와 사진 표시(동그라미 체크 사각형 직선), 기사님 다음 날 안내 팝업, 기사님 달력에서 사진 보기, 다운로드에 미업로드 처리 시트, Ctrl+C 복사 알림'],
       ['2026-12-16','038','안전관리 기사 관리 사진 보기에서 좌우 화살표로 다음 날, 다음 기사 사진까지 이어서 넘기기'],
+      ['2026-12-16','040','안전관리 기사 관리 사진 보기에서 마우스 휠 확대 축소와 끌어서 이동, 기사님 페이지 공지 사진 크게 보기를 새 창 대신 화면 안에서'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -18308,7 +18350,7 @@
     //  ← → 로 그 기사님의 다음 · 이전 사진 → 다음 · 이전 날 → 기사 목록 순서대로 다음 · 이전 기사님 사진으로 이어서 넘어감
     function sfViewPhotos(id, i) {
       const r0 = SF.uploads.find(x => x.id === id);
-      if (!r0) { const r = (SF.dupQ || []).find(x => x.id === id); const urls = r && Array.isArray(r.photo_urls) ? r.photo_urls : []; if (urls.length) openPhotoViewer(i || 0, urls.slice()); return; }
+      if (!r0) { const r = (SF.dupQ || []).find(x => x.id === id); const urls = r && Array.isArray(r.photo_urls) ? r.photo_urls : []; if (urls.length) openPhotoViewer(i || 0, urls.slice(), null, { zoom: true }); return; }
       const names = sfStats(SF.ym, SF.uploads, SF.drivers).map(s => s.name).sort((a, b) => a.localeCompare(b, 'ko'));
       const list = [], caps = []; let start = 0;
       names.forEach(name => {
@@ -18322,9 +18364,9 @@
             });
           });
       });
-      if (list.length) openPhotoViewer(start, list, caps);
+      if (list.length) openPhotoViewer(start, list, caps, { zoom: true });
     }
-    function sfViewUrl(u) { if (u) openPhotoViewer(0, [u]); }
+    function sfViewUrl(u) { if (u) openPhotoViewer(0, [u], null, { zoom: true }); }
     // ----- 미업로드로 되돌리기 : 사유 + 사진에 빨간 표시 (동그라미 · 체크 · 사각형 · 직선) → 다음 날 기사님 첫 화면에 안내 -----
     //  기록 · 사진은 남겨 두고(기사님 안내 · 다운로드), 기사님이 같은 날 다시 올리면 서버가 자동으로 지움 · 사진 유지기간이 지나면 정리
     const SF_REV_REASONS = ['차량 일부만 보임', '사진이 흐림', '다른 차량', '차량이 아님'];

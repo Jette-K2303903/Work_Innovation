@@ -131,11 +131,31 @@
     const mdK = iso => `${+String(iso).slice(5, 7)}월 ${+String(iso).slice(8, 10)}일`;
     const tmK = ts => { const d = new Date(ts); const p = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d); const g = t => (p.find(x => x.type === t) || {}).value || ''; return `${g('month')}월 ${g('day')}일 ${g('hour')}:${g('minute')}`; };
     // 좌우로 밀어 넘기기 (터치) · 마우스 끌기
-    function swipe(el, go) {
+    function swipe(el, go, blocked) {
         let sx = null, sy = 0;
-        el.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+        el.addEventListener('pointerdown', e => { if (blocked && blocked()) { sx = null; return; } sx = e.clientX; sy = e.clientY; });
         el.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1); });
         el.addEventListener('pointercancel', () => { sx = null; });
+    }
+    // 사진 확대 : 휠로 마우스 위치 중심 확대 · 축소, 확대한 상태에서 누른 채 끌면 이동, 두 번 클릭하면 원래 크기
+    function zoomable(stage, img) {
+        const z = { s: 1, tx: 0, ty: 0, drag: null };
+        const apply = anim => { img.style.transformOrigin = '0 0'; img.style.transition = anim ? 'transform 90ms ease-out' : 'none'; img.style.transform = z.s === 1 ? '' : `translate(${z.tx}px, ${z.ty}px) scale(${z.s})`; stage.style.cursor = z.s > 1 ? (z.drag ? 'grabbing' : 'grab') : ''; };
+        const clamp = () => { const w = img.offsetWidth, h = img.offsetHeight; z.tx = Math.min(0, Math.max(w - w * z.s, z.tx)); z.ty = Math.min(0, Math.max(h - h * z.s, z.ty)); };
+        const reset = () => { z.s = 1; z.tx = 0; z.ty = 0; z.drag = null; img.style.transform = ''; img.style.transition = ''; stage.style.cursor = ''; };
+        stage.addEventListener('wheel', e => {
+            e.preventDefault();
+            const r = img.getBoundingClientRect(), L = r.left - z.tx, T = r.top - z.ty, ns = Math.min(8, Math.max(1, z.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2)));
+            if (ns <= 1.001) { reset(); return; }
+            const px = e.clientX - L, py = e.clientY - T;
+            z.tx = px - (px - z.tx) * (ns / z.s); z.ty = py - (py - z.ty) * (ns / z.s); z.s = ns; clamp(); apply(true);
+        }, { passive: false });
+        stage.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || z.s <= 1) return; e.preventDefault(); z.drag = { x: e.clientX, y: e.clientY, tx: z.tx, ty: z.ty }; stage.setPointerCapture(e.pointerId); apply(false); });
+        stage.addEventListener('pointermove', e => { if (!z.drag) return; z.tx = z.drag.tx + (e.clientX - z.drag.x); z.ty = z.drag.ty + (e.clientY - z.drag.y); clamp(); apply(false); });
+        const end = () => { if (z.drag) { z.drag = null; apply(false); } };
+        stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+        stage.addEventListener('dblclick', () => { if (z.s > 1) reset(); });
+        return { reset, zoomed: () => z.s > 1 };
     }
     const ICON_CAM = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
     const ERR = {
@@ -310,16 +330,16 @@
                 ${p.del && p.del.reason ? `<div class="drv-sf-vw-r">${esc(p.del.reason)}</div>` : ''}
                 <div class="drv-sf-vw-bot"><div class="drv-sf-dots"></div><span class="drv-sf-vw-n"></span></div>`;
             document.body.appendChild(v);
-            const img = v.querySelector('img'), srcs = p.urls.slice();
+            const img = v.querySelector('img'), srcs = p.urls.slice(), zm = zoomable(v.querySelector('.drv-sf-vw-stage'), img);
             const show = () => {
-                img.src = srcs[i]; v.querySelector('.drv-sf-vw-n').textContent = n > 1 ? `${i + 1} / ${n}` : '';
+                zm.reset(); img.src = srcs[i]; v.querySelector('.drv-sf-vw-n').textContent = n > 1 ? `${i + 1} / ${n}` : '';
                 v.querySelector('.drv-sf-dots').innerHTML = n > 1 ? srcs.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('') : '';
             };
             const go = k => { const j = Math.max(0, Math.min(n - 1, i + k)); if (j !== i) { i = j; show(); } };
             const key = e => { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); else if (e.key === 'Escape') close(); };
             const close = () => { document.removeEventListener('keydown', key); v.remove(); };
             v.querySelector('.drv-sf-vw-x').addEventListener('click', close);
-            swipe(v.querySelector('.drv-sf-vw-stage'), go);
+            swipe(v.querySelector('.drv-sf-vw-stage'), go, zm.zoomed);
             document.addEventListener('keydown', key);
             show();
             if (p.marks) p.urls.forEach((u, k) => markedSrc(u, p.marks[k]).then(src => { srcs[k] = src; if (k === i) img.src = src; }));
@@ -408,5 +428,5 @@
         return { reload, destroy() { st.picks.forEach(p => URL.revokeObjectURL(p.url)); root.innerHTML = ''; } };
     }
 
-    window.DrvSafety = { CONFIG: CFG, mount, calc, kst, readExifDate, dhash, sha256, drawMarks, markedSrc };
+    window.DrvSafety = { CONFIG: CFG, mount, calc, kst, readExifDate, dhash, sha256, drawMarks, markedSrc, zoomable, swipe };
 })();

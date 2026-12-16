@@ -583,7 +583,7 @@
         }
     </style>
     <!-- ▼ 안전관리 모듈 (driver/ 와 합칠 때 이 두 파일만 불러오면 됨) -->
-    <link rel="stylesheet" href="safety-module.css?v=2.26.12.037">
+    <link rel="stylesheet" href="safety-module.css?v=2.26.12.040">
 </head>
 <body>
 <div id="drv-app">
@@ -687,7 +687,7 @@
 <!-- 토스트 -->
 <div id="drv-toast" class="drv-toast" role="status" aria-live="polite"></div>
 
-<script src="safety-module.js?v=2.26.12.037"></script>
+<script src="safety-module.js?v=2.26.12.040"></script>
 <script>
 (function () {
     'use strict';
@@ -900,7 +900,7 @@
     function loadModule() {
         if (window.DrvSafety) return Promise.resolve(true);
         return new Promise(res => {
-            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.037&r=' + Date.now();
+            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.040&r=' + Date.now();
             sc.onload = () => res(!!window.DrvSafety); sc.onerror = () => res(false); document.head.appendChild(sc);
         });
     }
@@ -973,7 +973,32 @@
         try { localStorage.setItem(ntHideKey(), String(t.getTime())); } catch (e) {}
         ntClose(); toast('오늘은 공지가 다시 표시되지 않아요');
     });
-    $('#drv-nt-album').addEventListener('click', () => { const n = NT.list[NT.idx]; if (n && n.photos[NT.photo]) window.open(n.photos[NT.photo].url, '_blank', 'noopener'); });
+    // 공지 사진 크게 보기 : 새 창 대신 이 화면 위에 크게 (아래 닫기 · Esc · ← → · 밀어서 넘기기 · 휠 확대)
+    function ntLightbox(start) {
+        const n = NT.list[NT.idx]; if (!n || !n.photos.length) return;
+        clearInterval(NT.timer);
+        const list = n.photos.map(p => p.url), cnt = list.length; let i = start || 0;
+        const v = document.createElement('div'); v.className = 'drv-sf-vw'; v.style.zIndex = '900'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
+        v.innerHTML = '<div class="drv-sf-vw-stage" style="padding-top:calc(env(safe-area-inset-top) + 18px)"><img alt="공지 사진"></div>'
+            + '<div class="drv-sf-vw-bot"><div class="drv-sf-dots"></div><span class="drv-sf-vw-n"></span>'
+            + '<button type="button" class="drv-nt-lb-x" style="min-width:150px;height:48px;padding:0 28px;border:0;border-radius:16px;background:#fff;color:#1C1C1E;font-size:15px;font-weight:800">닫기</button></div>';
+        document.body.appendChild(v);
+        const img = v.querySelector('img'), stage = v.querySelector('.drv-sf-vw-stage');
+        const zm = window.DrvSafety && window.DrvSafety.zoomable ? window.DrvSafety.zoomable(stage, img) : { reset() {}, zoomed: () => false };
+        const show = () => {
+            zm.reset(); img.src = list[i];
+            v.querySelector('.drv-sf-vw-n').textContent = cnt > 1 ? `${i + 1} / ${cnt}` : '';
+            v.querySelector('.drv-sf-dots').innerHTML = cnt > 1 ? list.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('') : '';
+        };
+        const go = k => { const j = Math.max(0, Math.min(cnt - 1, i + k)); if (j !== i) { i = j; show(); } };
+        const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); };
+        const close = () => { document.removeEventListener('keydown', key, true); v.remove(); NT.photo = i; ntPhoto(); };
+        v.querySelector('.drv-nt-lb-x').addEventListener('click', close);
+        if (window.DrvSafety && window.DrvSafety.swipe) window.DrvSafety.swipe(stage, go, zm.zoomed);
+        document.addEventListener('keydown', key, true);
+        show();
+    }
+    $('#drv-nt-album').addEventListener('click', () => ntLightbox(NT.photo));
     $('#drv-nt-thumbs').addEventListener('click', e => { const b = e.target.closest('[data-nt-photo]'); if (b) { NT.photo = +b.dataset.ntPhoto; ntPhoto(); } });
     async function logout() {
         const ok = await iosAlert({ icon: '👋', title: '나가시겠어요?', message: '다음에 들어올 때 다시 성함과 인증번호를 입력해야 합니다.', buttons: [{ text: '취소', value: false }, { text: '나가기', style: 'danger', value: true }] });
@@ -985,7 +1010,7 @@
     $('#drv-exit').addEventListener('click', logout);
     /* ---------- 자동 업데이트 : 새 버전이 올라가 있으면 열어 둔 옛 화면도 알아서 새로 열기 ----------
        화면으로 돌아올 때 · 5분마다 · 사진 올리기 직전에 서버의 최신 페이지 버전을 확인 (로그인은 그대로 유지) */
-    const PAGE_VER = '2.26.12.037';
+    const PAGE_VER = '2.26.12.040';
     async function verCheck() {
         if (S.session && S.session.admin) return false;
         try {
