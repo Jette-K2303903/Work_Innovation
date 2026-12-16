@@ -1296,6 +1296,7 @@
             </div>
             <button type="button" onclick="sfOpenSet()" title="사진 업로드 가능 시간 · 기사 공지(안전)" class="flex-none px-3 py-2 rounded-xl bg-amber-50 text-amber-700 text-[12px] font-bold active:scale-[0.97] transition-transform flex items-center gap-1"><i class="ph-bold ph-gear-six"></i>설정</button>
             <button type="button" onclick="sfOpenPush()" title="기사님 홈 화면 아이콘 사용 · 알림 받기 현황" class="flex-none px-3 py-2 rounded-xl bg-blue-50 text-[#007AFF] text-[12px] font-bold active:scale-[0.97] transition-transform flex items-center gap-1"><i class="ph-bold ph-bell-ringing"></i>홈 화면·알림</button>
+            <button type="button" onclick="sfOpenLog()" title="기사님 화면 활동 기록 (접속 · 사진 고름 · 올리기 누름 · 성공/실패)" class="flex-none px-3 py-2 rounded-xl bg-violet-50 text-violet-700 text-[12px] font-bold active:scale-[0.97] transition-transform flex items-center gap-1"><i class="ph-bold ph-list-magnifying-glass"></i>활동 기록</button>
             <button type="button" onclick="sfCopyUrl()" class="flex-none px-3 py-2 rounded-xl bg-gray-100 text-gray-800 text-[12px] font-bold active:scale-[0.97] transition-transform">복사</button>
             <button type="button" onclick="window.open(SF_PUBLIC_URL, '_blank')" class="flex-none px-3 py-2 rounded-xl bg-[#007AFF] text-white text-[12px] font-bold active:scale-[0.97] transition-transform">열기</button>
           </div>
@@ -1368,6 +1369,23 @@
           <button type="button" onclick="sfClosePush()" aria-label="닫기" class="flex-none w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
         </div>
         <div id="sfPushBody" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>
+      </div>
+    </div>
+
+    <!-- 안전관리 기사 활동 기록 : "올렸는데요" 확인용 (safety_log_day) -->
+    <div id="sfLogModal" class="hidden fixed inset-0 z-[45] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if (event.target === this) sfCloseLog()">
+      <div class="bg-[#F2F2F7] rounded-[24px] shadow-2xl w-full max-w-[860px] max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between gap-2 px-5 py-3.5 bg-white border-b border-gray-200/80">
+          <div class="min-w-0"><h3 class="text-[17px] font-bold text-gray-900 tracking-tight">기사 활동 기록</h3><p class="text-[11.5px] text-gray-500 truncate">기사님 화면에서 무엇을 했는지 시간 순서로 보여 줘요 (90일 보관).</p></div>
+          <button type="button" onclick="sfCloseLog()" aria-label="닫기" class="flex-none w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
+        </div>
+        <div class="flex flex-wrap items-end gap-2 px-4 py-3 bg-white/60 border-b border-gray-200/80">
+          <label class="flex flex-col gap-1 text-[11.5px] font-bold text-gray-500">기사<input id="sfLogDrv" list="sfLogDrvList" placeholder="기사 이름" autocomplete="off" class="w-[180px] h-9 px-3 rounded-[10px] border border-gray-300 bg-white text-[13.5px] font-medium text-gray-900 outline-none focus:border-[#007AFF]"></label>
+          <datalist id="sfLogDrvList"></datalist>
+          <label class="flex flex-col gap-1 text-[11.5px] font-bold text-gray-500">업로드 날짜<input id="sfLogDay" type="date" class="h-9 px-3 rounded-[10px] border border-gray-300 bg-white text-[13.5px] font-medium text-gray-900 outline-none focus:border-[#007AFF]"></label>
+          <button type="button" onclick="sfLoadLog()" class="h-9 px-4 rounded-[10px] bg-[#007AFF] text-white text-[13px] font-bold active:scale-[0.97] transition-transform">조회</button>
+        </div>
+        <div id="sfLogBody" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>
       </div>
     </div>
 
@@ -2669,7 +2687,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.042</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.043</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -3389,7 +3407,7 @@
         const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
         const url = String(typeof input === 'string' ? input : (input && input.url) || '');
         // 게스트(보기 전용) : 저장 · 수정 · 삭제 · 업로드 요청을 서버로 보내지 않음 (읽기용 함수 · 목록 조회만 허용)
-        if (window.__guestRO && !/^(GET|HEAD|OPTIONS)$/.test(method) && !/\/rest\/v1\/rpc\/(verify_login|safety_dispatch_days|safety_precheck|safety_window|safety_week_stats|safety_push_status)(\?|$)|\/storage\/v1\/object\/(list|sign)\//.test(url)) {
+        if (window.__guestRO && !/^(GET|HEAD|OPTIONS)$/.test(method) && !/\/rest\/v1\/rpc\/(verify_login|safety_dispatch_days|safety_precheck|safety_window|safety_week_stats|safety_push_status|safety_log_day)(\?|$)|\/storage\/v1\/object\/(list|sign)\//.test(url)) {
           try { const t = Date.now(); if (!window.__guestToastAt || t - window.__guestToastAt > 3000) { window.__guestToastAt = t; showIosAutoToast('게스트 계정은 볼 수만 있어요. 저장 · 수정 · 삭제는 되지 않아요.'); } } catch (e) {}
           return new Response(JSON.stringify({ message: '게스트 계정은 볼 수만 있어요', code: 'GUEST_READ_ONLY', details: '', hint: '', error: 'GUEST_READ_ONLY', statusCode: '403' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
         }
@@ -15833,7 +15851,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.042';
+    const APP_VER = 'v2.26.12.043';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15938,6 +15956,7 @@
       ['2026-12-16','040','안전관리 기사 관리 사진 보기에서 마우스 휠 확대 축소와 끌어서 이동, 기사님 페이지 공지 사진 크게 보기를 새 창 대신 화면 안에서'],
       ['2026-12-16','041','기사님 페이지 사진 크게 보기에서 닫기 버튼이 사진에 가려지지 않게 항상 맨 위에'],
       ['2026-12-16','042','기사님 휴대폰 알림(홈 화면 아이콘) 켜기/끄기, 기사 관리에 홈 화면·알림 현황 추가'],
+      ['2026-12-16','043','기사 활동 기록: 접속, 사진 넣음/거절 사유, 올리기 누름, 성공/실패를 시간 순서로 확인'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -18539,6 +18558,106 @@
       sfDupRender(); sfRender();
       if (first < 0) setTimeout(() => { sfCloseDup(); showToastNotification('중복 검증', '중복 의심 사진을 모두 검증했어요.', 'success'); }, 600);
     }
+    // ----- 기사 활동 기록 : 기사님 화면(safety)이 남긴 기록 + 그날 서버 기록(업로드 · 미업로드 처리) -----
+    //  "올렸는데요" → 접속했는지, 사진을 넣었는지(거절 사유), 올리기를 눌렀는지, 서버에 저장됐는지를 시간 순서로
+    //  기록은 v2.26.12.043 (2026-12-16) 부터 남음
+    const SF_LOG_SINCE = '2026-12-16';
+    const sfLogK = v => new Date(new Date(v).getTime() + 9 * 3600000);
+    const sfHms = v => { const k = sfLogK(v); return [k.getUTCHours(), k.getUTCMinutes(), k.getUTCSeconds()].map(x => String(x).padStart(2, '0')).join(':'); };
+    const sfMdHm = v => { const k = sfLogK(v); return `${k.getUTCMonth() + 1}/${k.getUTCDate()} ${String(k.getUTCHours()).padStart(2, '0')}:${String(k.getUTCMinutes()).padStart(2, '0')}`; };
+    function sfDevice(ua) {
+      ua = String(ua || '');
+      const os = /iPhone|iPad/.test(ua) ? '아이폰' : /SM-|SAMSUNG/.test(ua) ? '갤럭시' : /Android/.test(ua) ? '안드로이드' : /Windows|Macintosh/.test(ua) ? 'PC' : '';
+      const br = /KAKAOTALK/.test(ua) ? '카카오톡 안' : /NAVER/.test(ua) ? '네이버 앱' : /SamsungBrowser/.test(ua) ? '삼성 인터넷' : /CriOS|Chrome/.test(ua) ? '크롬' : /Safari/.test(ua) ? '사파리' : '';
+      return [os, br].filter(Boolean).join(' · ');
+    }
+    const SF_LOG_STATE = { ok: '업로드 가능 화면', CLOSED: '업로드 외 시간 화면', NO_DISPATCH: '배차 없음 화면', ALREADY: '이미 올린 날 화면', err: '정보를 불러오지 못함' };
+    const SF_LOG_WHY = { max: '이미 최대 장수', no_exif: '촬영 정보가 없는 사진', not_today: '업로드 시간 밖에 찍은 사진', read_fail: '사진을 읽지 못함', same: '같은 사진을 두 번 넣음' };
+    function sfLogText(e) {
+      const d = e.d || {}, st = x => SF_LOG_STATE[x] || x || '';
+      switch (e.ev) {
+        case 'open': return ['접속', `${d.how === 'login' ? '로그인' : '로그인 유지'} · ${sfDevice(d.ua) || '기기 알 수 없음'}${d.icon ? ' · 홈 화면 아이콘' : ''}${d.online === false ? ' · 인터넷 끊김' : ''}`, 'gray'];
+        case 'status': return ['화면 상태', st(d.state) + (d.msg ? ` (${d.msg})` : ''), d.state === 'err' ? 'red' : 'gray'];
+        case 'cam_tap': return ['카메라 누름', d.n ? `이미 ${d.n}장 넣음` : '', 'blue'];
+        case 'cam_blocked': return ['카메라 누름 (막힘)', st(d.state), 'amber'];
+        case 'pick_none': return ['사진 없이 돌아옴', '카메라를 열었다가 사진 없이 돌아왔어요', 'amber'];
+        case 'pick_ok': return ['사진 넣음', `촬영 ${String(d.taken || '').slice(5, 16).replace('T', ' ').replace('-', '/')} · ${d.n}장째${d.nofx ? ' · 촬영 정보 없음(방금 찍은 파일)' : ''}`, 'blue'];
+        case 'pick_reject': return ['사진 거절', (SF_LOG_WHY[d.why] || d.why || '') + (d.taken ? ` (촬영 ${String(d.taken).slice(5, 16).replace('T', ' ').replace('-', '/')})` : ''), 'red'];
+        case 'pick_remove': return ['사진 뺌', `남은 사진 ${d.n}장`, 'gray'];
+        case 'up_click': return ['사진 올리기 누름', `${d.n}장`, 'blue'];
+        case 'up_blocked': return ['올리기 누름 (막힘)', `${st(d.state)} · 사진 ${d.n}장`, 'amber'];
+        case 'up_ver_reload': return ['새 버전으로 화면 새로고침', '올리기를 다시 눌러야 해요', 'amber'];
+        case 'up_ok': return ['업로드 성공', `${d.n}장`, 'green'];
+        case 'up_fail': return ['업로드 실패', `${d.code || ''} ${d.msg || ''} · ${d.done || 0}/${d.n}장 전송`.trim(), 'red'];
+        case 'leave_with_picks': return ['사진을 넣어 둔 채 화면을 떠남', `${d.n}장 · 올리기를 누르지 않았어요`, 'amber'];
+        case 'logout': return ['나가기', '', 'gray'];
+        case 'push_on': return ['알림 켬', '', 'gray'];
+        case 'push_off': return ['알림 끔', '', 'gray'];
+        case 'srv_up': return ['서버 저장 완료', `사진 ${d.n}장 · 업로드 기록`, 'green'];
+        case 'srv_rev': return ['사무실 미업로드 처리', (d.up_at ? `올린 시각 ${sfMdHm(d.up_at)}` : '') + (d.reason ? ` · ${d.reason}` : ''), 'red'];
+        default: return [e.ev, JSON.stringify(d).slice(0, 80), 'gray'];
+      }
+    }
+    function sfOpenLog(name, day) {
+      document.getElementById('sfLogModal').classList.remove('hidden');
+      document.getElementById('sfLogDrvList').innerHTML = (SF.drivers || []).map(d => `<option value="${sfPushEsc(d.name)}"></option>`).join('');
+      const k = sfLogK(Date.now()), today = k.toISOString().slice(0, 10);
+      const di = document.getElementById('sfLogDrv'), dd = document.getElementById('sfLogDay');
+      if (name || SF.sel) di.value = name || SF.sel;
+      dd.value = day || dd.value || today; dd.max = today;
+      if (di.value) sfLoadLog(); else { document.getElementById('sfLogBody').innerHTML = '<div class="py-10 text-center text-[13px] text-gray-400">기사 이름과 날짜를 고르고 조회를 눌러 주세요</div>'; di.focus(); }
+    }
+    function sfCloseLog() { document.getElementById('sfLogModal').classList.add('hidden'); }
+    async function sfLoadLog() {
+      const name = document.getElementById('sfLogDrv').value.trim(), day = document.getElementById('sfLogDay').value, box = document.getElementById('sfLogBody');
+      if (!name || !day) { box.innerHTML = '<div class="py-10 text-center text-[13px] text-gray-400">기사 이름과 날짜를 골라 주세요</div>'; return; }
+      box.innerHTML = '<div class="py-10 text-center text-[13px] text-gray-400">불러오는 중...</div>';
+      const { data, error } = await supabaseClient.rpc('safety_log_day', { p_driver: name, p_day: day });
+      if (error) { box.innerHTML = `<div class="py-10 text-center text-[13px] text-red-500">불러오지 못했어요: ${sfPushEsc(dbErrorMessage(error))}</div>`; return; }
+      const r = data || {}, ev = (r.events || []).slice();
+      (r.uploads || []).forEach(u => ev.push({ at: u.at, ev: 'srv_up', d: u, srv: true }));
+      (r.reverts || []).forEach(u => ev.push({ at: u.at, ev: 'srv_rev', d: u, srv: true }));
+      ev.sort((a, b) => new Date(a.at) - new Date(b.at));
+      const has = k => ev.some(e => e.ev === k);
+      const up = (r.uploads || [])[0], rev = (r.reverts || []).length, exc = (r.excepts || []).length;
+      const result = up ? `<span class="text-green-700">업로드됨 (${sfHms(up.at)})</span>` : rev ? '<span class="text-red-600">미업로드 처리됨</span>' : exc ? '<span class="text-gray-700">예외 처리</span>' : '<span class="text-red-600">미업로드</span>';
+      const verdict = up ? '서버에 사진이 저장되어 있어요.'
+        : day < SF_LOG_SINCE ? '이 날짜는 활동 기록이 시작되기 전이라 화면 기록이 없어요 (서버 기록만 표시).'
+        : !r.events || !r.events.length ? '이날 기사님 화면에 접속한 기록이 없어요.'
+        : has('up_fail') ? '올리기를 눌렀지만 업로드가 실패했어요. 아래 실패 사유를 확인해 주세요.'
+        : has('up_click') ? '올리기를 눌렀지만 끝까지 진행되지 않았어요 (화면을 닫았거나 연결이 끊겼을 수 있어요).'
+        : has('pick_ok') ? '사진은 넣었지만 올리기를 누르지 않았어요.'
+        : has('pick_reject') ? '사진을 넣으려 했지만 거절됐어요. 아래 거절 사유를 확인해 주세요.'
+        : has('cam_tap') ? '카메라는 눌렀지만 사진을 넣지 않았어요.'
+        : '접속만 하고 사진을 넣거나 올리려 한 기록이 없어요.';
+      const C = { gray: 'bg-gray-300', blue: 'bg-[#007AFF]', green: 'bg-green-500', red: 'bg-red-500', amber: 'bg-amber-500' };
+      let hour = '', rows = '';
+      ev.forEach(e => {
+        const h = String(sfLogK(e.at).getUTCHours()).padStart(2, '0') + '시';
+        if (h !== hour) { hour = h; rows += `<div class="pt-3 pb-1 text-[12px] font-extrabold text-gray-500">${h}</div>`; }
+        const [t, sub, c] = sfLogText(e);
+        const late = e.rx && (new Date(e.rx) - new Date(e.at)) > 120000 ? ` · 휴대폰에 모아 뒀다가 ${sfMdHm(e.rx)}에 받음` : '';
+        rows += `<div class="flex items-start gap-3 py-2 border-b border-gray-100 last:border-0">
+            <span class="flex-none w-[68px] text-[13px] font-semibold tabular-nums text-gray-500">${sfHms(e.at)}</span>
+            <span class="flex-none mt-[5px] w-2.5 h-2.5 rounded-full ${C[c] || C.gray}"></span>
+            <div class="min-w-0"><p class="text-[14px] font-bold text-gray-900">${sfPushEsc(t)}${e.srv ? ' <span class="ml-1 text-[11px] font-bold text-gray-400">서버</span>' : ''}</p>${sub || late ? `<p class="text-[12.5px] text-gray-500 break-words">${sfPushEsc(sub + late)}</p>` : ''}</div>
+          </div>`;
+      });
+      box.innerHTML = `<div class="space-y-3">
+        <div class="bg-white rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-[13px]">
+          <div><p class="text-[11.5px] font-bold text-gray-500">기사</p><p class="font-bold text-gray-900">${sfPushEsc(name)}</p></div>
+          <div><p class="text-[11.5px] font-bold text-gray-500">그날 배차</p><p class="font-bold ${r.dispatch ? 'text-gray-900' : 'text-gray-400'}">${r.dispatch ? '있음' : '없음'}</p></div>
+          <div><p class="text-[11.5px] font-bold text-gray-500">업로드 가능 시간</p><p class="font-bold text-gray-900">${sfPushEsc(r.win ? r.win.start + ' ~ ' + r.win.end : '')}</p></div>
+          <div><p class="text-[11.5px] font-bold text-gray-500">결과</p><p class="font-bold">${result}</p></div>
+        </div>
+        <div class="bg-violet-50 text-violet-900 rounded-2xl px-4 py-3 text-[13.5px] font-bold">${sfPushEsc(verdict)}</div>
+        <div class="bg-white rounded-2xl px-4 pb-2">${rows || '<div class="py-8 text-center text-[13px] text-gray-400">기록이 없어요</div>'}</div>
+      </div>`;
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { const m = document.getElementById('sfLogModal'); if (m && !m.classList.contains('hidden')) sfCloseLog(); }
+      if (e.key === 'Enter' && e.target && (e.target.id === 'sfLogDrv' || e.target.id === 'sfLogDay') && !e.isComposing && e.keyCode !== 229) sfLoadLog();
+    });
     // ----- 홈 화면·알림 현황 : 기사님 페이지(safety)를 홈 화면 아이콘으로 연 기록 + 알림 받기 켜짐 여부 -----
     //  아이콘 사용 = 아이콘으로 한 번 이상 들어옴 (마지막 날짜) · 알림 = 켜짐 / 꺼짐 / 차단됨(휴대폰 설정에서 막힘)
     //  알림이 실패(404/410)하면 서버가 자동으로 꺼짐 처리

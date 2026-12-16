@@ -185,3 +185,6 @@ revoke all on function public.safety_push_collect(), public.safety_push_done(jso
 grant execute on function public.safety_push_collect(), public.safety_push_done(jsonb) to service_role;
 grant execute on function public.safety_push_pubkey(), public.safety_app_ping(text, boolean, text, text, text),
   public.safety_push_set(text, boolean, text, text, text, text), public.safety_push_status() to anon, authenticated;
+
+-- (v043) 기사 활동 기록 : safety_activity_log · safety_log(기사 화면) · safety_log_day(관리자) · 90일 보관 (cron safety-activity-log-purge)
+--  실제 적용 SQL 은 Supabase 마이그레이션 safety_activity_log 참고

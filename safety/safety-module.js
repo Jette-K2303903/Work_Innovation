@@ -170,6 +170,7 @@
 
     function mount(root, opt) {
         const o = Object.assign({ readonly: false, toast() {}, showHUD() {}, hideHUD() {} }, opt || {});
+        const log = (ev, d) => { if (o.readonly || typeof o.log !== 'function') return; try { o.log(ev, d); } catch (e) {} };   // 활동 기록 (관리자 > 기사 관리 > 활동 기록)
         const me = o.session || {};
         const st = { picks: [], busy: false, state: 'loading', rows: [] };
         root.innerHTML = `
@@ -211,19 +212,20 @@
         }
         async function addFile(f) {
             if (!f) return;
-            if (st.picks.length >= CFG.MAX_PHOTOS) { o.toast(`사진은 최대 ${CFG.MAX_PHOTOS}장까지 올릴 수 있어요`); return; }
+            if (st.picks.length >= CFG.MAX_PHOTOS) { log('pick_reject', { why: 'max' }); o.toast(`사진은 최대 ${CFG.MAX_PHOTOS}장까지 올릴 수 있어요`); return; }
             let taken = await readExifDate(f), nofx = false;
             if (!taken) {                                                     // 촬영 정보가 없는 사진 : 방금 카메라로 찍은 파일만
                 const age = Date.now() - (f.lastModified || 0);
                 if (f.lastModified && age >= -60000 && age <= CFG.NO_EXIF_FRESH_MIN * 60000) { taken = kstTime(new Date(f.lastModified)); nofx = true; }
-                else { o.toast('촬영 정보가 없는 사진은 올릴 수 없어요. 카메라로 바로 찍어 주세요'); return; }
+                else { log('pick_reject', { why: 'no_exif', mod: f.lastModified ? kstTime(new Date(f.lastModified)) : null, size: f.size, type: f.type }); o.toast('촬영 정보가 없는 사진은 올릴 수 없어요. 카메라로 바로 찍어 주세요'); return; }
             }
             const ws = st.win && st.win.ws ? String(st.win.ws).slice(0, 19) : kst() + 'T00:00:00';   // 촬영 시각 : 업로드 시작 ~ 지금
-            if (taken < ws || taken > kstTime(new Date(Date.now() + 5 * 60000))) { o.toast(ERR.NOT_TODAY); return; }
+            if (taken < ws || taken > kstTime(new Date(Date.now() + 5 * 60000))) { log('pick_reject', { why: 'not_today', taken, ws }); o.toast(ERR.NOT_TODAY); return; }
             let sha, img;
-            try { sha = await sha256(f); img = await loadImage(f); } catch (e) { o.toast('사진을 읽지 못했어요. 다시 찍어 주세요'); return; }
-            if (st.picks.some(p => p.sha === sha)) { o.toast('같은 사진을 두 번 넣을 수 없어요'); return; }
+            try { sha = await sha256(f); img = await loadImage(f); } catch (e) { log('pick_reject', { why: 'read_fail', size: f.size, type: f.type }); o.toast('사진을 읽지 못했어요. 다시 찍어 주세요'); return; }
+            if (st.picks.some(p => p.sha === sha)) { log('pick_reject', { why: 'same' }); o.toast('같은 사진을 두 번 넣을 수 없어요'); return; }
             st.picks.push({ file: f, url: URL.createObjectURL(f), sha, dhash: dhash(img), taken, nofx, img });
+            log('pick_ok', { taken, nofx: nofx || undefined, n: st.picks.length });
             renderPicks();
         }
         async function reload() {
@@ -246,7 +248,8 @@
                 st.rows = (up.data || []).filter(r => String(r.upload_date).slice(0, 7) === ym);
                 excs = (ex.data || []).filter(e => !e.end_date || e.end_date >= ym + '-01');
                 st.state = o.readonly ? 'admin' : (pd.ok ? 'ok' : (pd.code || 'err'));
-            } catch (e) { st.state = 'err'; o.toast('정보를 불러오지 못했어요'); }
+                if (st.state !== st.logState) { st.logState = st.state; log('status', { state: st.state, today }); }
+            } catch (e) { st.state = 'err'; log('status', { state: 'err', msg: String((e && e.message) || e).slice(0, 120) }); o.toast('정보를 불러오지 못했어요'); }
             const upDates = new Set(st.rows.filter(r => r.dup_status !== 'confirmed').map(r => r.upload_date));
             const c = calc(ym, today, dispatch, upDates, excs), ok = c.excluded || c.pct >= CFG.TARGET;
             $('month').textContent = `${+ym.slice(5)}월`;
@@ -385,8 +388,9 @@
             next();
         }
         async function upload() {
-            if (!canPick() || !st.picks.length) return;
-            if (o.beforeUpload && !(await o.beforeUpload())) return;          // 새 버전이 있으면 화면을 새로 열고 멈춤 (옛 코드로 올리지 않게)
+            if (!canPick() || !st.picks.length) { log('up_blocked', { state: st.state, n: st.picks.length, busy: st.busy || undefined }); return; }
+            log('up_click', { n: st.picks.length });
+            if (o.beforeUpload && !(await o.beforeUpload())) { log('up_ver_reload'); return; }          // 새 버전이 있으면 화면을 새로 열고 멈춤 (옛 코드로 올리지 않게)
             st.busy = true; renderPicks();
             const n = st.picks.length, urls = [], ym = kst().slice(0, 7);
             try {
@@ -411,21 +415,25 @@
                 const { error } = await o.sb.rpc('safety_submit_upload', { p_driver: me.name, p_vehicle: me.carFull || '', p_urls: urls, p_meta: meta });
                 if (error) throw error;
                 st.picks.forEach(p => URL.revokeObjectURL(p.url)); st.picks = [];
+                log('up_ok', { n });
                 o.toast(`사진 ${n}장을 올렸어요`, 'green');
             } catch (e) {
                 console.error('[안전관리] 업로드 실패', e);
                 const code = errCode(e);
+                log('up_fail', { code: code || undefined, done: urls.length, n, msg: String((e && (e.message || e.error)) || e).slice(0, 160) });
                 o.toast(ERR[code] || '올리지 못했어요. 잠시 뒤 다시 시도해 주세요');
                 if (code === 'EXACT_DUP') { st.picks.forEach(p => URL.revokeObjectURL(p.url)); st.picks = []; }
             } finally { st.busy = false; o.hideHUD(); await reload(); }
         }
-        $('cam').addEventListener('click', () => { if (canPick() && st.picks.length < CFG.MAX_PHOTOS) $('cam-in').click(); });
-        $('cam-in').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; await addFile(f); });
-        $('thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; const p = st.picks.splice(+b.dataset.rm, 1)[0]; if (p) URL.revokeObjectURL(p.url); renderPicks(); });
+        $('cam').addEventListener('click', () => { if (canPick() && st.picks.length < CFG.MAX_PHOTOS) { log('cam_tap', { n: st.picks.length }); $('cam-in').click(); } else log('cam_blocked', { state: st.state, n: st.picks.length }); });
+        $('cam-in').addEventListener('change', async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) { log('pick_none'); return; } await addFile(f); });
+        $('thumbs').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; const p = st.picks.splice(+b.dataset.rm, 1)[0]; if (p) URL.revokeObjectURL(p.url); log('pick_remove', { n: st.picks.length }); renderPicks(); });
+        const onHide = () => { if (document.visibilityState === 'hidden' && st.picks.length && !st.busy) log('leave_with_picks', { n: st.picks.length }); };   // 사진을 넣어 두고 올리지 않은 채 화면을 떠남
+        document.addEventListener('visibilitychange', onHide);
         $('up').addEventListener('click', upload);
         if (o.readonly) { $('calprev').addEventListener('click', () => moveCal(-1)); $('calnext').addEventListener('click', () => moveCal(1)); }
         renderPicks(); reload(); setTimeout(revertNotice, 900);
-        return { reload, destroy() { st.picks.forEach(p => URL.revokeObjectURL(p.url)); root.innerHTML = ''; } };
+        return { reload, destroy() { document.removeEventListener('visibilitychange', onHide); st.picks.forEach(p => URL.revokeObjectURL(p.url)); root.innerHTML = ''; } };
     }
 
     window.DrvSafety = { CONFIG: CFG, mount, calc, kst, readExifDate, dhash, sha256, drawMarks, markedSrc, zoomable, swipe };

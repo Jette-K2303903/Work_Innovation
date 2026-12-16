@@ -601,7 +601,7 @@
         }
     </style>
     <!-- ▼ 안전관리 모듈 (driver/ 와 합칠 때 이 두 파일만 불러오면 됨) -->
-    <link rel="stylesheet" href="safety-module.css?v=2.26.12.042">
+    <link rel="stylesheet" href="safety-module.css?v=2.26.12.043">
 </head>
 <body>
 <div id="drv-app">
@@ -715,7 +715,7 @@
 <!-- 토스트 -->
 <div id="drv-toast" class="drv-toast" role="status" aria-live="polite"></div>
 
-<script src="safety-module.js?v=2.26.12.042"></script>
+<script src="safety-module.js?v=2.26.12.043"></script>
 <script>
 (function () {
     'use strict';
@@ -917,6 +917,8 @@
     /* ---------- 세션 · 안전관리 화면 ---------- */
     async function completeLogin(d, admin) {
         S.session = { name: d.name, car4: d.car4, carFull: d.carFull, loginTs: Date.now(), admin: !!admin };
+        sfLog('open', { how: S.keep ? 'keep' : 'login', icon: isIconApp() || undefined, ver: PAGE_VER, ua: (navigator.userAgent || '').slice(0, 220), online: navigator.onLine });
+        S.keep = false;
         if (!admin) { try { localStorage.setItem(CONFIG.SESSION_KEY, JSON.stringify({ name: d.name, carFull: d.carFull, until: Date.now() + CONFIG.SESSION_DAYS * 86400000 })); } catch (e) {} }
         if (!(await loadModule())) {
             await iosAlert({ icon: '⚠️', title: '화면을 불러오지 못했어요', message: '인터넷 연결을 확인한 뒤 새로고침해 주세요.' });
@@ -928,18 +930,47 @@
     function loadModule() {
         if (window.DrvSafety) return Promise.resolve(true);
         return new Promise(res => {
-            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.042&r=' + Date.now();
+            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.043&r=' + Date.now();
             sc.onload = () => res(!!window.DrvSafety); sc.onerror = () => res(false); document.head.appendChild(sc);
         });
     }
     function renderHome() {
         $('#drv-home-name').textContent = S.session.name; $('#drv-home-hon').textContent = CONFIG.HONORIFIC;
         if (S.mod) S.mod.destroy();
-        S.mod = window.DrvSafety.mount($('#drv-sf-root'), { sb: S.sb, session: S.session, readonly: !!S.session.admin, honorific: CONFIG.HONORIFIC, toast, showHUD, hideHUD, beforeUpload: async () => !(await verCheck()), revertNow: REVERT_NOW });
+        S.mod = window.DrvSafety.mount($('#drv-sf-root'), { sb: S.sb, session: S.session, readonly: !!S.session.admin, honorific: CONFIG.HONORIFIC, toast, showHUD, hideHUD, beforeUpload: async () => !(await verCheck()), revertNow: REVERT_NOW, log: sfLog });
         if (REVERT_NOW) { REVERT_NOW = false; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
         setTimeout(ntShow, 300);
         pushInit();
     }
+
+    /* ---------- 활동 기록 : "올렸는데요" 확인용 근거 (관리자 > 기사 관리 > 활동 기록) ----------
+       접속 · 사진 고름/거절(사유) · 올리기 누름 · 성공/실패 · 사진을 넣어 둔 채 나감 → safety_activity_log (90일 보관)
+       인터넷이 끊겨 못 보낸 기록은 휴대폰에 모아 두었다가 다음에 보냄 */
+    const LOG = { q: [], timer: 0, sess: Math.random().toString(36).slice(2, 10), KEY: 'drv_sf_logq' };
+    try { const old = JSON.parse(localStorage.getItem(LOG.KEY) || '[]'); if (Array.isArray(old)) LOG.q = old.slice(-100); } catch (e) {}
+    function sfLog(ev, d) {
+        if (!S.session || S.session.admin) return;
+        LOG.q.push({ at: new Date().toISOString(), ev, d: d || undefined, who: S.session.name });
+        if (LOG.q.length > 100) LOG.q = LOG.q.slice(-100);
+        try { localStorage.setItem(LOG.KEY, JSON.stringify(LOG.q)); } catch (e) {}
+        clearTimeout(LOG.timer); LOG.timer = setTimeout(logFlush, 400);
+    }
+    async function logFlush(beacon) {
+        if (!LOG.q.length) return;
+        const who = LOG.q[0].who, batch = LOG.q.filter(x => x.who === who).slice(0, 30);
+        const body = { p_driver: who, p_sess: LOG.sess, p_events: batch.map(x => ({ at: x.at, ev: x.ev, d: x.d })) };
+        try {
+            const res = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/rpc/safety_log', { method: 'POST', keepalive: !!beacon,
+                headers: { 'Content-Type': 'application/json', apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY }, body: JSON.stringify(body) });
+            if (!res.ok) return;
+            LOG.q = LOG.q.filter(x => !batch.includes(x));
+            try { localStorage.setItem(LOG.KEY, JSON.stringify(LOG.q)); } catch (e) {}
+            if (LOG.q.length && !beacon) setTimeout(logFlush, 200);
+        } catch (e) {}
+    }
+    window.addEventListener('pagehide', () => logFlush(true));
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') setTimeout(() => logFlush(true), 50); });
+    setTimeout(logFlush, 4000);                                            // 지난번에 못 보낸 기록
 
     /* ---------- 알림 받기 (웹 푸시) : 홈 화면 아이콘으로 들어온 경우에만 켜기/끄기 표시 ----------
        로그인할 때마다 아이콘 사용 여부 · 기종 · 알림 권한을 기록 (관리자 > 기사 관리 > 홈 화면·알림)
@@ -1001,7 +1032,7 @@
                 const j = sub.toJSON();
                 const { error } = await S.sb.rpc('safety_push_set', { p_driver: S.session.name, p_on: true, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_platform: devKind() });
                 if (error) throw error;
-                PUSH.on = true; toast('알림을 켰어요.', 'green');
+                PUSH.on = true; sfLog('push_on'); toast('알림을 켰어요.', 'green');
             } else {
                 const reg = await swReg(); const sub = reg && await reg.pushManager.getSubscription();
                 if (sub) {
@@ -1009,7 +1040,7 @@
                     if (error) throw error;
                     try { await sub.unsubscribe(); } catch (e) {}
                 }
-                PUSH.on = false; toast('알림을 껐어요.');
+                PUSH.on = false; sfLog('push_off'); toast('알림을 껐어요.');
             }
         } catch (e) { console.warn('[안전관리] 알림 설정 실패', e); toast('알림 설정을 바꾸지 못했어요. 다시 해 주세요.'); }
         finally { PUSH.busy = false; pushRender(); }
@@ -1109,13 +1140,14 @@
         const ok = await iosAlert({ icon: '👋', title: '나가시겠어요?', message: '다음에 들어올 때 다시 성함과 인증번호를 입력해야 합니다.', buttons: [{ text: '취소', value: false }, { text: '나가기', style: 'danger', value: true }] });
         if (!ok) return;
         try { localStorage.removeItem(CONFIG.SESSION_KEY); } catch (e) {}
+        sfLog('logout'); logFlush(true);
         if (S.mod) { S.mod.destroy(); S.mod = null; }
         S.session = null; searchInput.value = ''; loginEl.classList.remove('is-searching'); renderList(); showScreen('drv-login');
     }
     $('#drv-exit').addEventListener('click', logout);
     /* ---------- 자동 업데이트 : 새 버전이 올라가 있으면 열어 둔 옛 화면도 알아서 새로 열기 ----------
        화면으로 돌아올 때 · 5분마다 · 사진 올리기 직전에 서버의 최신 페이지 버전을 확인 (로그인은 그대로 유지) */
-    const PAGE_VER = '2.26.12.042';
+    const PAGE_VER = '2.26.12.043';
     async function verCheck() {
         if (S.session && S.session.admin) return false;
         try {
@@ -1169,7 +1201,7 @@
             const ss = JSON.parse(localStorage.getItem(CONFIG.SESSION_KEY) || 'null');
             if (ss && ss.until > Date.now() && ss.name) {
                 const d = S.drivers.find(x => x.name === ss.name);
-                if (d || !S.live) { completeLogin(d || { name: ss.name, car4: '', carFull: ss.carFull }); return; }
+                if (d || !S.live) { S.keep = true; completeLogin(d || { name: ss.name, car4: '', carFull: ss.carFull }); return; }
                 localStorage.removeItem(CONFIG.SESSION_KEY);       // 월임 배차에서 빠진 기사는 다시 로그인
             }
         } catch (e) {}
