@@ -2657,7 +2657,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.037</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.038</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -4184,10 +4184,12 @@
     const viewerNextBtn = document.getElementById('viewerNextBtn');
     const viewerSwipeArea = document.getElementById('viewerSwipeArea');
 
-    function openPhotoViewer(index, photoList = null) {
+    let currentViewerCaps = null;   // 사진마다 제목 · 번호 (안전관리 : 기사 · 날짜 · 그날 몇 번째)
+    function openPhotoViewer(index, photoList = null, captions = null) {
       if (photoList && Array.isArray(photoList)) {
         currentViewerPhotos = photoList;
       }
+      currentViewerCaps = Array.isArray(captions) && captions.length === currentViewerPhotos.length ? captions : null;
       if (!currentViewerPhotos || currentViewerPhotos.length === 0) return;
       if (index < 0 || index >= currentViewerPhotos.length) index = 0;
 
@@ -4210,7 +4212,9 @@
 
       const src = typeof currentPhoto === 'string' ? currentPhoto : currentPhoto.dataUrl;
       viewerImage.src = src;
-      viewerPageNumber.textContent = `${currentViewerIndex + 1} / ${currentViewerPhotos.length}`;
+      const cap = currentViewerCaps && currentViewerCaps[currentViewerIndex];
+      viewerPageNumber.textContent = cap ? cap.sub : `${currentViewerIndex + 1} / ${currentViewerPhotos.length}`;
+      const hd = document.getElementById('viewerCounterHeader'); if (hd) hd.textContent = cap ? cap.title : '사진 보기';
 
       viewerPrevBtn.style.opacity = currentViewerIndex > 0 ? "1" : "0.3";
       viewerNextBtn.style.opacity = currentViewerIndex < currentViewerPhotos.length - 1 ? "1" : "0.3";
@@ -15776,7 +15780,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.037';
+    const APP_VER = 'v2.26.12.038';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15877,6 +15881,7 @@
       ['2026-12-15','035','게스트 로그인 (사무실 담당자 탭, 보기 전용, 10분 후 자동 로그아웃)'],
       ['2026-12-15','036','안전관리 미업로드로 되돌리기, 기사 사진 팝업으로 크게 보기, 사진 보기에서 Ctrl+C 로 사진 복사'],
       ['2026-12-15','037','미업로드로 되돌리기에 사유와 사진 표시(동그라미 체크 사각형 직선), 기사님 다음 날 안내 팝업, 기사님 달력에서 사진 보기, 다운로드에 미업로드 처리 시트, Ctrl+C 복사 알림'],
+      ['2026-12-16','038','안전관리 기사 관리 사진 보기에서 좌우 화살표로 다음 날, 다음 기사 사진까지 이어서 넘기기'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -18300,10 +18305,24 @@
       }).join('') : '<div class="py-6 text-center text-[12.5px] text-gray-400">이번 달에 올린 사진이 없어요.</div>';
     }
     // 사진 크게 보기 : 업로드 내역과 같은 팝업 뷰어 (Ctrl+C 로 사진 복사)
+    //  ← → 로 그 기사님의 다음 · 이전 사진 → 다음 · 이전 날 → 기사 목록 순서대로 다음 · 이전 기사님 사진으로 이어서 넘어감
     function sfViewPhotos(id, i) {
-      const r = SF.uploads.find(x => x.id === id) || (SF.dupQ || []).find(x => x.id === id);
-      const urls = r && Array.isArray(r.photo_urls) ? r.photo_urls : [];
-      if (urls.length) openPhotoViewer(i || 0, urls.slice());
+      const r0 = SF.uploads.find(x => x.id === id);
+      if (!r0) { const r = (SF.dupQ || []).find(x => x.id === id); const urls = r && Array.isArray(r.photo_urls) ? r.photo_urls : []; if (urls.length) openPhotoViewer(i || 0, urls.slice()); return; }
+      const names = sfStats(SF.ym, SF.uploads, SF.drivers).map(s => s.name).sort((a, b) => a.localeCompare(b, 'ko'));
+      const list = [], caps = []; let start = 0;
+      names.forEach(name => {
+        SF.uploads.filter(u => u.driver_name === name && String(u.upload_date).slice(0, 7) === SF.ym && Array.isArray(u.photo_urls) && u.photo_urls.length)
+          .sort((a, b) => String(a.upload_date).localeCompare(String(b.upload_date)) || String(a.created_at).localeCompare(String(b.created_at)))
+          .forEach(u => {
+            const d = String(u.upload_date), n = u.photo_urls.length;
+            u.photo_urls.forEach((url, k) => {
+              if (u.id === id && k === (i || 0)) start = list.length;
+              list.push(url); caps.push({ title: `${u.driver_name} · ${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`, sub: `${k + 1} / ${n}` });
+            });
+          });
+      });
+      if (list.length) openPhotoViewer(start, list, caps);
     }
     function sfViewUrl(u) { if (u) openPhotoViewer(0, [u]); }
     // ----- 미업로드로 되돌리기 : 사유 + 사진에 빨간 표시 (동그라미 · 체크 · 사각형 · 직선) → 다음 날 기사님 첫 화면에 안내 -----
