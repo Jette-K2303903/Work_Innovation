@@ -88,6 +88,12 @@
         return hex;
     }
     // 크기 줄이기 + 아래쪽에 '촬영 시각 · 차량번호 · 이름' 자동 표시
+    async function previewOf(blob) {
+        const bm = await createImageBitmap(blob), k = Math.min(1, 960 / Math.max(bm.width, bm.height));
+        const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+        c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+        return await new Promise(res => c.toBlob(res, 'image/jpeg', 0.72));
+    }
     function stampAndShrink(img, label) {
         return new Promise(res => {
             const k = Math.min(1, CFG.MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
@@ -415,6 +421,8 @@
                     const path = `${ym}/${safe}/${Date.now()}_${i + 1}.jpg`;
                     const { error } = await o.sb.storage.from(CFG.BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
                     if (error) throw error;
+                    // 사무실 목록 · 넘겨 보기용 가벼운 미리보기 (실패해도 업로드는 그대로 · 사무실에서 나중에 만듦)
+                    try { const pv = await previewOf(blob); if (pv) await o.sb.storage.from(CFG.BUCKET).upload(path.replace(/\.jpg$/, '_p.jpg'), pv, { contentType: 'image/jpeg', upsert: false }); } catch (e) { }
                     urls.push(o.sb.storage.from(CFG.BUCKET).getPublicUrl(path).data.publicUrl);
                 }
                 o.showHUD('저장하는 중');

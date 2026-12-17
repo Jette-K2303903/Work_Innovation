@@ -2687,7 +2687,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.044</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.045</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -4245,7 +4245,16 @@
 
       const src = typeof currentPhoto === 'string' ? currentPhoto : currentPhoto.dataUrl;
       if (typeof vzReset === 'function') vzReset();
-      viewerImage.src = src;
+      // 안전관리 사진 : 가벼운 미리보기로 먼저 보여 주고 (← → 빠르게), 잠깐 머물거나 확대하면 원본으로 바꿈 · 앞뒤 사진은 미리 받아 둠
+      clearTimeout(vzOrigT);
+      const pv = currentViewerZoom && typeof sfPv === 'function' ? sfPv(src) : src;
+      if (pv !== src) {
+        viewerImage.dataset.o = src;
+        viewerImage.onerror = () => { if (viewerImage.dataset.o === src && viewerImage.getAttribute('src') !== src) { viewerImage.src = src; sfPvMake(src); } };
+        viewerImage.src = pv;
+        vzOrigT = setTimeout(vzOrig, 1200);
+        [1, 2, -1, 3].forEach(d => { const u = currentViewerPhotos[currentViewerIndex + d]; if (typeof u === 'string' && sfPv(u) !== u) { const im = new Image(); im.onerror = () => sfPvMake(u); im.src = sfPv(u); } });
+      } else { viewerImage.onerror = null; delete viewerImage.dataset.o; viewerImage.src = src; }
       const cap = currentViewerCaps && currentViewerCaps[currentViewerIndex];
       viewerPageNumber.textContent = cap ? cap.sub : `${currentViewerIndex + 1} / ${currentViewerPhotos.length}`;
       const hd = document.getElementById('viewerCounterHeader'); if (hd) hd.textContent = cap ? cap.title : '사진 보기';
@@ -4310,6 +4319,12 @@
 
     // [안전관리 기사 관리 사진] 마우스 휠로 확대 · 축소 (마우스가 있는 곳 중심) · 확대한 상태에서 누른 채 끌면 보는 위치 이동 · 두 번 클릭하면 원래 크기
     const vz = { s: 1, tx: 0, ty: 0, drag: null };
+    let vzOrigT = null;
+    // 보고 있는 사진을 원본으로 (원본을 다 받은 뒤에 바꿔서 깜빡이지 않게)
+    function vzOrig() {
+      const o = viewerImage.dataset.o; if (!o || viewerImage.getAttribute('src') === o) return;
+      const im = new Image(); im.onload = () => { if (viewerImage.dataset.o === o) viewerImage.src = o; }; im.src = o;
+    }
     function vzApply(anim) {
       viewerImage.style.transformOrigin = '0 0';
       viewerImage.style.transition = anim ? 'transform 90ms ease-out' : 'none';
@@ -4324,7 +4339,7 @@
     if (viewerSwipeArea) {
       viewerSwipeArea.addEventListener('wheel', (e) => {
         if (!currentViewerZoom || !photoViewerModal.classList.contains('opacity-100')) return;
-        e.preventDefault();
+        e.preventDefault(); vzOrig();
         const r = viewerImage.getBoundingClientRect(), L = r.left - vz.tx, T = r.top - vz.ty;
         const ns = Math.min(8, Math.max(1, vz.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2)));
         if (ns <= 1.001) { vzReset(); return; }
@@ -7900,7 +7915,7 @@
             const q = await supabaseClient.from('safety_photo_purge').select('path').limit(500);
             if (q.error || !q.data || !q.data.length) break;
             const paths = q.data.map(r => r.path).filter(Boolean);
-            const rm = await supabaseClient.storage.from('safety-photos').remove(paths);
+            const rm = await supabaseClient.storage.from('safety-photos').remove(paths.concat(paths.filter(x => /\.jpg$/.test(x)).map(x => x.replace(/\.jpg$/, '_p.jpg'))));
             if (rm.error) break;
             await supabaseClient.from('safety_photo_purge').delete().in('path', paths);
             if (q.data.length < 500) break;
@@ -15890,7 +15905,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.044';
+    const APP_VER = 'v2.26.12.045';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15997,6 +16012,7 @@
       ['2026-12-16','042','기사님 휴대폰 알림(홈 화면 아이콘) 켜기/끄기, 기사 관리에 홈 화면·알림 현황 추가'],
       ['2026-12-16','043','기사 활동 기록: 접속, 사진 넣음/거절 사유, 올리기 누름, 성공/실패를 시간 순서로 확인'],
       ['2026-12-16','044','기사 달력: 오늘 업로드 지정시간이 지나도록 안 올리면 ✕ 표시'],
+      ['2026-12-17','045','안전관리 사진: 가벼운 미리보기로 목록 · ← → 넘기기를 빠르게, 확대하거나 잠깐 보고 있으면 원본으로'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -18412,7 +18428,7 @@
         const tm = new Date(r.created_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
         const lab = SF_DUP_LABEL[r.dup_status];
         return `<div class="flex items-center gap-3"><div class="w-[86px] flex-none"><div class="text-[12px] font-bold text-gray-700">${svEsc(tm)}</div>${lab ? `<span class="inline-block mt-0.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded ${lab[1]}">${lab[0]}</span>` : ''}</div>
-          <div class="flex gap-2 min-w-0 flex-1">${urls.length ? urls.map((u, i) => `<button type="button" onclick="sfViewPhotos(${r.id}, ${i})" class="flex-none"><img src="${svEsc(u)}" alt="" loading="lazy" class="w-16 h-16 rounded-xl object-cover bg-gray-100 border border-gray-100"></button>`).join('') : `<span class="text-[11.5px] text-gray-400">${r.photos_purged_at ? '보관기간이 지나 사진 삭제됨' : '사진 없음'}</span>`}</div>
+          <div class="flex gap-2 min-w-0 flex-1">${urls.length ? urls.map((u, i) => `<button type="button" onclick="sfViewPhotos(${r.id}, ${i})" class="flex-none"><img src="${svEsc(sfPv(u))}" data-o="${svEsc(u)}" onerror="sfPvErr(this)" alt="" loading="lazy" class="w-16 h-16 rounded-xl object-cover bg-gray-100 border border-gray-100"></button>`).join('') : `<span class="text-[11.5px] text-gray-400">${r.photos_purged_at ? '보관기간이 지나 사진 삭제됨' : '사진 없음'}</span>`}</div>
           <div class="flex-none flex flex-col gap-1 items-end">
             ${r.dup_status && r.dup_status !== 'none' ? `<button type="button" onclick="sfOpenDup(${r.id})" class="text-[12px] font-bold px-2.5 py-1.5 rounded-lg ${r.dup_status === 'suspect' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-700'}">검증</button>` : ''}
             <button type="button" onclick="sfRevertUpload(${r.id})" title="이 업로드를 지우고 올리지 않은 상태로" class="text-[11.5px] font-bold px-2 py-1.5 rounded-lg bg-white border border-red-100 text-[#FF3B30] whitespace-nowrap">미업로드로 되돌리기</button>
@@ -18440,6 +18456,33 @@
       if (list.length) openPhotoViewer(start, list, caps, { zoom: true });
     }
     function sfViewUrl(u) { if (u) openPhotoViewer(0, [u], null, { zoom: true }); }
+    // ----- 사진 미리보기 (가벼운 판) : 원본 옆에 '이름_p.jpg' 로 저장 · 목록 · ← → 보기에 씀, 확대하면 원본 -----
+    //  예전 사진처럼 미리보기가 없으면 원본을 보여 주고, 뒤에서 하나씩 만들어 둠 (다음부터 빨라짐)
+    const SF_PV_RE = /\/object\/public\/safety-photos\/(.+)\.jpg$/;
+    function sfPv(u) { return typeof u === 'string' && SF_PV_RE.test(u) && !/_p\.jpg$/.test(u) ? u.replace(/\.jpg$/, '_p.jpg') : u; }
+    const SF_PVQ = [], SF_PVS = new Set(); let SF_PVB = false;
+    function sfPvMake(u) { if (!u || !SF_PV_RE.test(u) || SF_PVS.has(u)) return; SF_PVS.add(u); SF_PVQ.push(u); sfPvRun(); }
+    async function sfPvRun() {
+      if (SF_PVB) return; SF_PVB = true;
+      while (SF_PVQ.length) {
+        const u = SF_PVQ.shift();
+        try {
+          const r = await fetch(u, { mode: 'cors' }); if (!r.ok) continue;
+          const bm = await createImageBitmap(await r.blob()), k = Math.min(1, 960 / Math.max(bm.width, bm.height));
+          const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+          c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+          const b = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.72));
+          if (b) await supabaseClient.storage.from('safety-photos').upload(decodeURIComponent(u.match(SF_PV_RE)[1]) + '_p.jpg', b, { contentType: 'image/jpeg', upsert: false });
+        } catch (e) { }
+      }
+      SF_PVB = false;
+    }
+    // 목록 작은 사진 : 미리보기가 없으면 원본으로 바꾸고 미리보기를 만들어 둠 · 원본도 없으면 안내 문구
+    function sfPvErr(img) {
+      const o = img.dataset.o;
+      if (o && img.getAttribute('src') !== o) { img.src = o; sfPvMake(o); return; }
+      if (img.dataset.gone) img.outerHTML = img.dataset.gone;
+    }
     // ----- 미업로드로 되돌리기 : 사유 + 사진에 빨간 표시 (동그라미 · 체크 · 사각형 · 직선) → 다음 날 기사님 첫 화면에 안내 -----
     //  기록 · 사진은 남겨 두고(기사님 안내 · 다운로드), 기사님이 같은 날 다시 올리면 서버가 자동으로 지움 · 사진 유지기간이 지나면 정리
     const SF_REV_REASONS = ['차량 일부만 보임', '사진이 흐림', '다른 차량', '차량이 아님'];
@@ -18567,7 +18610,7 @@
       const pend = SF.dupQ.filter(x => x.dup_status === 'suspect').length;
       document.getElementById('sfDupTitle').textContent = `중복 의심 검증 · ${SF.dupIdx + 1} / ${SF.dupQ.length}`;
       document.getElementById('sfDupSub').textContent = `남은 의심 ${pend}건 · 비슷해 보이는 예전 사진과 나란히 비교해요`;
-      const img = (u, cap) => u ? `<a href="javascript:void(0)" onclick="sfViewUrl('${svEsc(u).replace(/'/g, "\\'")}')" class="block"><img src="${svEsc(u)}" alt="" class="w-full aspect-[4/3] object-cover rounded-xl bg-gray-200" onerror="this.outerHTML='<div class=&quot;w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400&quot;>사진이 삭제되었어요</div>'"></a>` : `<div class="w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400">${cap || '사진 없음'}</div>`;
+      const img = (u, cap) => u ? `<a href="javascript:void(0)" onclick="sfViewUrl('${svEsc(u).replace(/'/g, "\\'")}')" class="block"><img src="${svEsc(sfPv(u))}" data-o="${svEsc(u)}" data-gone="<div class=&quot;w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400&quot;>사진이 삭제되었어요</div>" alt="" class="w-full aspect-[4/3] object-cover rounded-xl bg-gray-200" onerror="sfPvErr(this)"></a>` : `<div class="w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400">${cap || '사진 없음'}</div>`;
       const pairs = mt.length ? mt.map(m => {
         const tk = meta[m.i] && meta[m.i].taken_at ? String(meta[m.i].taken_at).replace('T', ' ').slice(0, 16) : '';
         const sim = m.dist === 0 ? '거의 같은 사진' : m.dist <= 2 ? '매우 비슷함' : '비슷함';
