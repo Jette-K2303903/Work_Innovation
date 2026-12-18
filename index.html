@@ -25,9 +25,12 @@
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
+    /* 숫자 폭 맞춤: 표 · 입력 칸의 숫자가 들쭉날쭉하지 않게 */
+    table, input, select, textarea { font-variant-numeric: tabular-nums; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Pretendard", sans-serif;
+      /* 글꼴 하나로: 모든 화면 Pretendard (못 불러오면 각 기기 기본 한글 글꼴). 인쇄용 인수인계 표 · 엑셀 파일은 맑은 고딕 그대로 */
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
       user-select: none;
       background-color: #E5E5EA;
       color: #000000;
