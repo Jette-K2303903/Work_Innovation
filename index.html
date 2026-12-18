@@ -11,6 +11,8 @@
   <meta property="og:image" content="https://online-office.jette-miryang.workers.dev/assets/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <!-- 사무실 PC 화면 글꼴 (Pretendard) : 화면을 막지 않도록 늦게 불러옴 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <!-- SheetJS CDN -->
@@ -634,6 +636,297 @@
     @keyframes xpEnter { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
     .xp-enter { animation: xpEnter .32s cubic-bezier(.2,.8,.2,1); }
     @media (prefers-reduced-motion: reduce) { .stepper-bump, .xp-enter { animation: none; } .ios-stepper-btn { transition: none; } }
+    /* =====================================================
+       [PC 최적화 모드] 화면 9개 최신 iOS 리모델링 (캔버스 'iOS 리모델링안 (다시 그림)' 그대로)
+       - 900px 이상 + 사무실 PC 모드일 때만 적용. 휴대폰 · 현장 화면은 바뀌지 않음.
+       - 모양만 바꿈: 버튼 id · 눌렀을 때 하는 일 · 입력 칸은 그대로.
+       ===================================================== */
+    @font-face { font-family: "Phosphor-Bold"; src: url("/assets/fonts/Phosphor-Bold.woff2") format("woff2"); font-display: block; }
+    @font-face { font-family: "Phosphor-Fill"; src: url("/assets/fonts/Phosphor-Fill.woff2") format("woff2"); font-display: block; }
+    #headerCrumb { display: none; }
+    @media (min-width: 900px) {
+      /* ---------- 글꼴 · 아이콘 ---------- */
+      body.office-mode, body.office-mode #appShell, body.office-mode #menuDrawer { font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif !important; }
+      body.office-mode.ph-ready .ph-bold { font-family: "Phosphor-Bold" !important; font-weight: normal !important; font-style: normal; speak: never; -webkit-font-smoothing: antialiased; }
+      body.office-mode.ph-ready .ph-fill { font-family: "Phosphor-Fill" !important; font-weight: normal !important; font-style: normal; speak: never; -webkit-font-smoothing: antialiased; }
+      body.office-mode.ph-ready .ph-address-book::before{content:"\e6f8"}body.office-mode.ph-ready .ph-archive::before{content:"\e00c"}body.office-mode.ph-ready .ph-arrow-counter-clockwise::before{content:"\e038"}body.office-mode.ph-ready .ph-arrow-down::before{content:"\e03e"}body.office-mode.ph-ready .ph-arrow-fat-lines-up::before{content:"\e52a"}body.office-mode.ph-ready .ph-arrow-right::before{content:"\e06c"}body.office-mode.ph-ready .ph-arrow-up::before{content:"\e08e"}body.office-mode.ph-ready .ph-arrow-up-left::before{content:"\e090"}body.office-mode.ph-ready .ph-arrows-clockwise::before{content:"\e094"}body.office-mode.ph-ready .ph-arrows-in::before{content:"\e09a"}body.office-mode.ph-ready .ph-arrows-left-right::before{content:"\e0a0"}body.office-mode.ph-ready .ph-arrows-out::before{content:"\e0a2"}body.office-mode.ph-ready .ph-bell-ringing::before{content:"\e5e8"}body.office-mode.ph-ready .ph-buildings::before{content:"\e102"}body.office-mode.ph-ready .ph-calendar-blank::before{content:"\e10a"}body.office-mode.ph-ready .ph-calendar-check::before{content:"\e712"}body.office-mode.ph-ready .ph-camera::before{content:"\e10e"}body.office-mode.ph-ready .ph-caret-down::before{content:"\e136"}body.office-mode.ph-ready .ph-caret-left::before{content:"\e138"}body.office-mode.ph-ready .ph-caret-right::before{content:"\e13a"}body.office-mode.ph-ready .ph-caret-up::before{content:"\e13c"}body.office-mode.ph-ready .ph-chart-bar::before{content:"\e150"}body.office-mode.ph-ready .ph-chart-line-up::before{content:"\e156"}body.office-mode.ph-ready .ph-chat-text::before{content:"\e17a"}body.office-mode.ph-ready .ph-chats-circle::before{content:"\e17e"}body.office-mode.ph-ready .ph-check::before{content:"\e182"}body.office-mode.ph-ready .ph-check-circle::before{content:"\e184"}body.office-mode.ph-ready .ph-clipboard-text::before{content:"\e198"}body.office-mode.ph-ready .ph-clock-counter-clockwise::before{content:"\e1a0"}body.office-mode.ph-ready .ph-cloud-arrow-up::before{content:"\e1ae"}body.office-mode.ph-ready .ph-coins::before{content:"\e78e"}body.office-mode.ph-ready .ph-credit-card::before{content:"\e1d2"}body.office-mode.ph-ready .ph-database::before{content:"\e1de"}body.office-mode.ph-ready .ph-desktop::before{content:"\e560"}body.office-mode.ph-ready .ph-device-mobile::before{content:"\e1e0"}body.office-mode.ph-ready .ph-download-simple::before{content:"\e20c"}body.office-mode.ph-ready .ph-envelope-simple::before{content:"\e218"}body.office-mode.ph-ready .ph-file-arrow-up::before{content:"\e61e"}body.office-mode.ph-ready .ph-file-text::before{content:"\e23a"}body.office-mode.ph-ready .ph-file-xls::before{content:"\eb22"}body.office-mode.ph-ready .ph-floppy-disk::before{content:"\e248"}body.office-mode.ph-ready .ph-folder::before{content:"\e24a"}body.office-mode.ph-ready .ph-folder-open::before{content:"\e256"}body.office-mode.ph-ready .ph-folder-simple::before{content:"\e25a"}body.office-mode.ph-ready .ph-funnel-x::before{content:"\e26c"}body.office-mode.ph-ready .ph-gauge::before{content:"\e628"}body.office-mode.ph-ready .ph-gear::before{content:"\e270"}body.office-mode.ph-ready .ph-gear-six::before{content:"\e272"}body.office-mode.ph-ready .ph-hand-tap::before{content:"\ec90"}body.office-mode.ph-ready .ph-hard-hat::before{content:"\ed46"}body.office-mode.ph-ready .ph-house::before{content:"\e2c2"}body.office-mode.ph-ready .ph-image::before{content:"\e2ca"}body.office-mode.ph-ready .ph-info::before{content:"\e2ce"}body.office-mode.ph-ready .ph-lightbulb::before{content:"\e2dc"}body.office-mode.ph-ready .ph-link::before{content:"\e2e2"}body.office-mode.ph-ready .ph-list::before{content:"\e2f0"}body.office-mode.ph-ready .ph-list-bullets::before{content:"\e2f2"}body.office-mode.ph-ready .ph-list-checks::before{content:"\eadc"}body.office-mode.ph-ready .ph-list-magnifying-glass::before{content:"\ebe0"}body.office-mode.ph-ready .ph-list-numbers::before{content:"\e2f6"}body.office-mode.ph-ready .ph-lock::before{content:"\e2fa"}body.office-mode.ph-ready .ph-lock-key::before{content:"\e2fe"}body.office-mode.ph-ready .ph-lock-simple::before{content:"\e308"}body.office-mode.ph-ready .ph-magnifying-glass::before{content:"\e30c"}body.office-mode.ph-ready .ph-magnifying-glass-plus::before{content:"\e310"}body.office-mode.ph-ready .ph-map-pin-line::before{content:"\e318"}body.office-mode.ph-ready .ph-megaphone::before{content:"\e324"}body.office-mode.ph-ready .ph-megaphone-simple::before{content:"\e642"}body.office-mode.ph-ready .ph-microsoft-excel-logo::before{content:"\eb6c"}body.office-mode.ph-ready .ph-minus::before{content:"\e32a"}body.office-mode.ph-ready .ph-moon::before{content:"\e330"}body.office-mode.ph-ready .ph-package::before{content:"\e390"}body.office-mode.ph-ready .ph-paper-plane-right::before{content:"\e396"}body.office-mode.ph-ready .ph-paper-plane-tilt::before{content:"\e398"}body.office-mode.ph-ready .ph-pencil-simple::before{content:"\e3b4"}body.office-mode.ph-ready .ph-pencil-simple-line::before{content:"\ebc6"}body.office-mode.ph-ready .ph-phone-call::before{content:"\e3ba"}body.office-mode.ph-ready .ph-plus::before{content:"\e3d4"}body.office-mode.ph-ready .ph-printer::before{content:"\e3dc"}body.office-mode.ph-ready .ph-prohibit::before{content:"\e3de"}body.office-mode.ph-ready .ph-receipt::before{content:"\e3ec"}body.office-mode.ph-ready .ph-shield-check::before{content:"\e40c"}body.office-mode.ph-ready .ph-sign-in::before{content:"\e428"}body.office-mode.ph-ready .ph-sign-out::before{content:"\e42a"}body.office-mode.ph-ready .ph-sparkle::before{content:"\e6a2"}body.office-mode.ph-ready .ph-spinner-gap::before{content:"\e66c"}body.office-mode.ph-ready .ph-stack::before{content:"\e466"}body.office-mode.ph-ready .ph-steering-wheel::before{content:"\e9ac"}body.office-mode.ph-ready .ph-storefront::before{content:"\e470"}body.office-mode.ph-ready .ph-tag::before{content:"\e478"}body.office-mode.ph-ready .ph-text-aa::before{content:"\e6ee"}body.office-mode.ph-ready .ph-trash::before{content:"\e4a6"}body.office-mode.ph-ready .ph-tray-arrow-down::before{content:"\e010"}body.office-mode.ph-ready .ph-truck::before{content:"\e4b4"}body.office-mode.ph-ready .ph-upload-simple::before{content:"\e4c0"}body.office-mode.ph-ready .ph-user::before{content:"\e4c2"}body.office-mode.ph-ready .ph-user-circle::before{content:"\e4c4"}body.office-mode.ph-ready .ph-user-switch::before{content:"\e756"}body.office-mode.ph-ready .ph-warning::before{content:"\e4e0"}body.office-mode.ph-ready .ph-warning-circle::before{content:"\e4e2"}body.office-mode.ph-ready .ph-warning-octagon::before{content:"\e4e4"}body.office-mode.ph-ready .ph-x::before{content:"\e4f6"}
+
+      /* ---------- 위쪽 머리줄 : 경로 + 큰 제목 + 유리 버튼 ---------- */
+      body.office-mode #appShell > header {
+        display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 40px auto;
+        column-gap: 16px; row-gap: 2px; align-items: center;
+        height: auto !important; padding: 12px 28px 6px !important;
+        background: transparent !important; border: 0 !important; box-shadow: none !important;
+        -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+      }
+      body.office-mode #appShell > header > div:first-child { display: contents; }
+      body.office-mode #headerCrumb { display: flex; grid-column: 1; grid-row: 1; align-items: center; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 13px; color: rgba(60,60,67,.6); }
+      body.office-mode #headerCrumb i { font-size: 11px; color: rgba(60,60,67,.45); }
+      body.office-mode #headerCrumb b { color: #1C1C1E; font-weight: 600; }
+      body.office-mode #headerPageTitle { grid-column: 1; grid-row: 2; max-width: none !important; font-size: 32px !important; font-weight: 800 !important; letter-spacing: -0.8px !important; line-height: 1.15; color: #000 !important; }
+      body.office-mode #appShell > header > div:last-child { grid-column: 2; grid-row: 1; gap: 8px; }
+      body.office-mode #screenSwitchBtn, body.office-mode #homeBlueBtn {
+        width: 40px !important; height: 40px !important; border-radius: 20px !important; font-size: 18px !important;
+        background: rgba(255,255,255,.72) !important; color: #1C1C1E !important; border: 1px solid rgba(255,255,255,.85) !important;
+        box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 1px 0 rgba(255,255,255,.95) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+      }
+
+      /* ---------- 화면 공통 ---------- */
+      body.office-mode #appShell > main { padding: 6px 28px 28px !important; }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) h3 { font-size: 17px !important; font-weight: 700 !important; letter-spacing: -0.2px; color: #1C1C1E; }
+      /* 흰 상자 → 반투명 흰 카드 (둥근 24) */
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) .bg-white:where([class*="rounded-[2"], .ios-card-shadow):where(:not(button):not(.segment-tab)) {
+        background: rgba(255,255,255,.86) !important; border: 1px solid rgba(255,255,255,.9) !important; border-radius: 24px !important;
+        box-shadow: 0 2px 12px rgba(30,40,80,.06), inset 0 1px 0 rgba(255,255,255,.95) !important;
+      }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) section.bg-white,
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) [id^="pane"].bg-white { padding: 16px 18px !important; }
+      /* 카드 머리의 작은 색 아이콘 상자는 숨김 (그림처럼 제목만) */
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) :is(section, div).bg-white > div.border-b:first-child { border-bottom: 0 !important; padding-bottom: 0 !important; }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) :is(section, div, button).bg-white :is(div, span).w-8.h-8.rounded-xl:has(> i) { display: none !important; }
+
+      /* 버튼 → 알약 */
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap:where(:not(.segment-tab):not(#cameraTriggerBtn):not(#albumTriggerBtn):not([onclick^="sfOpenDriver"]):not([onclick^="goToPalletPage"]):not(#pagePrevBtn):not(#pageNextBtn)) {
+        border-radius: 999px !important; min-height: 32px; padding-left: 14px !important; padding-right: 14px !important;
+        font-size: 13px !important; font-weight: 600 !important; letter-spacing: -0.1px; border: 0 !important; gap: 6px;
+        background: rgba(255,255,255,.72) !important; color: #1C1C1E !important;
+        box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(60,60,67,.08) !important;
+      }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap > * + * { margin-left: 0 !important; }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap:is([class*="bg-[#34C759]"], [class*="bg-[#007AFF]"]:not([class*="bg-[#007AFF]/"])) {
+        background: #007AFF !important; color: #fff !important; box-shadow: 0 6px 16px rgba(0,122,255,.28) !important;
+      }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap:is([class*="bg-[#FF3B30]"], .bg-red-50, .bg-red-600) {
+        background: rgba(255,59,48,.10) !important; color: #D70015 !important; box-shadow: none !important;
+      }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap:is([onclick^="addNewInline"], [onclick^="svAddCenter"]) {
+        background: rgba(0,122,255,.12) !important; color: #0A63D6 !important; box-shadow: none !important;
+      }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap:is([onclick^="openExcelDownloadModal"], [onclick^="openUhDownloadModal"], [onclick^="sfDownload"], [onclick^="svOpenDriverChange"], #contactUploadBtn) {
+        background: rgba(255,255,255,.72) !important; color: #1C1C1E !important;
+        box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(60,60,67,.08) !important;
+      }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap i { color: inherit !important; }
+
+      /* 탭(세그먼트) → 유리 위의 흰 알약 */
+      :where(body.office-mode #appShell > main) div:not(.hidden):has(> .segment-tab) {
+        display: inline-flex !important; align-self: flex-start; width: auto !important; max-width: 100%; gap: 2px !important; padding: 3px !important;
+        border-radius: 20px !important; background: rgba(255,255,255,.72) !important; border: 1px solid rgba(255,255,255,.85) !important;
+        box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 1px 0 rgba(255,255,255,.95) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+      }
+      :where(body.office-mode #appShell > main) div:not(.hidden):has(> .segment-tab) > .segment-tab {
+        flex: none !important; min-width: 0 !important; width: auto !important; height: 34px; padding: 0 16px !important;
+        border-radius: 17px !important; font-size: 14px !important; font-weight: 500 !important; color: #1C1C1E !important; background: transparent !important; box-shadow: none !important;
+        flex-direction: row !important;
+      }
+      :where(body.office-mode #appShell > main) div:not(.hidden):has(> .segment-tab) > .segment-tab.active { background: #fff !important; color: #0A63D6 !important; font-weight: 600 !important; box-shadow: 0 2px 10px rgba(30,40,80,.12) !important; }
+      :where(body.office-mode #appShell > main) div:not(.hidden):has(> .segment-tab) > .segment-tab > i:not(:only-child) { display: none !important; }
+      :where(body.office-mode #appShell > main) div:not(.hidden):has(> .segment-tab) > .segment-tab > i:only-child { font-size: 17px; }
+      :where(body.office-mode #appShell > main) div:not(.hidden):has(> .segment-tab) > .segment-tab > * + * { margin-left: 0 !important; margin-top: 0 !important; }
+
+      /* 입력 칸 → 회색 알약 */
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) .bg-gray-100:is(.rounded-xl, .rounded-2xl):not(button):has(> input),
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) select.bg-gray-100,
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) input[type="search"].bg-gray-100,
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) input.bg-gray-100 {
+        background: rgba(118,118,128,.12) !important; border-radius: 18px !important; border-color: transparent !important; min-height: 36px;
+      }
+
+      /* 표 */
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) .pallet-table th { background: rgba(118,118,128,.06) !important; color: rgba(60,60,67,.6) !important; font-size: 12px !important; font-weight: 600 !important; height: 36px; border-bottom: 1px solid rgba(60,60,67,.12) !important; }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) .pallet-table td { font-size: 14px !important; height: 44px; border-bottom: 1px solid rgba(60,60,67,.08) !important; }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) .pallet-table tr.selected-row { background: rgba(0,122,255,.08) !important; }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) .pallet-table input[type="checkbox"],
+      body.office-mode #svDriverChecklist input[type="checkbox"], body.office-mode #svCheckAll {
+        -webkit-appearance: none; appearance: none; width: 18px !important; height: 18px !important; border-radius: 9px !important;
+        border: 1.5px solid rgba(60,60,67,.3) !important; background: #fff !important; display: inline-grid; place-content: center; cursor: pointer; vertical-align: middle; margin: 0;
+      }
+      :where(body.office-mode #appShell > main:not(#issueSheetViewArea)) .pallet-table input[type="checkbox"]:checked,
+      body.office-mode #svDriverChecklist input[type="checkbox"]:checked, body.office-mode #svCheckAll:checked {
+        background: #007AFF !important; border-color: #007AFF !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") !important;
+        background-size: 12px 12px !important; background-position: center !important; background-repeat: no-repeat !important;
+      }
+      /* 버튼 줄(파렛트 · 연락처 · 업로드 내역 머리 상자) → 상자 없이 오른쪽 정렬 */
+      body.office-mode #palletViewArea > div:first-child,
+      body.office-mode #contactToolbarBox,
+      body.office-mode #uploadHistoryViewArea > div:first-child {
+        background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 2px !important; margin-bottom: 12px !important;
+      }
+
+      /* ---------- 1. 야간 특이사항 등록 ---------- */
+      body.office-mode #mainScrollArea:not(.hidden) {
+        display: grid !important; grid-template-columns: 300px minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas: "banner banner banner" "photo basic store" "memo prod prod";
+        column-gap: 16px; row-gap: 0; align-content: start; align-items: start;
+      }
+      body.office-mode #editModeBanner { grid-area: banner; }
+      body.office-mode #submissionForm:not(.hidden) { display: contents !important; }
+      body.office-mode #mainScrollArea > section { grid-area: photo; margin: 0 0 16px !important; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px;
+        background: rgba(255,255,255,.86); border: 1px solid rgba(255,255,255,.9); border-radius: 24px; box-shadow: 0 2px 12px rgba(30,40,80,.06), inset 0 1px 0 rgba(255,255,255,.95); }
+      body.office-mode #mainScrollArea > section::before { content: "사진"; font-size: 17px; font-weight: 600; color: #1C1C1E; }
+      body.office-mode #mainScrollArea > section:has(#photosContainer.hidden)::after {
+        content: ""; height: 96px; border-radius: 16px; background: rgba(118,118,128,.06); border: 1.5px dashed rgba(60,60,67,.18);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B0B0B8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.6'/%3E%3Cpath d='m21 16-5-5-8 8'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: center; background-size: 24px 24px;
+      }
+      body.office-mode #mainScrollArea > section > div.grid { display: flex !important; gap: 8px !important; margin: 0 !important; }
+      body.office-mode #cameraTriggerBtn, body.office-mode #albumTriggerBtn {
+        flex: 1; height: 40px; padding: 0 14px !important; border-radius: 20px !important; border: 0 !important; box-shadow: none !important; font-size: 15px !important; font-weight: 600 !important; gap: 6px;
+      }
+      body.office-mode #cameraTriggerBtn { background: rgba(0,122,255,.12) !important; color: #0A63D6 !important; }
+      body.office-mode #albumTriggerBtn { background: rgba(118,118,128,.12) !important; color: #1C1C1E !important; font-weight: 500 !important; }
+      body.office-mode #cameraTriggerBtn > * + *, body.office-mode #albumTriggerBtn > * + * { margin-left: 0 !important; }
+      body.office-mode #cameraTriggerBtn i, body.office-mode #albumTriggerBtn i { font-size: 17px !important; }
+      body.office-mode #photosContainer { margin: 0 !important; }
+      body.office-mode #submissionForm > div { margin: 0 0 16px !important; min-width: 0; }
+      body.office-mode #submissionForm > div:nth-of-type(1) { grid-area: basic; }
+      body.office-mode #submissionForm > div:nth-of-type(2) { grid-area: store; }
+      body.office-mode #submissionForm > div:nth-of-type(3) { grid-area: prod; }
+      body.office-mode #submissionForm > div.full-col-pc { grid-area: memo; }
+      body.office-mode #submissionForm > div > div:first-child:not(.bg-white) { padding: 0 6px 6px !important; display: flex; align-items: flex-end; justify-content: space-between; min-height: 22px; }
+      body.office-mode #submissionForm > div > div:first-child:not(.bg-white),
+      body.office-mode #submissionForm > div > div:first-child:not(.bg-white) > span { font-size: 13px !important; font-weight: 600 !important; color: rgba(60,60,67,.6) !important; text-transform: none !important; letter-spacing: 0 !important; }
+      body.office-mode #submissionForm .bg-white.rounded-2xl {
+        background: rgba(255,255,255,.86) !important; border: 1px solid rgba(255,255,255,.9) !important; border-radius: 24px !important;
+        box-shadow: 0 2px 12px rgba(30,40,80,.06), inset 0 1px 0 rgba(255,255,255,.95) !important;
+      }
+      body.office-mode #submissionForm .divide-y > * + *, body.office-mode #submissionForm .border-t { border-color: rgba(60,60,67,.12) !important; }
+      body.office-mode #submissionForm .bg-gray-50\/70 { background: transparent !important; }
+      body.office-mode #submissionForm .px-4.py-3 { min-height: 48px; padding-top: 0 !important; padding-bottom: 0 !important; }
+      body.office-mode #submissionForm label.w-24 { width: 92px !important; flex-shrink: 0; font-size: 15px !important; font-weight: 500 !important; color: #1C1C1E !important; }
+      body.office-mode #submissionForm input:not([type="hidden"]) { font-size: 15px !important; }
+      body.office-mode #detailContent { min-height: 150px; }
+      /* 제품 칸 : 왼쪽(제품명 · 제품코드 · 입고센터) | 오른쪽(제품수량 · 제품단위) */
+      body.office-mode #submissionForm > div:nth-of-type(3) > .bg-white { display: grid !important; grid-template-columns: 1fr 1fr; align-items: start; }
+      body.office-mode #submissionForm > div:nth-of-type(3) > .bg-white > div:nth-child(1) { grid-column: 1; grid-row: 1; }
+      body.office-mode #productAutoTopWrapper { grid-column: 1; grid-row: 2; }
+      body.office-mode #submissionForm > div:nth-of-type(3) > .bg-white > div:nth-child(3) { grid-column: 2; grid-row: 1; border-top: 0 !important; border-left: 1px solid rgba(60,60,67,.12); }
+      body.office-mode #productAutoBottomWrapper { grid-column: 2; grid-row: 2; border-left: 1px solid rgba(60,60,67,.12); }
+      body.office-mode #productCountWrap > div { background: rgba(118,118,128,.12) !important; padding: 2px !important; }
+      body.office-mode #productCountMinus { background: transparent !important; box-shadow: none !important; color: #1C1C1E !important; }
+      body.office-mode #productCountPlus { color: #1C1C1E !important; }
+      body.office-mode #productCountLabel { font-size: 14px !important; }
+      /* 작성완료 : 아래 막대 대신 제목 줄 오른쪽 파란 알약 */
+      body.office-mode #homeFooterBar {
+        position: absolute; top: 56px; right: 28px; z-index: 31; padding: 0 !important; margin: 0 !important;
+        background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+      }
+      body.office-mode #submitBtn {
+        width: auto !important; height: 36px; padding: 0 18px !important; border-radius: 18px !important; font-size: 14px !important; font-weight: 600 !important;
+        background: #007AFF !important; box-shadow: 0 6px 16px rgba(0,122,255,.28) !important; gap: 6px;
+      }
+      body.office-mode #submitBtn > * + * { margin-left: 0 !important; }
+      body.office-mode #submitBtn i { font-size: 16px !important; }
+
+      /* ---------- 2. 파렛트 입고현황 ---------- */
+      body.office-mode #palletViewArea > div:first-child { justify-content: flex-end !important; gap: 8px !important; }
+      body.office-mode #palletViewArea > div:first-child > div { gap: 8px; }
+      body.office-mode #palletViewArea > div:first-child > div > * + * { margin-left: 0 !important; }
+      body.office-mode #palletPaginationBar { background: transparent !important; border: 0 !important; justify-content: center !important; gap: 8px; padding: 14px 0 12px !important; }
+      body.office-mode #palletPaginationBar > button, body.office-mode #pageNumberButtons > button {
+        height: 32px; min-width: 32px; padding: 0 12px !important; border-radius: 16px !important; border: 0 !important; font-size: 13px !important; font-weight: 600 !important;
+        background: rgba(255,255,255,.72) !important; color: #1C1C1E !important;
+        box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 0 0 1px rgba(60,60,67,.08) !important;
+      }
+      body.office-mode #pageNumberButtons > button[class*="bg-[#007AFF]"] { background: #007AFF !important; color: #fff !important; }
+      body.office-mode #pageNumberButtons > * + * { margin-left: 4px !important; }
+
+      /* ---------- 3. 연락처 : 탭 / 검색 + 버튼 줄 / 표 ---------- */
+      body.office-mode #contactsViewArea:not(.hidden) { display: grid !important; grid-template-columns: 380px minmax(0, 1fr); column-gap: 16px; align-content: start; }
+      body.office-mode #contactsViewArea > * { grid-column: 1 / -1; min-width: 0; }
+      body.office-mode #contactsViewArea > div:has(> .segment-tab) { grid-row: 1; margin-bottom: 12px !important; }
+      body.office-mode #contactsViewArea > div.relative { grid-row: 2; grid-column: 1; margin-bottom: 12px !important; z-index: 2; }
+      body.office-mode #contactsViewArea > div.relative > .bg-white { background: rgba(118,118,128,.12) !important; border: 0 !important; box-shadow: none !important; border-radius: 18px !important; height: 36px; padding: 0 12px !important; }
+      body.office-mode #contactToolbarBox { grid-row: 2; grid-column: 2; justify-content: flex-end !important; gap: 10px !important; min-height: 36px; }
+      body.office-mode #contactToolbarBox > div { gap: 8px; }
+      body.office-mode #contactToolbarBox > div > * + * { margin-left: 0 !important; }
+      body.office-mode #contactCountBadge { order: -1; background: transparent !important; color: rgba(60,60,67,.6) !important; font-size: 13px !important; font-weight: 500 !important; }
+
+      /* ---------- 4. 업로드 내역 : 카드 3줄 ---------- */
+      body.office-mode #uploadHistoryViewArea > div:first-child > div:first-child span { font-size: 20px !important; font-weight: 700 !important; }
+      body.office-mode #uploadHistoryCountBadge { background: transparent !important; color: rgba(60,60,67,.6) !important; font-size: 13px !important; font-weight: 500 !important; }
+      body.office-mode #uhPendToggle { border-radius: 999px !important; height: 32px; padding: 0 12px !important; background: rgba(255,255,255,.72) !important; border: 0 !important;
+        box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 0 0 1px rgba(60,60,67,.08) !important; font-size: 13px !important; }
+      body.office-mode #uploadHistoryViewArea > div:first-child > div:last-child > * + * { margin-left: 0 !important; }
+      body.office-mode #uploadHistoryViewArea > div:first-child > div:last-child { gap: 8px; }
+      body.office-mode #uploadHistoryCardsContainer:not(.hidden) { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+      body.office-mode #uploadHistoryCardsContainer > * { margin: 0 !important; min-width: 0; }
+      body.office-mode #uploadHistoryCardsContainer > :not(.bg-white) { grid-column: 1 / -1; }
+      body.office-mode #uploadHistoryCardsContainer > div:not(.bg-white) span.font-mono { font-family: inherit !important; font-size: 13px !important; font-weight: 600 !important; color: rgba(60,60,67,.6) !important; }
+      body.office-mode #uploadHistoryCardsContainer > .bg-white > div:last-child { margin-top: auto; border-top: 0 !important; }
+      body.office-mode #uploadHistoryCardsContainer .w-16.h-16 { border-radius: 16px !important; background: rgba(118,118,128,.08) !important; border: 0 !important; }
+      body.office-mode #uploadHistoryCardsContainer > .bg-white:is(.border-red-300, .border-red-200, [class*="border-[#FF3B30]"], .border-red-400, .border-red-500) { border: 1.5px solid rgba(255,59,48,.55) !important; }
+
+      /* ---------- 5. 특이사항 기록관리 (이미 iOS 모양 → 탭 · 저장 · 선택 삭제 색만 맞춤) ---------- */
+      body.office-mode #isTabs { background: rgba(255,255,255,.72) !important; border: 1px solid rgba(255,255,255,.85) !important; border-radius: 20px !important; box-shadow: 0 4px 16px rgba(30,40,80,.08) !important; }
+      body.office-mode #isTabs .segment-tab { border-radius: 17px !important; font-weight: 500 !important; color: #1C1C1E !important; }
+      body.office-mode #isTabs .segment-tab.active { color: #0A63D6 !important; font-weight: 600 !important; box-shadow: 0 2px 10px rgba(30,40,80,.12) !important; }
+      body.office-mode #isSaveBtn { background: #007AFF !important; color: #fff !important; box-shadow: 0 6px 16px rgba(0,122,255,.28) !important; }
+      body.office-mode #isDelBtn { background: rgba(255,59,48,.10) !important; color: #D70015 !important; box-shadow: none !important; }
+      body.office-mode #isMeBtn { background: rgba(0,122,255,.12) !important; color: #0A63D6 !important; box-shadow: none !important; }
+
+      /* ---------- 6. 구간차량 관리 : 왼쪽 300 (센터 주소록 · 일괄 지정) | 오른쪽 (배차 목록) ---------- */
+      body.office-mode #svHomePane:not(.hidden) {
+        display: grid !important; grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "addr head" "bulk list" "bulk list";
+        column-gap: 16px; row-gap: 14px; align-items: start;
+      }
+      body.office-mode #svHomePane > * { margin: 0 !important; min-width: 0; }
+      body.office-mode #svHomePane > section:nth-of-type(1) { grid-area: addr; }
+      body.office-mode #svHomePane > section:nth-of-type(2) { grid-area: head; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 2px !important; }
+      body.office-mode #svHomePane > section:nth-of-type(2) h3 { font-size: 20px !important; }
+      body.office-mode #svHomePane > section:nth-of-type(2) #svDispatchTitle {
+        display: inline-flex; align-items: center; height: 30px; margin-top: 6px; padding: 0 12px; border-radius: 15px; background: rgba(0,122,255,.12); color: #0A63D6 !important; font-size: 13px !important; font-weight: 600;
+      }
+      body.office-mode #svHomePane > section:nth-of-type(3) { grid-area: bulk; padding: 0 !important; }
+      body.office-mode #svHomePane > section:nth-of-type(4) { grid-area: list; }
+      body.office-mode #svHomePane > section:nth-of-type(1) > .grid { grid-template-columns: 1fr !important; }
+      body.office-mode #svHomePane > section:nth-of-type(3) .grid { grid-template-columns: 1fr !important; }
+      body.office-mode #svDriverChecklist { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      body.office-mode #svDriverChecklist > label { border-radius: 18px !important; border: 0 !important; background: rgba(118,118,128,.08) !important; }
+      body.office-mode #svHomePane > section:nth-of-type(3) .rounded-2xl.border { border: 0 !important; background: transparent !important; padding: 0 !important; }
+      body.office-mode #svHomePane > section:nth-of-type(4) > .grid { grid-template-columns: 140px minmax(0, 1fr) auto auto !important; }
+
+      /* ---------- 7. 업로드 관리 : 연결 상태는 제목 줄 오른쪽 ---------- */
+      body.office-mode #uploadManageViewArea > div:first-child {
+        position: absolute; top: 60px; right: 28px; z-index: 31; margin: 0 !important; padding: 0 !important; gap: 8px !important;
+      }
+      body.office-mode #uploadManageViewArea > div:first-child > div:first-child {
+        height: 32px; padding: 0 12px; border-radius: 16px; background: rgba(52,199,89,.14);
+      }
+      body.office-mode #sbStatusText { color: #1E8E3E !important; font-size: 13px !important; }
+      body.office-mode #uploadManageViewArea [id^="paneUpload"] .bg-emerald-50 { background: rgba(255,149,0,.10) !important; border: 0 !important; border-radius: 16px !important; }
+      body.office-mode #uploadManageViewArea [id^="paneUpload"] .bg-emerald-50 .text-\[\#34C759\] { color: #B45309 !important; }
+      body.office-mode #uploadManageViewArea [id^="paneUpload"] .bg-gray-50\/90 { background: rgba(118,118,128,.06) !important; border: 1.5px dashed rgba(60,60,67,.18) !important; }
+      body.office-mode #uploadManageViewArea [id^="paneUpload"] > .grid:last-child { display: flex !important; justify-content: flex-end; gap: 8px !important; border-top: 0 !important; }
+      body.office-mode #dispatchDataStats { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; background: rgba(118,118,128,.12); color: #3C3C43 !important; font-family: inherit !important; font-size: 12px; font-weight: 600; }
+
+      /* ---------- 8. 비용관리 : 계정 카드 3줄 ---------- */
+      body.office-mode #costAccountGrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px !important; }
+      body.office-mode #costHomePane .rounded-2xl.bg-gray-50 { background: transparent !important; border: 0 !important; padding: 4px 0 0 !important; }
+      body.office-mode #costTotalBar { background: #AF52DE !important; }
+      body.office-mode #costTotalBar:not([style*="width: 0"]) { min-width: 0; }
+      body.office-mode #costHomePane .h-2\.5 { height: 10px; }
+      body.office-mode #costAccountCount { background: transparent !important; color: rgba(60,60,67,.6) !important; font-size: 13px !important; }
+      body.office-mode #costHomePane h4 { font-size: 20px !important; font-weight: 700 !important; }
+
+      /* ---------- 9. 안전관리 : 숫자 카드 5개 · 기사 카드 3줄 ---------- */
+      body.office-mode #sfHomePane > section:first-child { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+      body.office-mode #sfHomePane > section:first-child h3 { display: none; }
+      body.office-mode #sfSummary { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 12px !important; }
+      body.office-mode #sfSummary > div {
+        background: rgba(255,255,255,.86) !important; border: 1px solid rgba(255,255,255,.9) !important; border-radius: 20px !important; padding: 12px 16px !important;
+        box-shadow: 0 2px 12px rgba(30,40,80,.06) !important;
+      }
+      body.office-mode #sfSummary > div > div:first-child { font-size: 13px !important; font-weight: 500 !important; color: rgba(60,60,67,.6) !important; }
+      body.office-mode #sfSummary > div > div:last-child { font-size: 26px !important; font-weight: 700 !important; letter-spacing: -0.5px; }
+      body.office-mode #sfHomeQ { border-radius: 18px !important; background: rgba(118,118,128,.12) !important; }
+      body.office-mode #sfHomePane > section:first-child .relative.mt-3 { max-width: 380px; margin-left: auto; }
+      body.office-mode #sfCards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px !important; }
+      body.office-mode #sfCards > button { border-radius: 24px !important; background: rgba(255,255,255,.86) !important; border: 1px solid rgba(255,255,255,.9) !important; box-shadow: 0 2px 12px rgba(30,40,80,.06) !important; }
+    }
 </style>
 </head>
 <body class="flex justify-center items-center">
@@ -655,6 +948,7 @@
           <i class="ph-bold ph-list text-[20px]"></i>
           <span id="uhMenuDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#FF3B30] border-2 border-white" title="업로드 내역 삭제 요청"></span>
         </button>
+        <span id="headerCrumb" aria-label="현재 위치"></span>
         <span id="headerPageTitle" class="font-semibold text-[17px] text-black tracking-tight">제품 특이사항 접수</span>
       </div>
 
@@ -7646,6 +7940,32 @@
     }
     // 화면 안에서 탭을 바꾸거나 다른 길(홈 버튼 · 때때 도우미 등)로 화면이 바뀌어도 왼쪽 메뉴 표시가 따라가도록
     // 지금 보이는 화면과 그 화면의 탭을 보고 navCurrent 를 맞춤
+    // PC 사무실 화면 머리줄의 경로 표시 (예: 물류센터 관리 › 연락처 › 사무실 연락처)
+    // PC 화면 아이콘 글꼴 : 사무실 PC 화면에서만 받고, 두 글꼴이 모두 받아진 뒤에만 아이콘을 바꿈 (못 받으면 지금 아이콘 그대로)
+    let phFontTried = false;
+    function phosphorLoadIfPc() {
+      try {
+        if (phFontTried || !navIsPc() || !document.fonts || !document.fonts.load) return;
+        phFontTried = true;
+        Promise.all([document.fonts.load('16px "Phosphor-Bold"'), document.fonts.load('16px "Phosphor-Fill"')])
+          .then(r => { if (r[0] && r[0].length && r[1] && r[1].length) document.body.classList.add('ph-ready'); })
+          .catch(() => {});
+      } catch (e) { }
+    }
+    function navSetCrumb(id, sub) {
+      try {
+        const el = document.getElementById('headerCrumb'); if (!el) return;
+        const m = navigationMenus.find(x => x.id === id);
+        const g = m ? NAV_GROUPS.find(x => x.id === m.group) : null;
+        const s = (m && m.subs && sub) ? m.subs.find(x => x.key === sub) : null;
+        const parts = [g && g.label, m && m.name, s && s.name].filter(Boolean);
+        el.textContent = '';
+        parts.forEach((t, i) => {
+          if (i) { const c = document.createElement('i'); c.className = 'ph-bold ph-caret-right'; el.appendChild(c); }
+          const n = document.createElement(i === parts.length - 1 ? 'b' : 'span'); n.textContent = t; el.appendChild(n);
+        });
+      } catch (e) { /* 표시만 하는 일이라 실패해도 화면은 그대로 */ }
+    }
     function navSyncFromView() {
       try {
         const vis = id => { const el = document.getElementById(id); return !!(el && !el.classList.contains('hidden')); };
@@ -7669,6 +7989,7 @@
         else if (vis('specialNotesViewArea')) { id = 'menu-special-notes'; sub = 'info'; }
         else if (vis('mainScrollArea')) id = 'menu-home';
         else return;
+        navSetCrumb(id, sub);
         let changed = !(navCurrent.id === id && navCurrent.sub === sub);
         navCurrent = { id, sub };
         if (navIsPc()) {   // PC 왼쪽 메뉴: 지금 화면이 들어 있는 폴더를 펼쳐서 소분류 표시가 보이게
@@ -7759,6 +8080,7 @@
       const isOfficeUser = isLoggedIn && currentRole === 'office';
       const pc = navIsPc();
       if (navWasPc !== pc) { navWasPc = pc; navResetFolds(); }
+      if (pc) phosphorLoadIfPc();
       const _searchWrap = document.getElementById('navSearchWrap');
       if (_searchWrap) _searchWrap.classList.toggle('hidden', !(pc && isOfficeUser));
       if (!(pc && isOfficeUser)) navClearQuery();
