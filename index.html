@@ -10791,11 +10791,9 @@
       const nowM = new Date().getMonth() + 1;
       const ov = costState.overrides[vkey];
       let key, label, months, budgetMonths;
-      if (control === 'quarter') {
-        key = ov || (p[0] === 'q' ? p : p[0] === 'm' ? 'q' + costQuarterOfMonth(+p.slice(1)) : 'q' + costQuarterOfMonth(nowM));
-        months = budgetMonths = costMonthsOf(key); label = `${costPeriodName(key)} 기준`;
-      } else if (control === 'month') {
-        key = ov || (p[0] === 'm' ? p : p[0] === 'q' ? 'm' + (+p.slice(1) * 3) : 'm' + nowM);
+      if (control === 'quarter' || control === 'month') {
+        // 분기를 고르면 그 분기 합계, 월을 고르면 그 달 금액 (분기통제 · 월통제 카드 모두). 전체일 때는 통제 단위의 이번 분기 · 이번 달
+        key = ov || (p[0] === 'q' || p[0] === 'm' ? p : control === 'quarter' ? 'q' + costQuarterOfMonth(nowM) : 'm' + nowM);
         months = budgetMonths = costMonthsOf(key); label = `${costPeriodName(key)} 기준`;
       } else {
         // 년통제: 연초부터 선택 기간 말일까지의 누계 (예산은 연간 합계)
@@ -10820,7 +10818,7 @@
       if (!view || view.control === 'year') return;
       const cur = costAccountView(view).key;
       const n = +cur.slice(1);
-      costState.overrides[vkey] = view.control === 'quarter' ? 'q' + (n % 4 + 1) : 'm' + (n % 12 + 1);
+      costState.overrides[vkey] = cur[0] === 'q' ? 'q' + (n % 4 + 1) : 'm' + (n % 12 + 1);
       costState.flash = vkey;
       costRenderHome();
       costState.flash = null;
@@ -10876,7 +10874,7 @@
           ? `<span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#007AFF] border border-blue-100 text-[11px] font-bold whitespace-nowrap"><span>${COST_CONTROL_LABEL[control]}</span><i class="ph-bold ph-arrows-left-right text-[11px]"></i></span>`
           : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[11px] font-bold whitespace-nowrap">${COST_CONTROL_LABEL[control]}</span>`;
         return `
-          <div ${toggleable ? `role="button" tabindex="0" onclick="costToggleAccount('${view.key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();costToggleAccount('${view.key}')}" title="카드를 누르면 ${control === 'quarter' ? '다음 분기' : '다음 달'}로 전환"` : ''} class="${toggleable ? 'ios-card-tap cursor-pointer select-none hover:border-blue-200 ' : ''}${costState.flash === view.key ? 'cost-pop ' : ''}bg-white rounded-[20px] border border-gray-200/80 ios-card-shadow p-4 min-w-0 transition-colors">
+          <div ${toggleable ? `role="button" tabindex="0" onclick="costToggleAccount('${view.key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();costToggleAccount('${view.key}')}" title="카드를 누르면 ${v.key[0] === 'q' ? '다음 분기' : '다음 달'}로 전환"` : ''} class="${toggleable ? 'ios-card-tap cursor-pointer select-none hover:border-blue-200 ' : ''}${costState.flash === view.key ? 'cost-pop ' : ''}bg-white rounded-[20px] border border-gray-200/80 ios-card-shadow p-4 min-w-0 transition-colors">
             <div class="flex items-center justify-between gap-2 mb-0.5">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="text-[15px] font-bold text-gray-900 truncate">${svEsc(acc.name)}</span>
