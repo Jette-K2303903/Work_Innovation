@@ -6,6 +6,9 @@
 
 -- [3단계 되돌리기] 잠근 규칙을 다시 anon · authenticated 모두에게 열기
 begin;
+-- 다른 작업 중인 표가 잠겨 있으면 기다리지 않고 5초 안에 멈춥니다. (화면이 멈추는 일 방지, 아무것도 바뀌지 않음 → 잠시 뒤 다시 실행)
+set local lock_timeout = '5s';
+set local statement_timeout = '60s';
 alter policy "test anon select" on public.cost_budget_rows to anon, authenticated using (true);
 alter policy "test anon select" on public.cost_cards to anon, authenticated using (true);
 alter policy "test anon insert" on public.cost_cards to anon, authenticated with check (true);
