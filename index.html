@@ -7465,6 +7465,7 @@
     // ===== 메뉴 구조 : 대분류(NAV_GROUPS) → 중분류(navigationMenus) → 소분류(subs) =====
     // navigationMenus 의 id · visible 은 설정 › 데이터 관리 › 메뉴 목록에 저장됨 (app_settings.navigation_menus).
     // 현장 로그인(또는 로그인 전)에는 officeOnly 가 아니고 visible 이 켜진 메뉴만 보임. 사무실은 모두 보임.
+    // 현장 로그인 · 로그인 전에는 '물류센터 관리' 폴더 하나만 보이고, 그 폴더는 늘 펼쳐 둠 (연락처 같은 중분류만 접힘).
     const NAV_GROUPS = [
       { id: 'center', label: '물류센터 관리', color: '#34C759', bg: '#EAF9EE' },
       { id: 'upload', label: '업로드 관리', color: '#007AFF', bg: '#E5F1FF' },
@@ -7655,17 +7656,18 @@
         dynamicNavMenuList.innerHTML = q ? `<p class="px-1 py-6 text-center text-[13px] text-gray-500">'${navQuery.replace(/[<>&'"]/g, '')}'에 맞는 메뉴가 없어요</p>` : '';
       } else {
         dynamicNavMenuList.innerHTML = groups.map(({ g, items }) => {
-          const open = !!q || navOpenGroups.has(g.id);
+          const fixedOpen = !isOfficeUser;   // 현장 · 로그인 전: 대분류는 늘 펼침, 접기 버튼 없음
+          const open = !!q || fixedOpen || navOpenGroups.has(g.id);
           return `
           <div class="nav-big ${open ? '' : 'collapsed'} bg-white rounded-2xl border border-gray-200/80 ios-card-shadow overflow-hidden">
-            <button type="button" onclick="navToggleGroup('${g.id}')" aria-expanded="${open}" class="ios-btn-tap w-full flex items-center justify-between gap-2 px-4 py-3 text-left" style="background:${open ? g.bg : '#FFFFFF'}">
+            <button type="button" ${fixedOpen ? 'tabindex="-1"' : `onclick="navToggleGroup('${g.id}')" aria-expanded="${open}"`} class="${fixedOpen ? 'cursor-default' : 'ios-btn-tap'} w-full flex items-center justify-between gap-2 px-4 py-3 text-left" style="background:${open ? g.bg : '#FFFFFF'}">
               <span class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:${g.bg};color:${g.color}"><i class="ph-bold ${open ? 'ph-folder-open' : 'ph-folder'} text-xl"></i></span>
                 <span class="min-w-0"><span class="block text-[16.5px] font-extrabold text-gray-900">${g.label}</span><span class="block text-[11.5px] text-gray-500">메뉴 ${items.length}개</span></span>
               </span>
               <span class="flex items-center gap-2 flex-shrink-0">
                 <span class="nav-big-badge hidden min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#FF3B30] text-white text-[11.5px] font-extrabold leading-[22px] text-center"></span>
-                <i class="ph-bold ${open ? 'ph-caret-up' : 'ph-caret-down'} text-gray-400"></i>
+                ${fixedOpen ? '' : `<i class="ph-bold ${open ? 'ph-caret-up' : 'ph-caret-down'} text-gray-400"></i>`}
               </span>
             </button>
             <div class="${open ? '' : 'hidden '}divide-y divide-[#EEEEF0] border-t border-[#EEEEF0]">${items.map(x => navMidHtml(x.m, isOfficeUser, x.subs, x.force)).join('')}</div>
