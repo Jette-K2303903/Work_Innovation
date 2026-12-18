@@ -16246,7 +16246,10 @@ body.m-ios #costPeriodSeg .cps-btn { padding: 0 11px !important; }
       if (i < 0) isState.rows.push(row);
       else if (!isState.rows[i].updated_at || !row.updated_at || row.updated_at >= isState.rows[i].updated_at) isState.rows[i] = { ...isState.rows[i], ...row };
     }
-    function isBroadcast(event, payload) { if (isState.ch) isState.ch.send({ type: 'broadcast', event, payload }).catch(() => {}); }
+    // 연결된 채널로만 보냄. 연결이 끊긴 상태에서 send()는 REST 우회 전송을 하는데, 이 사이트의 공개 키 형식으로는 401이 나서 오류 기록만 남김
+    //  (나간 사람 정리는 presence leave · 'here' 신호 시간 초과로 따로 처리됨)
+    function isChOpen(ch) { try { return !!ch && ch.state === 'joined' && !!ch.socket && ch.socket.isConnected(); } catch (e) { return false; } }
+    function isBroadcast(event, payload) { const ch = isState.ch; if (!isChOpen(ch)) return; ch.send({ type: 'broadcast', event, payload }).catch(() => {}); }
     // 접속자 표시: Realtime presence 와 함께, 주기적인 '여기 있음' 신호(broadcast)도 사용
     //  → 연결이 잠시 끊겼다 붙거나 presence 동기화가 늦어도, 먼저 들어온 사람에게 나중에 들어온 사람이 새로고침 없이 보이도록
     let isTrackTimer = null, isBeatTimer = null, isRejoinTimer = null;
