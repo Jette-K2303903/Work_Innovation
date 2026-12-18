@@ -926,8 +926,389 @@
       body.office-mode #sfCards > button { border-radius: 24px !important; background: rgba(255,255,255,.86) !important; border: 1px solid rgba(255,255,255,.9) !important; box-shadow: 0 2px 12px rgba(30,40,80,.06) !important; }
     }
 </style>
+<style id="mIosStyle">
+/* =====================================================
+   [휴대폰 · 현장 · 비로그인 화면] 최신 iOS 디자인 (캔버스 '휴대폰 · 현장 · 비로그인 화면 iOS로 바꾼 모습' 그대로)
+   - 사무실 PC 모드가 아닐 때 body 에 m-ios 가 붙어 적용됨. 사무실 PC 화면은 바뀌지 않음.
+   - 모양만 바꿈: 버튼 id · 눌렀을 때 하는 일 · 입력 칸은 그대로.
+   ===================================================== */
+body.m-ios #menuDrawer > div:first-child > div:first-child { height: 64px; box-sizing: border-box; padding-top: 0 !important; padding-bottom: 0 !important; display: flex; align-items: center; }
+body.m-ios #menuDrawer > div:first-child > div:first-child { background: transparent !important; border-bottom: 0 !important; height: 60px; padding-left: 18px !important; padding-right: 18px !important; }
+body.m-ios #menuDrawer > div:first-child > div:first-child h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+body.m-ios #menuDrawer > div:first-child > div.p-4 { padding: 4px 10px 12px !important; }
+body.m-ios #menuDrawer > div:first-child > div.p-4 > div:first-child,
+      body.m-ios #screenSwitchContainer {
+        background: rgba(255,255,255,0.72) !important; border: 1px solid rgba(255,255,255,0.85) !important;
+        border-radius: 22px !important; box-shadow: 0 4px 16px rgba(30,40,80,0.08) !important;
+      }
+body.m-ios #screenSwitchContainer { margin-left: 10px !important; margin-right: 10px !important; margin-bottom: 8px !important; }
+body.m-ios #menuDrawer > div:last-child { background: transparent !important; border-top: 1px solid rgba(60,60,67,0.10) !important; }
+body.m-ios #navSearchWrap > div { background: rgba(118,118,128,0.10) !important; border: 0 !important; border-radius: 18px !important; height: 36px; padding-top: 0 !important; padding-bottom: 0 !important; }
+body.m-ios #dynamicNavMenuList > * + * { margin-top: 2px !important; }
+body.m-ios .nav-big { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+body.m-ios .nav-big-head { background: transparent !important; padding: 10px 8px 3px 10px !important; }
+body.m-ios .nav-big-ico, body.m-ios .nav-big-count { display: none !important; }
+body.m-ios .nav-big-label { font-size: 13px !important; font-weight: 700 !important; color: rgba(60,60,67,0.6) !important; }
+body.m-ios .nav-big-head i { font-size: 12px; color: rgba(60,60,67,0.45) !important; }
+body.m-ios .nav-big-body { border: 0 !important; display: flex; flex-direction: column; gap: 1px; }
+body.m-ios .nav-big-body.hidden { display: none !important; }
+body.m-ios .nav-big-body > * { border: 0 !important; }
+body.m-ios .nav-mid { background: transparent !important; border-radius: 19px; min-height: 38px; padding: 6px 12px 6px 8px !important; }
+body.m-ios .nav-mid:hover { background: rgba(118,118,128,0.08) !important; }
+body.m-ios .nav-mid.is-active { background: rgba(0,122,255,0.14) !important; box-shadow: inset 0 0 0 1px rgba(0,122,255,0.12); }
+body.m-ios .nav-mid.is-active span.truncate { color: #0A63D6 !important; }
+body.m-ios .nav-mid > div:first-child { gap: 10px; }
+body.m-ios .nav-mid > div:first-child > * + * { margin-left: 0 !important; }
+body.m-ios .nav-ico { background: transparent !important; width: 24px !important; height: 24px !important; }
+body.m-ios .nav-mid span.truncate { font-size: 15px !important; letter-spacing: -0.2px; }
+body.m-ios .nav-mid > div:last-child > i { font-size: 12px; }
+body.m-ios .nav-sub { background: transparent !important; margin-left: 34px; border-radius: 17px; min-height: 34px; padding: 6px 12px !important; }
+body.m-ios .nav-sub:hover { background: rgba(118,118,128,0.08) !important; }
+body.m-ios .nav-sub.is-active { background: rgba(0,122,255,0.14) !important; }
+body.m-ios .nav-sub.is-active span { color: #0A63D6 !important; }
+body.m-ios .nav-sub > span > span, body.m-ios .nav-sub > i { display: none !important; }
+body.m-ios .nav-sub > span { font-size: 14px !important; }
+body.m-ios.ph-ready .ph-bold { font-family: "Phosphor-Bold" !important; font-weight: normal !important; font-style: normal; speak: never; -webkit-font-smoothing: antialiased; }
+body.m-ios.ph-ready .ph-fill { font-family: "Phosphor-Fill" !important; font-weight: normal !important; font-style: normal; speak: never; -webkit-font-smoothing: antialiased; }
+body.m-ios.ph-ready .ph-address-book::before{content:"\e6f8"}
+body.m-ios.ph-ready .ph-archive::before{content:"\e00c"}
+body.m-ios.ph-ready .ph-arrow-counter-clockwise::before{content:"\e038"}
+body.m-ios.ph-ready .ph-arrow-down::before{content:"\e03e"}
+body.m-ios.ph-ready .ph-arrow-fat-lines-up::before{content:"\e52a"}
+body.m-ios.ph-ready .ph-arrow-right::before{content:"\e06c"}
+body.m-ios.ph-ready .ph-arrow-up::before{content:"\e08e"}
+body.m-ios.ph-ready .ph-arrow-up-left::before{content:"\e090"}
+body.m-ios.ph-ready .ph-arrows-clockwise::before{content:"\e094"}
+body.m-ios.ph-ready .ph-arrows-in::before{content:"\e09a"}
+body.m-ios.ph-ready .ph-arrows-left-right::before{content:"\e0a0"}
+body.m-ios.ph-ready .ph-arrows-out::before{content:"\e0a2"}
+body.m-ios.ph-ready .ph-bell-ringing::before{content:"\e5e8"}
+body.m-ios.ph-ready .ph-buildings::before{content:"\e102"}
+body.m-ios.ph-ready .ph-calendar-blank::before{content:"\e10a"}
+body.m-ios.ph-ready .ph-calendar-check::before{content:"\e712"}
+body.m-ios.ph-ready .ph-camera::before{content:"\e10e"}
+body.m-ios.ph-ready .ph-caret-down::before{content:"\e136"}
+body.m-ios.ph-ready .ph-caret-left::before{content:"\e138"}
+body.m-ios.ph-ready .ph-caret-right::before{content:"\e13a"}
+body.m-ios.ph-ready .ph-caret-up::before{content:"\e13c"}
+body.m-ios.ph-ready .ph-chart-bar::before{content:"\e150"}
+body.m-ios.ph-ready .ph-chart-line-up::before{content:"\e156"}
+body.m-ios.ph-ready .ph-chat-text::before{content:"\e17a"}
+body.m-ios.ph-ready .ph-chats-circle::before{content:"\e17e"}
+body.m-ios.ph-ready .ph-check::before{content:"\e182"}
+body.m-ios.ph-ready .ph-check-circle::before{content:"\e184"}
+body.m-ios.ph-ready .ph-clipboard-text::before{content:"\e198"}
+body.m-ios.ph-ready .ph-clock-counter-clockwise::before{content:"\e1a0"}
+body.m-ios.ph-ready .ph-cloud-arrow-up::before{content:"\e1ae"}
+body.m-ios.ph-ready .ph-coins::before{content:"\e78e"}
+body.m-ios.ph-ready .ph-credit-card::before{content:"\e1d2"}
+body.m-ios.ph-ready .ph-database::before{content:"\e1de"}
+body.m-ios.ph-ready .ph-desktop::before{content:"\e560"}
+body.m-ios.ph-ready .ph-device-mobile::before{content:"\e1e0"}
+body.m-ios.ph-ready .ph-download-simple::before{content:"\e20c"}
+body.m-ios.ph-ready .ph-envelope-simple::before{content:"\e218"}
+body.m-ios.ph-ready .ph-file-arrow-up::before{content:"\e61e"}
+body.m-ios.ph-ready .ph-file-text::before{content:"\e23a"}
+body.m-ios.ph-ready .ph-file-xls::before{content:"\eb22"}
+body.m-ios.ph-ready .ph-floppy-disk::before{content:"\e248"}
+body.m-ios.ph-ready .ph-folder::before{content:"\e24a"}
+body.m-ios.ph-ready .ph-folder-open::before{content:"\e256"}
+body.m-ios.ph-ready .ph-folder-simple::before{content:"\e25a"}
+body.m-ios.ph-ready .ph-funnel-x::before{content:"\e26c"}
+body.m-ios.ph-ready .ph-gauge::before{content:"\e628"}
+body.m-ios.ph-ready .ph-gear::before{content:"\e270"}
+body.m-ios.ph-ready .ph-gear-six::before{content:"\e272"}
+body.m-ios.ph-ready .ph-hand-tap::before{content:"\ec90"}
+body.m-ios.ph-ready .ph-hard-hat::before{content:"\ed46"}
+body.m-ios.ph-ready .ph-house::before{content:"\e2c2"}
+body.m-ios.ph-ready .ph-image::before{content:"\e2ca"}
+body.m-ios.ph-ready .ph-info::before{content:"\e2ce"}
+body.m-ios.ph-ready .ph-lightbulb::before{content:"\e2dc"}
+body.m-ios.ph-ready .ph-link::before{content:"\e2e2"}
+body.m-ios.ph-ready .ph-list::before{content:"\e2f0"}
+body.m-ios.ph-ready .ph-list-bullets::before{content:"\e2f2"}
+body.m-ios.ph-ready .ph-list-checks::before{content:"\eadc"}
+body.m-ios.ph-ready .ph-list-magnifying-glass::before{content:"\ebe0"}
+body.m-ios.ph-ready .ph-list-numbers::before{content:"\e2f6"}
+body.m-ios.ph-ready .ph-lock::before{content:"\e2fa"}
+body.m-ios.ph-ready .ph-lock-key::before{content:"\e2fe"}
+body.m-ios.ph-ready .ph-lock-simple::before{content:"\e308"}
+body.m-ios.ph-ready .ph-magnifying-glass::before{content:"\e30c"}
+body.m-ios.ph-ready .ph-magnifying-glass-plus::before{content:"\e310"}
+body.m-ios.ph-ready .ph-map-pin-line::before{content:"\e318"}
+body.m-ios.ph-ready .ph-megaphone::before{content:"\e324"}
+body.m-ios.ph-ready .ph-megaphone-simple::before{content:"\e642"}
+body.m-ios.ph-ready .ph-microsoft-excel-logo::before{content:"\eb6c"}
+body.m-ios.ph-ready .ph-minus::before{content:"\e32a"}
+body.m-ios.ph-ready .ph-moon::before{content:"\e330"}
+body.m-ios.ph-ready .ph-package::before{content:"\e390"}
+body.m-ios.ph-ready .ph-paper-plane-right::before{content:"\e396"}
+body.m-ios.ph-ready .ph-paper-plane-tilt::before{content:"\e398"}
+body.m-ios.ph-ready .ph-pencil-simple::before{content:"\e3b4"}
+body.m-ios.ph-ready .ph-pencil-simple-line::before{content:"\ebc6"}
+body.m-ios.ph-ready .ph-phone-call::before{content:"\e3ba"}
+body.m-ios.ph-ready .ph-plus::before{content:"\e3d4"}
+body.m-ios.ph-ready .ph-printer::before{content:"\e3dc"}
+body.m-ios.ph-ready .ph-prohibit::before{content:"\e3de"}
+body.m-ios.ph-ready .ph-receipt::before{content:"\e3ec"}
+body.m-ios.ph-ready .ph-shield-check::before{content:"\e40c"}
+body.m-ios.ph-ready .ph-sign-in::before{content:"\e428"}
+body.m-ios.ph-ready .ph-sign-out::before{content:"\e42a"}
+body.m-ios.ph-ready .ph-sparkle::before{content:"\e6a2"}
+body.m-ios.ph-ready .ph-spinner-gap::before{content:"\e66c"}
+body.m-ios.ph-ready .ph-stack::before{content:"\e466"}
+body.m-ios.ph-ready .ph-steering-wheel::before{content:"\e9ac"}
+body.m-ios.ph-ready .ph-storefront::before{content:"\e470"}
+body.m-ios.ph-ready .ph-tag::before{content:"\e478"}
+body.m-ios.ph-ready .ph-text-aa::before{content:"\e6ee"}
+body.m-ios.ph-ready .ph-trash::before{content:"\e4a6"}
+body.m-ios.ph-ready .ph-tray-arrow-down::before{content:"\e010"}
+body.m-ios.ph-ready .ph-truck::before{content:"\e4b4"}
+body.m-ios.ph-ready .ph-upload-simple::before{content:"\e4c0"}
+body.m-ios.ph-ready .ph-user::before{content:"\e4c2"}
+body.m-ios.ph-ready .ph-user-circle::before{content:"\e4c4"}
+body.m-ios.ph-ready .ph-user-switch::before{content:"\e756"}
+body.m-ios.ph-ready .ph-warning::before{content:"\e4e0"}
+body.m-ios.ph-ready .ph-warning-circle::before{content:"\e4e2"}
+body.m-ios.ph-ready .ph-warning-octagon::before{content:"\e4e4"}
+body.m-ios.ph-ready .ph-x::before{content:"\e4f6"}
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) h3 { font-size: 17px !important; font-weight: 700 !important; letter-spacing: -0.2px; color: #1C1C1E; }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) .bg-white:where([class*="rounded-[2"], .ios-card-shadow):where(:not(button):not(.segment-tab)) {
+        background: rgba(255,255,255,.86) !important; border: 1px solid rgba(255,255,255,.9) !important; border-radius: 24px !important;
+        box-shadow: 0 2px 12px rgba(30,40,80,.06), inset 0 1px 0 rgba(255,255,255,.95) !important;
+      }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) section.bg-white,
+      :where(body.m-ios #appShell > main:not(#issueSheetViewArea)) [id^="pane"].bg-white { padding: 16px 18px !important; }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) :is(section, div).bg-white > div.border-b:first-child { border-bottom: 0 !important; padding-bottom: 0 !important; }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) :is(section, div, button).bg-white :is(div, span).w-8.h-8.rounded-xl:has(> i) { display: none !important; }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap:where(:not(.segment-tab):not(#cameraTriggerBtn):not(#albumTriggerBtn):not([onclick^="sfOpenDriver"]):not([onclick^="goToPalletPage"]):not(#pagePrevBtn):not(#pageNextBtn)) {
+        border-radius: 999px !important; min-height: 32px; padding-left: 14px !important; padding-right: 14px !important;
+        font-size: 13px !important; font-weight: 600 !important; letter-spacing: -0.1px; border: 0 !important; gap: 6px;
+        background: rgba(255,255,255,.72) !important; color: #1C1C1E !important;
+        box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(60,60,67,.08) !important;
+      }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap > * + * { margin-left: 0 !important; }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap:is([class*="bg-[#34C759]"], [class*="bg-[#007AFF]"]:not([class*="bg-[#007AFF]/"])) {
+        background: #007AFF !important; color: #fff !important; box-shadow: 0 6px 16px rgba(0,122,255,.28) !important;
+      }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap:is([class*="bg-[#FF3B30]"], .bg-red-50, .bg-red-600) {
+        background: rgba(255,59,48,.10) !important; color: #D70015 !important; box-shadow: none !important;
+      }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap:is([onclick^="addNewInline"], [onclick^="svAddCenter"]) {
+        background: rgba(0,122,255,.12) !important; color: #0A63D6 !important; box-shadow: none !important;
+      }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap:is([onclick^="openExcelDownloadModal"], [onclick^="openUhDownloadModal"], [onclick^="sfDownload"], [onclick^="svOpenDriverChange"], #contactUploadBtn) {
+        background: rgba(255,255,255,.72) !important; color: #1C1C1E !important;
+        box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(60,60,67,.08) !important;
+      }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) button.ios-btn-tap i { color: inherit !important; }
+:where(body.m-ios #appShell > main) div:not(.hidden):has(> .segment-tab) {
+        display: inline-flex !important; align-self: flex-start; width: auto !important; max-width: 100%; gap: 2px !important; padding: 3px !important;
+        border-radius: 20px !important; background: rgba(255,255,255,.72) !important; border: 1px solid rgba(255,255,255,.85) !important;
+        box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 1px 0 rgba(255,255,255,.95) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+      }
+:where(body.m-ios #appShell > main) div:not(.hidden):has(> .segment-tab) > .segment-tab {
+        flex: none !important; min-width: 0 !important; width: auto !important; height: 34px; padding: 0 16px !important;
+        border-radius: 17px !important; font-size: 14px !important; font-weight: 500 !important; color: #1C1C1E !important; background: transparent !important; box-shadow: none !important;
+        flex-direction: row !important;
+      }
+:where(body.m-ios #appShell > main) div:not(.hidden):has(> .segment-tab) > .segment-tab.active { background: #fff !important; color: #0A63D6 !important; font-weight: 600 !important; box-shadow: 0 2px 10px rgba(30,40,80,.12) !important; }
+:where(body.m-ios #appShell > main) div:not(.hidden):has(> .segment-tab) > .segment-tab > i:not(:only-child) { display: none !important; }
+:where(body.m-ios #appShell > main) div:not(.hidden):has(> .segment-tab) > .segment-tab > i:only-child { font-size: 17px; }
+:where(body.m-ios #appShell > main) div:not(.hidden):has(> .segment-tab) > .segment-tab > * + * { margin-left: 0 !important; margin-top: 0 !important; }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) .bg-gray-100:is(.rounded-xl, .rounded-2xl):not(button):has(> input),
+      :where(body.m-ios #appShell > main:not(#issueSheetViewArea)) select.bg-gray-100,
+      :where(body.m-ios #appShell > main:not(#issueSheetViewArea)) input[type="search"].bg-gray-100,
+      :where(body.m-ios #appShell > main:not(#issueSheetViewArea)) input.bg-gray-100 {
+        background: rgba(118,118,128,.12) !important; border-radius: 18px !important; border-color: transparent !important; min-height: 36px;
+      }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) .pallet-table th { background: rgba(118,118,128,.06) !important; color: rgba(60,60,67,.6) !important; font-size: 12px !important; font-weight: 600 !important; height: 36px; border-bottom: 1px solid rgba(60,60,67,.12) !important; }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) .pallet-table td { font-size: 14px !important; height: 44px; border-bottom: 1px solid rgba(60,60,67,.08) !important; }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) .pallet-table tr.selected-row { background: rgba(0,122,255,.08) !important; }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) .pallet-table input[type="checkbox"],
+      body.m-ios #svDriverChecklist input[type="checkbox"], body.m-ios #svCheckAll {
+        -webkit-appearance: none; appearance: none; width: 18px !important; height: 18px !important; border-radius: 9px !important;
+        border: 1.5px solid rgba(60,60,67,.3) !important; background: #fff !important; place-content: center; cursor: pointer; vertical-align: middle; margin: 0;
+      }
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) .pallet-table input[type="checkbox"]:checked,
+      body.m-ios #svDriverChecklist input[type="checkbox"]:checked, body.m-ios #svCheckAll:checked {
+        background: #007AFF !important; border-color: #007AFF !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") !important;
+        background-size: 12px 12px !important; background-position: center !important; background-repeat: no-repeat !important;
+      }
+body.m-ios #palletViewArea > div:first-child,
+      body.m-ios #contactToolbarBox,
+      body.m-ios #uploadHistoryViewArea > div:first-child {
+        background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 2px !important; margin-bottom: 12px !important;
+      }
+body.m-ios #mainScrollArea > section { margin: 0 0 16px !important; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px;
+        background: rgba(255,255,255,.86); border: 1px solid rgba(255,255,255,.9); border-radius: 24px; box-shadow: 0 2px 12px rgba(30,40,80,.06), inset 0 1px 0 rgba(255,255,255,.95); }
+body.m-ios #mainScrollArea > section > div.grid { display: flex !important; gap: 8px !important; margin: 0 !important; }
+body.m-ios #cameraTriggerBtn, body.m-ios #albumTriggerBtn {
+        flex: 1; height: 40px; padding: 0 14px !important; border-radius: 20px !important; border: 0 !important; box-shadow: none !important; font-size: 15px !important; font-weight: 600 !important; gap: 6px;
+      }
+body.m-ios #cameraTriggerBtn { background: rgba(0,122,255,.12) !important; color: #0A63D6 !important; }
+body.m-ios #albumTriggerBtn { background: rgba(118,118,128,.12) !important; color: #1C1C1E !important; font-weight: 500 !important; }
+body.m-ios #cameraTriggerBtn > * + *, body.m-ios #albumTriggerBtn > * + * { margin-left: 0 !important; }
+body.m-ios #cameraTriggerBtn i, body.m-ios #albumTriggerBtn i { font-size: 17px !important; }
+body.m-ios #photosContainer { margin: 0 !important; }
+body.m-ios #submissionForm > div { margin: 0 0 16px !important; min-width: 0; }
+body.m-ios #submissionForm > div > div:first-child:not(.bg-white) { padding: 0 6px 6px !important; display: flex; align-items: flex-end; justify-content: space-between; min-height: 22px; }
+body.m-ios #submissionForm > div > div:first-child:not(.bg-white),
+      body.m-ios #submissionForm > div > div:first-child:not(.bg-white) > span { font-size: 13px !important; font-weight: 600 !important; color: rgba(60,60,67,.6) !important; text-transform: none !important; letter-spacing: 0 !important; }
+body.m-ios #submissionForm .bg-white.rounded-2xl {
+        background: rgba(255,255,255,.86) !important; border: 1px solid rgba(255,255,255,.9) !important; border-radius: 24px !important;
+        box-shadow: 0 2px 12px rgba(30,40,80,.06), inset 0 1px 0 rgba(255,255,255,.95) !important;
+      }
+body.m-ios #submissionForm .divide-y > * + *, body.m-ios #submissionForm .border-t { border-color: rgba(60,60,67,.12) !important; }
+body.m-ios #submissionForm .bg-gray-50\/70 { background: transparent !important; }
+body.m-ios #submissionForm .px-4.py-3 { min-height: 48px; padding-top: 0 !important; padding-bottom: 0 !important; }
+body.m-ios #submissionForm label.w-24 { width: 92px !important; flex-shrink: 0; font-size: 15px !important; font-weight: 500 !important; color: #1C1C1E !important; }
+body.m-ios #submissionForm input:not([type="hidden"]) { font-size: 15px !important; }
+body.m-ios #detailContent { min-height: 150px; }
+body.m-ios #extraProductsContainer > .xp-block { margin-top: 12px !important; }
+body.m-ios #productCountWrap > div { background: rgba(118,118,128,.12) !important; padding: 2px !important; }
+body.m-ios #productCountMinus { background: transparent !important; box-shadow: none !important; color: #1C1C1E !important; }
+body.m-ios #productCountPlus { color: #1C1C1E !important; }
+body.m-ios #productCountLabel { font-size: 14px !important; }
+body.m-ios #palletViewArea > div:first-child { justify-content: flex-end !important; gap: 8px !important; }
+body.m-ios #palletViewArea > div:first-child > div { gap: 8px; }
+body.m-ios #palletViewArea > div:first-child > div > * + * { margin-left: 0 !important; }
+body.m-ios #palletPaginationBar { background: transparent !important; border: 0 !important; justify-content: center !important; gap: 8px; padding: 14px 0 12px !important; }
+body.m-ios #palletPaginationBar > button, body.m-ios #pageNumberButtons > button {
+        height: 32px; min-width: 32px; padding: 0 12px !important; border-radius: 16px !important; border: 0 !important; font-size: 13px !important; font-weight: 600 !important;
+        background: rgba(255,255,255,.72) !important; color: #1C1C1E !important;
+        box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 0 0 1px rgba(60,60,67,.08) !important;
+      }
+body.m-ios #pageNumberButtons > button[class*="bg-[#007AFF]"] { background: #007AFF !important; color: #fff !important; }
+body.m-ios #pageNumberButtons > * + * { margin-left: 4px !important; }
+body.m-ios #contactsViewArea > div.relative { margin-bottom: 12px !important; z-index: 2; }
+body.m-ios #contactsViewArea > div.relative > .bg-white { background: rgba(118,118,128,.12) !important; border: 0 !important; box-shadow: none !important; border-radius: 18px !important; height: 36px; padding: 0 12px !important; }
+body.m-ios #contactToolbarBox > div { gap: 8px; }
+body.m-ios #contactToolbarBox > div > * + * { margin-left: 0 !important; }
+body.m-ios #contactCountBadge { order: -1; background: transparent !important; color: rgba(60,60,67,.6) !important; font-size: 13px !important; font-weight: 500 !important; }
+body.m-ios #uploadHistoryViewArea > div:first-child > div:first-child span { font-size: 20px !important; font-weight: 700 !important; }
+body.m-ios #uploadHistoryCountBadge { background: transparent !important; color: rgba(60,60,67,.6) !important; font-size: 13px !important; font-weight: 500 !important; }
+body.m-ios #uhPendToggle { border-radius: 999px !important; height: 32px; padding: 0 12px !important; background: rgba(255,255,255,.72) !important; border: 0 !important;
+        box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 0 0 1px rgba(60,60,67,.08) !important; font-size: 13px !important; }
+body.m-ios #uploadHistoryViewArea > div:first-child > div:last-child > * + * { margin-left: 0 !important; }
+body.m-ios #uploadHistoryViewArea > div:first-child > div:last-child { gap: 8px; }
+body.m-ios #uploadHistoryCardsContainer > * { margin: 0 !important; min-width: 0; }
+body.m-ios #uploadHistoryCardsContainer > div:not(.bg-white) span.font-mono { font-family: inherit !important; font-size: 13px !important; font-weight: 600 !important; color: rgba(60,60,67,.6) !important; }
+body.m-ios #uploadHistoryCardsContainer > .bg-white > div:last-child { margin-top: auto; border-top: 0 !important; }
+body.m-ios #uploadHistoryCardsContainer .w-16.h-16 { border-radius: 16px !important; background: rgba(118,118,128,.08) !important; border: 0 !important; }
+body.m-ios #uploadHistoryCardsContainer > .bg-white:is(.border-red-300, .border-red-200, [class*="border-[#FF3B30]"], .border-red-400, .border-red-500) { border: 1.5px solid rgba(255,59,48,.55) !important; }
+body.m-ios #isTabs { background: rgba(255,255,255,.72) !important; border: 1px solid rgba(255,255,255,.85) !important; border-radius: 20px !important; box-shadow: 0 4px 16px rgba(30,40,80,.08) !important; }
+body.m-ios #isTabs .segment-tab { border-radius: 17px !important; font-weight: 500 !important; color: #1C1C1E !important; }
+body.m-ios #isTabs .segment-tab.active { color: #0A63D6 !important; font-weight: 600 !important; box-shadow: 0 2px 10px rgba(30,40,80,.12) !important; }
+body.m-ios #isSaveBtn { background: #007AFF !important; color: #fff !important; box-shadow: 0 6px 16px rgba(0,122,255,.28) !important; }
+body.m-ios #isDelBtn { background: rgba(255,59,48,.10) !important; color: #D70015 !important; box-shadow: none !important; }
+body.m-ios #isMeBtn { background: rgba(0,122,255,.12) !important; color: #0A63D6 !important; box-shadow: none !important; }
+body.m-ios #svHomePane > * { margin: 0 !important; min-width: 0; }
+body.m-ios #svSecBulk #svBulkPanel > .grid:last-child { justify-content: start; }
+body.m-ios #svDriverChecklist > label { border-radius: 18px !important; border: 0 !important; background: rgba(118,118,128,.08) !important; }
+body.m-ios #svSecBulk .rounded-2xl.border { border: 0 !important; background: transparent !important; padding: 0 !important; }
+body.m-ios #svSecHead { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px 2px 0 !important; margin-bottom: -6px !important; }
+body.m-ios #svSecHead h3 { font-size: 20px !important; }
+body.m-ios #svSecHead #svDispatchTitle {
+        display: inline-flex; align-items: center; height: 30px; margin-top: 6px; padding: 0 12px; border-radius: 15px; background: rgba(0,122,255,.12); color: #0A63D6 !important; font-size: 13px !important; font-weight: 600;
+      }
+body.m-ios #uploadManageViewArea > div:first-child > div:first-child {
+        height: 32px; padding: 0 12px; border-radius: 16px; background: rgba(52,199,89,.14);
+      }
+body.m-ios #sbStatusText { color: #1E8E3E !important; font-size: 13px !important; }
+body.m-ios #uploadManageViewArea [id^="paneUpload"] .bg-emerald-50 { background: rgba(255,149,0,.10) !important; border: 0 !important; border-radius: 16px !important; }
+body.m-ios #uploadManageViewArea [id^="paneUpload"] .bg-emerald-50 .text-\[\#34C759\] { color: #B45309 !important; }
+body.m-ios #uploadManageViewArea [id^="paneUpload"] .bg-gray-50\/90 { background: rgba(118,118,128,.06) !important; border: 1.5px dashed rgba(60,60,67,.18) !important; }
+body.m-ios #uploadManageViewArea [id^="paneUpload"] > .grid:last-child { display: flex !important; justify-content: flex-end; gap: 8px !important; border-top: 0 !important; }
+body.m-ios #dispatchDataStats { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; background: rgba(118,118,128,.12); color: #3C3C43 !important; font-family: inherit !important; font-size: 12px; font-weight: 600; }
+body.m-ios #costAccountGrid { gap: 14px !important; }
+body.m-ios #costHomePane .rounded-2xl.bg-gray-50 { background: transparent !important; border: 0 !important; padding: 4px 0 0 !important; }
+body.m-ios #costTotalBar { background: #AF52DE !important; }
+body.m-ios #costTotalBar:not([style*="width: 0"]) { min-width: 0; }
+body.m-ios #costHomePane .h-2\.5 { height: 10px; }
+body.m-ios #costAccountCount { background: transparent !important; color: rgba(60,60,67,.6) !important; font-size: 13px !important; }
+body.m-ios #costHomePane h4 { font-size: 20px !important; font-weight: 700 !important; }
+body.m-ios #costQuarterSelect, body.m-ios #costMonthSelect { display: none !important; }
+body.m-ios #costPeriodSeg { display: flex !important; flex-wrap: wrap; justify-content: flex-end; }
+body.m-ios #costPeriodSeg .cps-track { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 18px; background: rgba(118,118,128,.12); }
+body.m-ios #costPeriodSeg .cps-btn { height: 30px; padding: 0 14px; border-radius: 15px; border: 0; background: transparent; font-size: 13.5px; font-weight: 500; color: #1C1C1E; white-space: nowrap; cursor: pointer; transition: background .15s ease, box-shadow .15s ease; }
+body.m-ios #costPeriodSeg .cps-btn:hover:not(.is-on) { background: rgba(255,255,255,.5); }
+body.m-ios #costPeriodSeg .cps-btn.is-on { background: #fff; color: #007AFF; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
+body.m-ios #sfHomePane > section:first-child { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+body.m-ios #sfSummary { gap: 12px !important; }
+body.m-ios #sfSummary > div {
+        background: rgba(255,255,255,.86) !important; border: 1px solid rgba(255,255,255,.9) !important; border-radius: 20px !important; padding: 12px 16px !important;
+        box-shadow: 0 2px 12px rgba(30,40,80,.06) !important;
+      }
+body.m-ios #sfSummary > div > div:first-child { font-size: 13px !important; font-weight: 500 !important; color: rgba(60,60,67,.6) !important; }
+body.m-ios #sfSummary > div > div:last-child { font-size: 26px !important; font-weight: 700 !important; letter-spacing: -0.5px; }
+body.m-ios #sfHomeQ { border-radius: 18px !important; background: rgba(118,118,128,.12) !important; }
+body.m-ios #sfHomePane > section:first-child .relative.mt-3 { max-width: 380px; margin-left: auto; }
+body.m-ios #sfCards { gap: 14px !important; }
+body.m-ios #sfCards > button { border-radius: 24px !important; background: rgba(255,255,255,.86) !important; border: 1px solid rgba(255,255,255,.9) !important; box-shadow: 0 2px 12px rgba(30,40,80,.06) !important; }
+/* ---------- 휴대폰 · 현장 화면 : 바탕 · 머리줄 · 메뉴 · 작성완료 ---------- */
+body.m-ios, body.m-ios #appShell, body.m-ios #menuDrawer { font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif !important; }
+body.m-ios #appShell {
+  background:
+    radial-gradient(420px 320px at 0% 0%, #DCEBFF 0%, rgba(220,235,255,0) 70%),
+    radial-gradient(360px 300px at 100% 18%, #FCE8F1 0%, rgba(252,232,241,0) 70%),
+    radial-gradient(420px 360px at 50% 100%, #E6F6EC 0%, rgba(230,246,236,0) 70%),
+    #F4F5F9 !important;
+}
+/* 머리줄 : 따로 떨어진 막대 없이 화면과 이어지는 큰 제목 (최신 iOS) */
+body.m-ios #appShell > header {
+  display: grid !important; grid-template-columns: auto minmax(0,1fr) auto; grid-template-rows: 40px auto;
+  column-gap: 10px; row-gap: 4px; align-items: center;
+  height: auto !important; padding: 10px 16px 6px !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+body.m-ios #appShell > header > div:first-child { display: contents; }
+body.m-ios #menuOpenBtn { grid-column: 1; grid-row: 1; }
+body.m-ios #headerCrumb { display: flex !important; grid-column: 2; grid-row: 1; align-items: center; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 500; color: rgba(60,60,67,.6); }
+body.m-ios #headerCrumb i { font-size: 10px; color: rgba(60,60,67,.4); }
+body.m-ios #headerCrumb b { color: #1C1C1E; font-weight: 600; }
+body.m-ios #headerPageTitle { grid-column: 1 / -1; grid-row: 2; max-width: none !important; margin: 0 !important; padding-left: 2px; font-size: 30px !important; font-weight: 800 !important; letter-spacing: -0.8px !important; line-height: 1.15; color: #000 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.m-ios #appShell > header > div:last-child { grid-column: 3; grid-row: 1; gap: 8px; }
+body.m-ios #appShell > main { padding-top: 6px !important; }
+body.m-ios #menuOpenBtn, body.m-ios #homeBlueBtn, body.m-ios #screenSwitchBtn {
+  width: 36px !important; height: 36px !important; border-radius: 18px !important; font-size: 18px !important;
+  background: rgba(255,255,255,.78) !important; color: #1C1C1E !important; border: 1px solid rgba(255,255,255,.9) !important;
+  box-shadow: 0 4px 14px rgba(30,40,80,.08), inset 0 1px 0 rgba(255,255,255,.95) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
+body.m-ios #homeBlueBtn i, body.m-ios #menuOpenBtn i { color: #1C1C1E !important; }
+body.m-ios #appShell > main :is(h3) { letter-spacing: -0.2px; }
+/* 메뉴 : 왼쪽에서 밀려 나오는 유리 판 (둥근 오른쪽) */
+body.m-ios #menuDrawer {
+  background: rgba(250,250,253,.94) !important; border-radius: 0 28px 28px 0; overflow: hidden;
+  border: 1px solid rgba(255,255,255,.8) !important; border-left: 0 !important;
+  box-shadow: 0 10px 40px rgba(30,40,80,.18) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+}
+body.m-ios #drawerOverlay { background: rgba(20,24,40,.28) !important; }
+body.m-ios .nav-ico { font-size: 19px !important; }
+/* 작성완료 : 아래 유리 막대 위 파란 큰 알약 */
+body.m-ios #homeFooterBar { background: linear-gradient(to top, rgba(244,245,249,.96) 55%, rgba(244,245,249,0)) !important; border: 0 !important; box-shadow: none !important; }
+body.m-ios #submitBtn { height: 50px !important; border-radius: 25px !important; background: #007AFF !important; box-shadow: 0 8px 20px rgba(0,122,255,.30) !important; font-size: 17px !important; font-weight: 600 !important; }
+/* 카드 · 입력 줄 크기 (휴대폰) */
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) section.bg-white,
+:where(body.m-ios #appShell > main:not(#issueSheetViewArea)) [id^="pane"].bg-white { padding: 14px 16px !important; }
+body.m-ios #submissionForm .bg-white.rounded-2xl, :where(body.m-ios #appShell > main:not(#issueSheetViewArea)) .bg-white:where([class*="rounded-[2"], .ios-card-shadow):where(:not(button):not(.segment-tab)) { border-radius: 22px !important; }
+body.m-ios #submissionForm label.w-24 { width: 84px !important; }
+body.m-ios #mainScrollArea > section { padding: 12px !important; }
+/* 세그먼트 탭이 휴대폰 폭을 넘으면 가로로 밀어 보기 */
+:where(body.m-ios #appShell > main) div:not(.hidden):has(> .segment-tab) { overflow-x: auto; scrollbar-width: none; }
+:where(body.m-ios #appShell > main) div:not(.hidden):has(> .segment-tab) > .segment-tab { padding: 0 13px !important; font-size: 13.5px !important; }
+/* 비용관리 기간 : 휴대폰도 알약 */
+body.m-ios #costPeriodSeg { justify-content: flex-start !important; gap: 6px !important; }
+body.m-ios #costPeriodSeg .cps-btn { padding: 0 11px !important; }
+
+</style>
 </head>
-<body class="flex justify-center items-center">
+<body class="flex justify-center items-center m-ios">
 
   <!-- [데이터 불러오는 중 표시] 우측 상단 -->
   <div id="dataLoadingIndicator" class="hidden fixed z-[60] items-center space-x-2 pl-2.5 pr-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur border border-gray-200 shadow-lg pointer-events-none" style="top: calc(env(safe-area-inset-top, 0px) + 68px); right: calc(.75rem + env(safe-area-inset-right, 0px));" role="status" aria-live="polite">
@@ -6338,9 +6719,12 @@
       if (!isLoggedIn && isGuest) stopGuest();
       if (isLoggedIn && officeDisplayMode === 'pc') {
         document.body.classList.add('office-mode');
+        document.body.classList.remove('m-ios');
       } else {
         document.body.classList.remove('office-mode');
+        document.body.classList.add('m-ios');   // 휴대폰 · 현장 · 비로그인 화면 iOS 디자인
       }
+      try { if (typeof phosphorLoadIfPc === 'function') phosphorLoadIfPc(); } catch (e) { }
 
       if (screenSwitchContainer) screenSwitchContainer.classList.add('hidden');          // 메뉴 안 화면전환은 머리글 아이콘으로 옮김
       const _ssb = document.getElementById('screenSwitchBtn');
@@ -7962,7 +8346,7 @@
     let phFontTried = false;
     function phosphorLoadIfPc() {
       try {
-        if (phFontTried || !navIsPc() || !document.fonts || !document.fonts.load) return;
+        if (phFontTried || !(navIsPc() || document.body.classList.contains('m-ios')) || !document.fonts || !document.fonts.load) return;
         phFontTried = true;
         Promise.all([document.fonts.load('16px "Phosphor-Bold"'), document.fonts.load('16px "Phosphor-Fill"')])
           .then(r => { if (r[0] && r[0].length && r[1] && r[1].length) document.body.classList.add('ph-ready'); })
@@ -8097,7 +8481,7 @@
       const isOfficeUser = isLoggedIn && currentRole === 'office';
       const pc = navIsPc();
       if (navWasPc !== pc) { navWasPc = pc; navResetFolds(); }
-      if (pc) phosphorLoadIfPc();
+      if (pc || document.body.classList.contains('m-ios')) phosphorLoadIfPc();
       const _searchWrap = document.getElementById('navSearchWrap');
       if (_searchWrap) _searchWrap.classList.toggle('hidden', !(pc && isOfficeUser));
       if (!(pc && isOfficeUser)) navClearQuery();
@@ -10792,9 +11176,9 @@
       const ov = costState.overrides[vkey];
       let key, label, months, budgetMonths;
       if (control === 'quarter' || control === 'month') {
-        // 분기를 고르면 그 분기 합계, 월을 고르면 그 달 금액 (분기통제 · 월통제 카드 모두). 전체일 때는 통제 단위의 이번 분기 · 이번 달
-        key = ov || (p[0] === 'q' || p[0] === 'm' ? p : control === 'quarter' ? 'q' + costQuarterOfMonth(nowM) : 'm' + nowM);
-        months = budgetMonths = costMonthsOf(key); label = `${costPeriodName(key)} 기준`;
+        // 분기를 고르면 그 분기 합계, 월을 고르면 그 달 금액 (분기통제 · 월통제 카드 모두). 전체를 고르면 1~12월(1~4분기) 합계
+        key = ov || p || 'all';
+        months = budgetMonths = costMonthsOf(key); label = key === 'all' ? '연간 합계 (1~12월)' : `${costPeriodName(key)} 기준`;
       } else {
         // 년통제: 연초부터 선택 기간 말일까지의 누계 (예산은 연간 합계)
         key = p;
@@ -10817,8 +11201,8 @@
       const view = costVisibleItems().find(v => v.key === vkey);
       if (!view || view.control === 'year') return;
       const cur = costAccountView(view).key;
-      const n = +cur.slice(1);
-      costState.overrides[vkey] = cur[0] === 'q' ? 'q' + (n % 4 + 1) : 'm' + (n % 12 + 1);
+      if (cur === 'all') { costState.overrides[vkey] = view.control === 'quarter' ? 'q1' : 'm1'; }   // 전체(연간 합계)에서 누르면 1분기 · 1월부터
+      else { const n = +cur.slice(1); costState.overrides[vkey] = cur[0] === 'q' ? 'q' + (n % 4 + 1) : 'm' + (n % 12 + 1); }
       costState.flash = vkey;
       costRenderHome();
       costState.flash = null;
@@ -10874,7 +11258,7 @@
           ? `<span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#007AFF] border border-blue-100 text-[11px] font-bold whitespace-nowrap"><span>${COST_CONTROL_LABEL[control]}</span><i class="ph-bold ph-arrows-left-right text-[11px]"></i></span>`
           : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[11px] font-bold whitespace-nowrap">${COST_CONTROL_LABEL[control]}</span>`;
         return `
-          <div ${toggleable ? `role="button" tabindex="0" onclick="costToggleAccount('${view.key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();costToggleAccount('${view.key}')}" title="카드를 누르면 ${v.key[0] === 'q' ? '다음 분기' : '다음 달'}로 전환"` : ''} class="${toggleable ? 'ios-card-tap cursor-pointer select-none hover:border-blue-200 ' : ''}${costState.flash === view.key ? 'cost-pop ' : ''}bg-white rounded-[20px] border border-gray-200/80 ios-card-shadow p-4 min-w-0 transition-colors">
+          <div ${toggleable ? `role="button" tabindex="0" onclick="costToggleAccount('${view.key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();costToggleAccount('${view.key}')}" title="카드를 누르면 ${v.key === 'all' ? (control === 'quarter' ? '1분기' : '1월') : v.key[0] === 'q' ? '다음 분기' : '다음 달'}로 전환"` : ''} class="${toggleable ? 'ios-card-tap cursor-pointer select-none hover:border-blue-200 ' : ''}${costState.flash === view.key ? 'cost-pop ' : ''}bg-white rounded-[20px] border border-gray-200/80 ios-card-shadow p-4 min-w-0 transition-colors">
             <div class="flex items-center justify-between gap-2 mb-0.5">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="text-[15px] font-bold text-gray-900 truncate">${svEsc(acc.name)}</span>
