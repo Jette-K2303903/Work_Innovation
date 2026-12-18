@@ -990,8 +990,8 @@
     <main id="sectionVehicleViewArea" class="hidden flex-1 overflow-y-auto no-scrollbar px-3 sm:px-5 pt-3 pb-8 flex flex-col">
       <div class="flex bg-gray-200/80 p-1 rounded-2xl mb-3 ios-card-shadow">
         <button type="button" id="tabSection_home" onclick="switchSectionTab('home')" class="segment-tab active flex-1 py-2 px-1 text-[11px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center sm:space-x-1.5 space-y-0.5 sm:space-y-0 min-w-0">
-          <i class="ph-bold ph-house text-base sm:text-sm"></i>
-          <span>홈화면</span>
+          <i class="ph-bold ph-truck text-base sm:text-sm"></i>
+          <span>구간차량 관리</span>
         </button>
         <button type="button" id="tabSection_driver" onclick="switchSectionTab('driver')" class="segment-tab flex-1 py-2 px-1 text-[11px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center sm:space-x-1.5 space-y-0.5 sm:space-y-0 min-w-0">
           <i class="ph-bold ph-user text-base sm:text-sm"></i>
@@ -1003,7 +1003,7 @@
         </button>
         <button type="button" id="tabSection_sms" onclick="switchSectionTab('sms')" class="segment-tab flex-1 py-2 px-1 text-[11px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center sm:space-x-1.5 space-y-0.5 sm:space-y-0 min-w-0">
           <i class="ph-bold ph-chat-text text-base sm:text-sm"></i>
-          <span>도착안내 문자</span>
+          <span>도착 문자 관리</span>
         </button>
       </div>
 
@@ -1012,7 +1012,7 @@
         <div id="svPaneIconBox" class="w-14 h-14 rounded-2xl bg-rose-50 text-[#FF2D55] flex items-center justify-center mb-3">
           <i id="svPaneIcon" class="ph-bold ph-house text-3xl"></i>
         </div>
-        <h3 id="svPaneTitle" class="text-[17px] font-bold text-gray-900 tracking-tight">홈화면</h3>
+        <h3 id="svPaneTitle" class="text-[17px] font-bold text-gray-900 tracking-tight">구간차량 관리</h3>
         <p id="svPaneDesc" class="text-[13px] text-gray-500 mt-1 leading-relaxed">이 기능은 준비 중입니다. 추후 개발 예정이에요.</p>
         <span class="mt-3 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-full">준비 중</span>
       </div>
@@ -1310,7 +1310,7 @@
     <main id="safetyViewArea" class="hidden flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 sm:px-5 pt-3 pb-8 flex flex-col">
       <div class="flex items-center gap-2 mb-2.5">
         <div id="sfTabs" class="flex-1 min-w-0 flex bg-gray-200/80 p-1 rounded-2xl ios-card-shadow overflow-x-auto no-scrollbar">
-          <button type="button" data-sf-tab="home" onclick="sfSwitch('home')" class="segment-tab active flex-1 min-w-[84px] py-2 px-2 text-[12px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"><i class="ph-bold ph-house text-sm"></i><span>홈화면</span></button>
+          <button type="button" data-sf-tab="home" onclick="sfSwitch('home')" class="segment-tab active flex-1 min-w-[84px] py-2 px-2 text-[12px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"><i class="ph-bold ph-chart-bar text-sm"></i><span>누계 현황</span></button>
           <button type="button" data-sf-tab="driver" onclick="sfSwitch('driver')" class="segment-tab flex-1 min-w-[84px] py-2 px-2 text-[12px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"><i class="ph-bold ph-steering-wheel text-sm"></i><span>기사 관리</span></button>
           <button type="button" data-sf-tab="center" onclick="sfSwitch('center')" class="segment-tab flex-1 min-w-[84px] py-2 px-2 text-[12px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex items-center justify-center gap-1.5 whitespace-nowrap"><i class="ph-bold ph-buildings text-sm"></i><span>센터 관리</span></button>
         </div>
@@ -1923,8 +1923,8 @@
     <main id="costViewArea" class="hidden flex-1 overflow-y-auto no-scrollbar px-3 sm:px-5 pt-3 pb-8 flex flex-col">
       <div class="flex bg-gray-200/80 p-1 rounded-2xl mb-3 ios-card-shadow">
         <button type="button" id="costTab_home" onclick="switchCostTab('home')" class="segment-tab active flex-1 py-2 px-1 text-[11px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center sm:space-x-1.5 space-y-0.5 sm:space-y-0 min-w-0">
-          <i class="ph-bold ph-house text-base sm:text-sm"></i>
-          <span>홈화면</span>
+          <i class="ph-bold ph-chart-bar text-base sm:text-sm"></i>
+          <span>사용 현황</span>
         </button>
         <button type="button" id="costTab_receipt" onclick="switchCostTab('receipt')" class="segment-tab flex-1 py-2 px-1 text-[11px] sm:text-[13px] font-semibold text-gray-600 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center sm:space-x-1.5 space-y-0.5 sm:space-y-0 min-w-0">
           <i class="ph-bold ph-receipt text-base sm:text-sm"></i>
@@ -2002,7 +2002,7 @@
             <a href="javascript:void(0)" onclick="costSetView('accounts')" class="ios-btn-tap flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition-colors">
               <div class="flex items-center space-x-3 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-amber-50 text-[#FF9500] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-list-bullets text-lg"></i></div>
-                <div class="min-w-0"><div class="text-[16px] font-medium text-gray-800">계정 항목관리</div><div class="text-[11px] text-gray-500 truncate">홈화면에 표시할 계정을 선택합니다</div></div>
+                <div class="min-w-0"><div class="text-[16px] font-medium text-gray-800">계정 항목관리</div><div class="text-[11px] text-gray-500 truncate">사용 현황에 표시할 계정을 선택합니다</div></div>
               </div>
               <i class="ph-bold ph-caret-right text-gray-300 flex-shrink-0"></i>
             </a>
@@ -2064,7 +2064,7 @@
           <h3 class="text-[16px] font-bold text-gray-900 tracking-tight truncate">계정 항목관리</h3>
         </div>
           <div class="flex items-center justify-between gap-2 mb-2 px-1">
-            <p class="text-[12px] text-gray-500 min-w-0">홈화면에 표시할 계정의 통제(월·분기·년)를 선택하세요. 한 계정에 여러 통제를 함께 추가할 수 있습니다.</p>
+            <p class="text-[12px] text-gray-500 min-w-0">사용 현황에 표시할 계정의 통제(월·분기·년)를 선택하세요. 한 계정에 여러 통제를 함께 추가할 수 있습니다.</p>
             <div class="flex items-center space-x-1.5 flex-shrink-0">
               <button type="button" onclick="costDraftAll(true)" class="ios-btn-tap px-2.5 py-1.5 bg-gray-100 text-gray-700 font-semibold rounded-lg text-xs">기본 통제로 전체</button>
               <button type="button" onclick="costDraftAll(false)" class="ios-btn-tap px-2.5 py-1.5 bg-gray-100 text-gray-700 font-semibold rounded-lg text-xs">전체 해제</button>
@@ -4744,7 +4744,7 @@
               ? '<span class="text-sm font-semibold">불러오는 중...</span>'
               : incidentLoadState.status === 'error'
                 ? `<span class="text-sm font-semibold text-red-500">내역을 불러오지 못했습니다.</span><p class="text-xs text-gray-500 mt-1 break-all">${svEsc(incidentLoadState.message)}</p><button type="button" onclick="showUploadHistoryView()" class="ios-btn-tap mt-3 px-4 py-2 bg-[#007AFF] text-white font-semibold rounded-xl text-xs">다시 시도</button>`
-                : `<span class="text-sm font-semibold">등록된 업로드 내역이 없습니다.</span><p class="text-xs text-gray-400 mt-1">홈화면에서 작성완료를 누르면 이곳에 저장됩니다.</p>`}
+                : `<span class="text-sm font-semibold">등록된 업로드 내역이 없습니다.</span><p class="text-xs text-gray-400 mt-1">야간 특이사항 등록에서 작성완료를 누르면 이곳에 저장됩니다.</p>`}
           </div>
         `;
         return;
@@ -7615,6 +7615,56 @@
           later(() => { if (office) SF.tab = id.slice(12); showSafetyView(); }); return;
       }
     }
+    // 화면 안에서 탭을 바꾸거나 다른 길(홈 버튼 · 때때 도우미 등)로 화면이 바뀌어도 왼쪽 메뉴 표시가 따라가도록
+    // 지금 보이는 화면과 그 화면의 탭을 보고 navCurrent 를 맞춤
+    function navSyncFromView() {
+      try {
+        const vis = id => { const el = document.getElementById(id); return !!(el && !el.classList.contains('hidden')); };
+        const act = id => { const el = document.getElementById(id); return !!(el && el.classList.contains('active')); };
+        let id = '', sub = '';
+        if (vis('contactsViewArea')) { id = 'menu-contacts'; sub = currentContactTab || 'office'; }
+        else if (vis('sectionVehicleViewArea')) { id = 'menu-section-vehicle'; sub = currentSectionTab || 'home'; }
+        else if (vis('uploadManageViewArea')) {
+          const k = [['dispatch', 'Dispatch'], ['order', 'Order'], ['store', 'Store'], ['product', 'Product']].find(([, n]) => act('tabUpload' + n));
+          id = 'menu-up-' + (k ? k[0] : 'dispatch');
+        }
+        else if (vis('costViewArea')) {
+          const k = ['home', 'receipt', 'list'].find(t => act('costTab_' + t));
+          if (!k) return;   // 설정 탭은 메뉴에 없음 → 표시는 그대로
+          id = 'menu-cost-' + k;
+        }
+        else if (vis('safetyViewArea')) { const t = (typeof SF !== 'undefined' && SF.tab) || 'home'; id = 'menu-safety-' + t; }
+        else if (vis('palletViewArea')) id = 'menu-pallet';
+        else if (vis('uploadHistoryViewArea')) id = 'menu-upload-history';
+        else if (vis('issueSheetViewArea')) id = 'menu-issue';
+        else if (vis('specialNotesViewArea')) { id = 'menu-special-notes'; sub = 'info'; }
+        else if (vis('mainScrollArea')) id = 'menu-home';
+        else return;
+        let changed = !(navCurrent.id === id && navCurrent.sub === sub);
+        navCurrent = { id, sub };
+        if (navIsPc()) {   // PC 왼쪽 메뉴: 지금 화면이 들어 있는 폴더를 펼쳐서 소분류 표시가 보이게
+          const m = navigationMenus.find(x => x.id === id);
+          if (m && m.subs && sub && !navOpenMids.has(id)) { navOpenMids.add(id); changed = true; }
+          if (m && m.group && !navOpenGroups.has(m.group)) { navOpenGroups.add(m.group); changed = true; }
+        }
+        if (changed) renderDynamicNavMenus();
+      } catch (e) { /* 표시만 맞추는 일이라 실패해도 화면은 그대로 */ }
+    }
+    let navSyncTimer = null;
+    function navSyncSoon() { clearTimeout(navSyncTimer); navSyncTimer = setTimeout(navSyncFromView, 60); }
+    // 화면(main) 이 보이고 숨는 것과 탭(.active) 이 바뀌는 것을 지켜봄
+    function navWatchViews() {
+      if (!window.MutationObserver) return;
+      const mo = new MutationObserver(navSyncSoon);
+      document.querySelectorAll('main[id$="ViewArea"], #mainScrollArea').forEach(m => mo.observe(m, { attributes: true, attributeFilter: ['class'] }));
+      ['tabOfficeContacts', 'tabFieldContacts', 'tabDriverContacts', 'tabUploadDispatch', 'tabUploadOrder', 'tabUploadStore', 'tabUploadProduct',
+       'costTab_home', 'costTab_receipt', 'costTab_list', 'tabSection_home', 'tabSection_driver', 'tabSection_dashboard', 'tabSection_sms']
+        .forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+      document.querySelectorAll('#sfTabs [data-sf-tab]').forEach(b => mo.observe(b, { attributes: true, attributeFilter: ['class'] }));
+      navSyncSoon();   // 처음 열었을 때 화면도 표시
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', navWatchViews); else setTimeout(navWatchViews, 0);
+
     // 예전 이름으로 여는 곳(때때 도우미 등)에서도 왼쪽 메뉴 표시가 맞도록
     const NAV_OLD_NAMES = { '홈화면': 'menu-home', '파렛트 입고현황': 'menu-pallet', '연락처': 'menu-contacts', '업로드 내역': 'menu-upload-history', '특이사항 관리': 'menu-issue',
       '구간차량 관리': 'menu-section-vehicle', '매장정보 관리': 'menu-special-notes', '업로드 관리': 'menu-up-dispatch', '비용관리': 'menu-cost-home', '안전관리': 'menu-safety-home' };
@@ -9023,10 +9073,10 @@
     // ==========================================
     let currentSectionTab = 'home';
     const SECTION_TABS = {
-      home:      { title: '홈화면',        icon: 'ph-house' },
+      home:      { title: '구간차량 관리', icon: 'ph-truck' },
       driver:    { title: '기사님 페이지',  icon: 'ph-user' },
       dashboard: { title: '실시간 대시보드', icon: 'ph-chart-line-up' },
-      sms:       { title: '도착안내 문자',  icon: 'ph-chat-text' }
+      sms:       { title: '도착 문자 관리', icon: 'ph-chat-text' }
     };
 
     function showSectionVehicleView() {
@@ -9871,7 +9921,7 @@
       const mm = String(d.getMonth() + 1).padStart(2, '0');
       const dd = String(d.getDate()).padStart(2, '0');
       const wd = '일월화수목금토'[d.getDay()];
-      document.getElementById('svDispatchTitle').textContent = svDispatchDate ? `홈화면 배차 : ${yy}.${mm}.${dd}(${wd}) · 총 ${svRows.length}건 · 눌러서 날짜별 배차/주문 보기` : '업로드된 배차가 없습니다 · 눌러서 지난 내역 보기';
+      document.getElementById('svDispatchTitle').textContent = svDispatchDate ? `배차 : ${yy}.${mm}.${dd}(${wd}) · 총 ${svRows.length}건 · 눌러서 날짜별 배차/주문 보기` : '업로드된 배차가 없습니다 · 눌러서 지난 내역 보기';
       svRenderSendList();
     }
     function svDeleteCenterRows() {
@@ -10641,7 +10691,7 @@
                   <span class="text-[11px] font-semibold text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded">${svEsc(r.cardLabel)}</span>
                   ${r.taxFree ? '<span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">면세</span>' : ''}
                   ${r.excluded ? '<span class="text-[11px] font-bold text-red-700 bg-red-50 px-1.5 py-0.5 rounded">처리제외</span>' : ''}
-                  ${r.budgetOff ? '<span class="text-[11px] font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded" title="홈화면 예산 사용금액에 반영하지 않습니다">예산 미적용</span>' : ''}
+                  ${r.budgetOff ? '<span class="text-[11px] font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded" title="사용 현황 예산 사용금액에 반영하지 않습니다">예산 미적용</span>' : ''}
                 </div>
                 <div class="text-[12px] text-gray-500 font-mono mt-1.5">공급가액 ${costFmt(supply)} · 부가세 ${costFmt(vat)}</div>
                 ${r.memo ? `<div class="text-[12px] text-gray-600 mt-1 break-all"><strong class="text-gray-500 font-semibold">비고:</strong> ${svEsc(r.memo)}</div>` : ''}
@@ -10694,7 +10744,7 @@
       const r = costReceipts.find(x => x.id === id);
       if (!r) return;
       showConfirmModal(async () => {
-        if (await costSoftDelete([id])) showToastNotification('삭제 완료', `홈화면 예산에서도 바로 빠졌어요. ${COST_TRASH_DAYS}일 동안 '삭제 내역'에서 되돌릴 수 있어요.`, 'success');
+        if (await costSoftDelete([id])) showToastNotification('삭제 완료', `사용 현황 예산에서도 바로 빠졌어요. ${COST_TRASH_DAYS}일 동안 '삭제 내역'에서 되돌릴 수 있어요.`, 'success');
       }, '정산 내역 삭제', `<strong>${svEsc(r.vendor)}</strong> (${costFmt(r.total)}원) 내역을 삭제하시겠습니까?<br><span style="color:#8E8E93;font-size:12px">${COST_TRASH_DAYS}일 동안 '삭제 내역'에서 되돌릴 수 있고, 그 뒤 영구 삭제됩니다.</span>`);
     }
 
@@ -10735,7 +10785,7 @@
       costTrash = costTrash.filter(r => !set.has(r.id));
       costReceipts = [...back, ...costReceipts];
       costAfterChange();
-      showToastNotification('삭제 취소', `${back.length}건을 되돌렸어요. 목록과 홈화면 예산에 다시 반영됩니다.`, 'success');
+      showToastNotification('삭제 취소', `${back.length}건을 되돌렸어요. 목록과 사용 현황 예산에 다시 반영됩니다.`, 'success');
     }
     // 7일 지난 삭제 건 : Supabase 예약 작업(매시간)과 같은 함수로 지우고, 남은 영수증 사진 파일도 정리
     let costPurging = false;
@@ -10814,10 +10864,10 @@
       const btn = (cls, on, label, fn, dis) => `<button type="button" ${dis ? 'disabled' : `onclick="${fn}"`} class="ios-btn-tap w-full py-2.5 ${dis ? 'bg-gray-200 text-gray-400' : cls} font-semibold rounded-xl text-[14px] flex items-center justify-center space-x-1.5"><i class="ph-bold ${on} text-base"></i><span>${label}</span></button>`;
       document.getElementById('costDelActions').innerHTML = costDel.mode === 'del'
         ? btn('bg-[#FF3B30] active:bg-[#D70015] text-white shadow-sm shadow-red-500/25', 'ph-trash', `선택 기간 삭제${list.length ? ` (${list.length}건)` : ''}`, 'costDelRun()', !list.length)
-          + `<p class="text-[11px] text-gray-400 text-center leading-relaxed">삭제하면 목록과 홈화면 예산에서 바로 빠져요.<br>${COST_TRASH_DAYS}일 동안 '삭제 내역'에서 되돌릴 수 있고, 그 뒤 영구 삭제됩니다.</p>`
+          + `<p class="text-[11px] text-gray-400 text-center leading-relaxed">삭제하면 목록과 사용 현황 예산에서 바로 빠져요.<br>${COST_TRASH_DAYS}일 동안 '삭제 내역'에서 되돌릴 수 있고, 그 뒤 영구 삭제됩니다.</p>`
         : btn('bg-[#AF52DE] active:bg-[#8E3FB8] text-white shadow-sm shadow-purple-500/25', 'ph-prohibit', `예산 미적용${onN ? ` (${onN}건)` : ''}`, "costOffRun(true)", !onN)
           + btn('bg-gray-100 active:bg-gray-200 text-gray-700', 'ph-arrow-counter-clockwise', `예산 다시 적용${offN ? ` (${offN}건)` : ''}`, "costOffRun(false)", !offN)
-          + `<p class="text-[11px] text-gray-400 text-center leading-relaxed">내용은 그대로 두고 홈화면 예산 사용금액에만 반영하지 않아요.<br>예산을 다시 업로드할 때(이미 사용된 금액이 포함된 실적) 2배로 잡히는 것을 막을 때 쓰세요.</p>`;
+          + `<p class="text-[11px] text-gray-400 text-center leading-relaxed">내용은 그대로 두고 사용 현황 예산 사용금액에만 반영하지 않아요.<br>예산을 다시 업로드할 때(이미 사용된 금액이 포함된 실적) 2배로 잡히는 것을 막을 때 쓰세요.</p>`;
     }
     function costDelRun() {
       const list = costDelInRange(), rg = costDelRange(); if (!list.length) return;
@@ -10837,7 +10887,7 @@
         const set = new Set(list.map(r => r.id));
         costReceipts.forEach(r => { if (set.has(r.id)) r.budgetOff = off; });
         costAfterChange();
-        showToastNotification(off ? '예산 미적용' : '예산 다시 적용', `${list.length}건 · 홈화면 예산 사용금액에 ${off ? '반영하지 않아요' : '다시 반영해요'}.`, 'success');
+        showToastNotification(off ? '예산 미적용' : '예산 다시 적용', `${list.length}건 · 사용 현황 예산 사용금액에 ${off ? '반영하지 않아요' : '다시 반영해요'}.`, 'success');
       }, off ? '예산 미적용' : '예산 다시 적용', `<b>${md(rg[0])}${rg[1] !== rg[0] ? ' ~ ' + md(rg[1]) : ''}</b> 정산 내역 <b>${list.length}건</b> (${costFmt(list.reduce((t, r) => t + r.total, 0))}원)을<br>${off ? '홈화면 예산 사용금액에서 <b>빼고</b> 내용은 그대로 둘까요?' : '홈화면 예산 사용금액에 <b>다시 반영</b>할까요?'}`);
     }
     function costDelRenderTrash() {
@@ -11530,7 +11580,7 @@
         ta.value = ''; costUpdateBudgetStats();
         costShowBudgetResult(true, '업로드된 예산 데이터가 초기화되었습니다.');
         showToastNotification('초기화 완료', '업로드된 예산이 모두 초기화되었습니다.', 'info');
-      }, '예산 초기화', `업로드된 예산 <strong>${costItems.length}개 계정</strong>이 삭제됩니다.<br><span style="color:#8E8E93;font-size:12px">계정 항목관리(홈화면 표시) 설정은 남겨 두고, 다시 업로드하면 같은 계정에 그대로 적용됩니다.</span><br>계속하시겠습니까?`);
+      }, '예산 초기화', `업로드된 예산 <strong>${costItems.length}개 계정</strong>이 삭제됩니다.<br><span style="color:#8E8E93;font-size:12px">계정 항목관리(사용 현황 표시) 설정은 남겨 두고, 다시 업로드하면 같은 계정에 그대로 적용됩니다.</span><br>계속하시겠습니까?`);
     }
 
     // ---------- 계정 항목관리 ----------
@@ -11590,7 +11640,7 @@
         }).join('') + ghostHtml + `<div class="px-4 py-2 bg-gray-50 text-[11px] text-gray-500">* 표시는 업로드에 없는 통제입니다. 선택하면 계정의 전체 행을 해당 통제 기준으로 집계합니다.</div>`;
       }
       const changed = costDraftViews.size !== costViews.size || [...costDraftViews].some(x => !costViews.has(x)) || costDraftGhosts.length !== costGhosts.length;
-      document.getElementById('costSaveVisibleLabel').textContent = `저장 (홈화면 카드 ${costDraftViews.size}개)${changed ? ' · 변경됨' : ''}`;
+      document.getElementById('costSaveVisibleLabel').textContent = `저장 (사용 현황 카드 ${costDraftViews.size}개)${changed ? ' · 변경됨' : ''}`;
     }
     function costGhostRemove(dept, code) { costDraftGhosts = costDraftGhosts.filter(g => !(g.dept === dept && g.code === code)); costRenderPickList(); }
     function costDraftToggle(id, control) {
@@ -11614,9 +11664,9 @@
       costViews = new Set(costDraftViews); costGhosts = costDraftGhosts.slice();
       costState.overrides = {};
       costRenderPickList();
-      showToastNotification('저장 완료', `홈화면에 ${costViews.size}개 카드가 표시됩니다.`, 'success');
+      showToastNotification('저장 완료', `사용 현황에 ${costViews.size}개 카드가 표시됩니다.`, 'success');
     }
-    const COST_TABS = { home: ['홈화면', 'ph-house'], receipt: ['영수증 업로드', 'ph-receipt'], list: ['비용 정산 목록', 'ph-list-checks'], settings: ['설정', 'ph-gear'] };
+    const COST_TABS = { home: ['사용 현황', 'ph-chart-bar'], receipt: ['영수증 업로드', 'ph-receipt'], list: ['비용 정산 목록', 'ph-list-checks'], settings: ['설정', 'ph-gear'] };
     function switchCostTab(k) {
       Object.keys(COST_TABS).forEach(t => {
         const el = document.getElementById('costTab_' + t);
@@ -17068,7 +17118,7 @@
       if (!costItems.length) { ibBot('비용관리에 예산 자료가 아직 없어요. 비용관리 &gt; 예산 업로드를 먼저 해 주세요.'); return; }
       ib.budgetList = ibBudgetOrder();
       ib.awaitKind = 'budget'; ib.await = (ans) => ibSkillBudget(ans + ' 예산');          // 아래 입력창에 쳐도 검색됨
-      ibBot(`${head || '어떤 계정의 예산을 볼까요?'} <span class="text-[11.5px] text-gray-400">▶ 비용관리 홈화면에 보이는 계정</span>
+      ibBot(`${head || '어떤 계정의 예산을 볼까요?'} <span class="text-[11.5px] text-gray-400">▶ 비용 관리 사용 현황에 보이는 계정</span>
         <input type="search" data-ib-bsearch placeholder="계정명 검색" class="mt-2 w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-[13px] outline-none focus:ring-2 focus:ring-blue-200">
         <div data-ib-blist class="mt-1.5 max-h-[240px] overflow-y-auto space-y-1 pr-0.5">${ibBudgetListHtml('')}</div>`);
       setTimeout(() => { const box = ibEl('ibList').querySelector('div:last-child [data-ib-bsearch]'); if (box && window.innerWidth >= 1024) box.focus(); }, 80);
@@ -18411,7 +18461,7 @@
         body.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-gray-400">
           <i class="ph-bold ph-archive text-3xl mb-1.5 block text-gray-300"></i>
           ${svOnlyUpcoming ? '현 시점 이후 도착 예정인 매장이 없습니다.' : '출발이 등록된 배차가 없습니다.'}<br>
-          <span class="text-[11px]">홈화면에서 출발 시간을 지정하고 '변경사항 일괄 저장'을 누르면 표시됩니다.</span></td></tr>`;
+          <span class="text-[11px]">구간차량 관리에서 출발 시간을 지정하고 '변경사항 일괄 저장'을 누르면 표시됩니다.</span></td></tr>`;
         return;
       }
       body.innerHTML = rows.map((r, i) => {
