@@ -57,7 +57,7 @@
 
 
     /* ===== 특이사항 관리 : 실시간 협업 시트 ===== */
-    .is-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 12px; }
+    .is-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13px; }
     .is-table td.is-dirty { background: #FFF7E0 !important; color: #92400E; font-weight: 700; }
     .is-table td.is-rdirty { background: #F5F0FF !important; box-shadow: inset 2px 0 0 #AF52DE; }
     .is-table tr.is-newrow td.is-gut { color: #FF9500; font-weight: 800; }
@@ -116,12 +116,12 @@
     .is-pv th, .is-pv td { border: 1px solid #E5E7EB; padding: 7px 10px; font-size: 12px; white-space: nowrap; }
     .is-pv thead th { background: #F3F4F6; color: #374151; font-weight: 800; }
     .is-pv .is-pv-bar { display: inline-block; height: 9px; border-radius: 6px; background: #E5E7EB; }
-    .is-table th { position: sticky; top: 0; z-index: 3; height: 34px; padding: 0 6px; background: #F9FAFB; border-bottom: 1px solid #E5E7EB; border-right: 1px solid #F0F0F3; text-align: left; font-size: 12px; font-weight: 700; color: #6B7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .is-table td { height: 32px; padding: 0 6px; background: #fff; border-bottom: 1px solid #F0F0F3; border-right: 1px solid #F3F4F6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1F2937; cursor: cell; }
-    .is-table .is-gut { position: sticky; left: 0; z-index: 2; background: #FAFAFB; text-align: center; color: #9CA3AF; font-size: 11px; cursor: default; }
+    .is-table th { position: sticky; top: 0; z-index: 3; height: 38px; padding: 0 8px; background: #F6F6F9; border-bottom: 1px solid rgba(60,60,67,.14); border-right: 1px solid rgba(60,60,67,.07); text-align: left; font-size: 12px; font-weight: 600; color: rgba(60,60,67,.62); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .is-table td { height: 34px; padding: 0 8px; background: #fff; border-bottom: 1px solid rgba(60,60,67,.08); border-right: 1px solid rgba(60,60,67,.05); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1C1C1E; cursor: cell; }
+    .is-table .is-gut { position: sticky; left: 0; z-index: 2; background: #F9F9FB; text-align: center; color: rgba(60,60,67,.4); font-size: 11px; cursor: default; }
     .is-table th.is-gut { z-index: 4; }
-    .is-table td.is-ro { background: #FCFCFD; color: #6B7280; cursor: default; }
-    .is-table td.is-sel { box-shadow: inset 0 0 0 2px #007AFF; }
+    .is-table td.is-ro { background: #FAFAFC; color: rgba(60,60,67,.6); cursor: default; }
+    .is-table td.is-sel { box-shadow: inset 0 0 0 2px #007AFF; border-radius: 4px; }
     .is-table td.is-red { color: #FF3B30 !important; }
     .is-table td.is-bold { font-weight: 800 !important; }
     .is-table td.is-center { text-align: center; }
@@ -158,6 +158,35 @@
     .is-table td.is-miss { background: #FEF2F2; color: #DC2626; }
     .is-table tr.is-checked td { background: #EFF6FF; }
     .is-table tr:hover td.is-gut { color: #4B5563; }
+    /* ===== 특이사항 기록관리 : iOS 느낌 (모양만, 기능 · 상태 색은 그대로) ===== */
+    #issueSheetViewArea { --isg: rgba(255,255,255,.78); --ish: rgba(60,60,67,.12); }
+    #isTabs { background: rgba(118,118,128,.12) !important; border-radius: 12px !important; padding: 3px !important; box-shadow: none !important; }
+    #isTabs .segment-tab { border-radius: 9px !important; height: 34px; padding-top: 0 !important; padding-bottom: 0 !important; font-weight: 600 !important; color: #3A3A3C; }
+    #isTabs .segment-tab.active { background: #fff; color: #1C1C1E; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
+    #issueSheetViewArea > div:first-child > .bg-white, #issueSheetViewArea > div:first-child > button { background: var(--isg) !important; border: 0 !important; box-shadow: 0 1px 3px rgba(0,0,0,.06), inset 0 0 0 1px var(--ish) !important; backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border-radius: 999px !important; }
+    #issueSheetViewArea > div:first-child > button { width: 40px; height: 40px; }
+    #issueSheetViewArea > div:first-child > .bg-white { padding: 3px 4px !important; }
+    #issueSheetViewArea > div:first-child > .bg-white button { border-radius: 999px !important; }
+    #isHomePane h3 { font-size: 22px !important; font-weight: 700 !important; letter-spacing: -.02em; line-height: 1.25; }
+    #isMeta { font-size: 13px !important; color: rgba(60,60,67,.6) !important; margin-top: 1px; }
+    #isMeBtn, #isChatBtn, #isLogBtn, #ibBtn { border-radius: 999px !important; height: 34px; padding-left: 14px !important; padding-right: 14px !important; font-size: 13px !important; font-weight: 600 !important; }
+    #ibBtn { padding-left: 5px !important; }
+    #isChatBtn.bg-gray-100, #isLogBtn.bg-gray-100, #isMeBtn.bg-gray-100, #ibBtn.bg-gray-100 { background: var(--isg) !important; box-shadow: 0 1px 3px rgba(0,0,0,.06), inset 0 0 0 1px var(--ish); color: #1C1C1E !important; }
+    #isChatBtn.bg-gray-900, #isLogBtn.bg-gray-900 { background: #007AFF !important; color: #fff !important; box-shadow: 0 4px 12px rgba(0,122,255,.3); }
+    #isHomePane .is-tools { gap: 8px !important; margin-bottom: 10px !important; }
+    #isSearch { border-radius: 999px !important; border: 0 !important; background: rgba(118,118,128,.12) !important; height: 36px; padding-left: 16px !important; padding-right: 16px !important; font-size: 14px !important; font-weight: 500 !important; }
+    #isSearch:focus { background: #fff !important; box-shadow: 0 0 0 3px rgba(0,122,255,.25); }
+    #isHomePane .is-tools > button, #isHomePane .is-tools > .relative > button, #isHomePane .is-tools > div.flex { border-radius: 999px !important; height: 36px; font-size: 13px !important; font-weight: 600 !important; }
+    #isHomePane .is-tools > button, #isHomePane .is-tools > .relative > button { padding-left: 14px !important; padding-right: 14px !important; }
+    #isHomePane .is-tools > button.bg-white, #isHomePane .is-tools > .relative > button.bg-white, #isHomePane .is-tools > div.flex.bg-white { background: var(--isg) !important; border: 0 !important; box-shadow: 0 1px 3px rgba(0,0,0,.06), inset 0 0 0 1px var(--ish); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); }
+    #isHomePane .is-tools > div.flex { padding: 3px !important; align-items: center; }
+    #isHomePane .is-tools > div.flex > button { border-radius: 999px !important; }
+    #isFilterReset { border: 0 !important; box-shadow: inset 0 0 0 1px rgba(0,122,255,.25); }
+    #isHomePane #isSaveBtn { border-radius: 999px !important; height: 36px; padding-left: 16px !important; padding-right: 16px !important; font-size: 13px !important; font-weight: 600 !important; }
+    #isWrap { border-radius: 20px !important; border: 0 !important; box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.05), inset 0 0 0 1px var(--ish) !important; }
+    #isHomePane .is-help { font-size: 12px !important; color: rgba(60,60,67,.6) !important; margin-top: 8px !important; padding: 0 6px; }
+    #isChatPanel, #isLogPanel { border-radius: 20px !important; border: 0 !important; box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.06), inset 0 0 0 1px var(--ish) !important; }
+    @media (max-width: 767px) { #isChatPanel, #isLogPanel { border-radius: 0 !important; } }
     .is-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
     .is-rsel { position: absolute; border: 2px solid var(--c); border-radius: 2px; pointer-events: none; }
     .is-rsel span { position: absolute; left: -2px; top: -17px; padding: 1px 6px; border-radius: 4px 4px 4px 0; background: var(--c); color: #fff; font-size: 10px; font-weight: 800; white-space: nowrap; }
@@ -1513,7 +1542,7 @@
     </div>
 
     <main id="issueSheetViewArea" class="hidden flex-1 min-h-0 overflow-hidden px-3 sm:px-5 pt-3 pb-3 flex flex-col">
-      <!-- 탭 : 홈화면 · 웰스토리 · 유통물류 · 원앤원 + 사용자 추가 -->
+      <!-- 탭 : 전체 · 웰스토리 · 유통물류 · 원앤원 + 사용자 추가 -->
       <div class="flex items-center gap-2 mb-2.5">
         <div id="isTabs" class="flex-1 min-w-0 flex bg-gray-200/80 p-1 rounded-2xl ios-card-shadow overflow-x-auto no-scrollbar"></div>
         <div class="flex-none flex items-center gap-0.5 bg-white border border-gray-200 rounded-xl p-0.5 ios-card-shadow" title="화면 확대 · 축소 (지금 보는 탭)">
@@ -1529,7 +1558,7 @@
       <div id="isHomePane" class="flex-1 min-h-0 flex flex-col">
       <div class="flex items-center justify-between gap-2 mb-2">
         <div class="min-w-0">
-          <h3 class="text-[16px] font-bold text-gray-900 tracking-tight">특이사항 관리</h3>
+          <h3 class="text-[16px] font-bold text-gray-900 tracking-tight">전체 특이사항</h3>
           <p id="isMeta" class="text-[11.5px] text-gray-500 truncate">불러오는 중…</p>
         </div>
         <div class="flex items-center gap-2 flex-none">
@@ -1543,7 +1572,7 @@
       <div id="isNotice" class="hidden mb-2 px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[12px] font-semibold text-amber-800 leading-relaxed"></div>
       <div class="flex-1 min-h-0 flex gap-3">
       <div class="flex-1 min-w-0 min-h-0 flex flex-col">
-      <div class="flex flex-wrap items-center gap-2 mb-2">
+      <div class="is-tools flex flex-wrap items-center gap-2 mb-2">
         <input type="search" id="isSearch" oninput="clearTimeout(window.__isQ); const v = this.value.trim(); window.__isQ = setTimeout(() => { isState.q = v; isRenderBottom(); }, 150)" placeholder="거래처 · 제품 · 내용 검색" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-white border border-gray-200 text-[13px] font-semibold text-gray-900 outline-none focus:ring-2 focus:ring-blue-200">
         <button type="button" onclick="isAddRow()" class="ios-btn-tap px-3 py-2 rounded-xl bg-white border border-gray-200 text-[#007AFF] text-[12.5px] font-bold flex items-center gap-1"><i class="ph-bold ph-plus"></i>행 추가</button>
         <button type="button" id="isSaveBtn" onclick="isSaveDrafts()" class="ios-btn-tap px-3.5 py-2 rounded-xl bg-[#007AFF] text-white text-[12.5px] font-bold flex items-center gap-1"><i class="ph-bold ph-floppy-disk"></i><span>저장</span></button>
@@ -1575,7 +1604,7 @@
           <div id="isLayer" class="absolute inset-0 pointer-events-none"></div>
         </div>
       </div>
-      <p class="mt-1.5 text-[11px] text-gray-400 leading-relaxed">더블클릭·F2·바로 입력으로 수정 → 수정한 행은 자동 체크 → <b class="text-gray-600">저장</b>을 눌러야 반영됩니다 (저장 전 내용은 다른 사람에게 <span class="text-[#AF52DE] font-bold">보라색</span>으로 보이며, 화면을 나가면 취소됩니다) · 거래처코드/제품코드를 넣으면 회색 칸이 자동으로 채워집니다 · 엑셀에서 같은 순서로 복사해 붙여넣기 가능</p>
+      <p class="is-help mt-1.5 text-[11px] text-gray-400 leading-relaxed">더블클릭·F2·바로 입력으로 수정 → 수정한 행은 자동 체크 → <b class="text-gray-600">저장</b>을 눌러야 반영됩니다 (저장 전 내용은 다른 사람에게 <span class="text-[#AF52DE] font-bold">보라색</span>으로 보이며, 화면을 나가면 취소됩니다) · 거래처코드/제품코드를 넣으면 회색 칸이 자동으로 채워집니다 · 엑셀에서 같은 순서로 복사해 붙여넣기 가능</p>
       </div>
 
       <!-- 채팅 · 메시지 -->
@@ -15186,7 +15215,7 @@
     }
 
     // ---------- 탭 : 홈화면 / 웰스토리 / 유통물류 / 원앤원 / 사용자 추가 ----------
-    const IS_TAB_HOME = { id: 'home', name: '홈화면', icon: 'ph-house' };
+    const IS_TAB_HOME = { id: 'home', name: '전체', icon: 'ph-list-bullets' };
     const IS_TAB_ICONS = { wellstory: 'ph-buildings', distrib: 'ph-truck', onenone: 'ph-storefront' };
     const IS_TAB_DEFAULT_REST = [{ id: 'wellstory', name: '웰스토리' }, { id: 'distrib', name: '유통물류' }, { id: 'onenone', name: '원앤원' }];
     // 설정 > 탭 관리 : 탭 삭제 (탭 줄에는 삭제 버튼 없음)
@@ -18170,7 +18199,7 @@
       document.getElementById('specialNotesViewArea').classList.add('hidden');
       document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));   // 다른 화면 모두 숨김 (화면 겹침 방지)
       document.getElementById('issueSheetViewArea').classList.remove('hidden');
-      headerPageTitle.textContent = '특이사항 관리';
+      headerPageTitle.textContent = '특이사항 기록관리';
       isState.panels = { chat: false, log: false };     // 들어올 때마다 기본은 접힘
       isApplyPanels();
       isState.tab = 'x'; isSwitchTab('home');
