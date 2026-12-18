@@ -902,6 +902,13 @@
       body.office-mode #costHomePane .h-2\.5 { height: 10px; }
       body.office-mode #costAccountCount { background: transparent !important; color: rgba(60,60,67,.6) !important; font-size: 13px !important; }
       body.office-mode #costHomePane h4 { font-size: 20px !important; font-weight: 700 !important; }
+      /* 기간 고르기 : 분기 · 월 알약 버튼 (예전 디자인) */
+      body.office-mode #costQuarterSelect, body.office-mode #costMonthSelect { display: none !important; }
+      body.office-mode #costPeriodSeg { display: flex !important; flex-wrap: wrap; justify-content: flex-end; }
+      body.office-mode #costPeriodSeg .cps-track { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 18px; background: rgba(118,118,128,.12); }
+      body.office-mode #costPeriodSeg .cps-btn { height: 30px; padding: 0 14px; border-radius: 15px; border: 0; background: transparent; font-size: 13.5px; font-weight: 500; color: #1C1C1E; white-space: nowrap; cursor: pointer; transition: background .15s ease, box-shadow .15s ease; }
+      body.office-mode #costPeriodSeg .cps-btn:hover:not(.is-on) { background: rgba(255,255,255,.5); }
+      body.office-mode #costPeriodSeg .cps-btn.is-on { background: #fff; color: #007AFF; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
 
       /* ---------- 9. 안전관리 : 숫자 카드 5개 · 기사 카드 3줄 ---------- */
       body.office-mode #sfHomePane > section:first-child { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
@@ -2289,6 +2296,7 @@
                 <option value="">월 선택</option>
                 <option value="m1">1월</option><option value="m2">2월</option><option value="m3">3월</option><option value="m4">4월</option><option value="m5">5월</option><option value="m6">6월</option><option value="m7">7월</option><option value="m8">8월</option><option value="m9">9월</option><option value="m10">10월</option><option value="m11">11월</option><option value="m12">12월</option>
               </select>
+              <div id="costPeriodSeg" class="hidden items-center gap-2" role="group" aria-label="기간 선택"></div>
             </div>
           </div>
           <div class="rounded-2xl bg-gray-50 border border-gray-200/70 p-3.5">
@@ -10817,6 +10825,17 @@
       costRenderHome();
       costState.flash = null;
     }
+    // PC 화면 기간 고르기 : [전체 · 1~4분기] [그 분기의 3개월] 알약 버튼 (고른 것은 흰 알약)
+    function costRenderPeriodSeg() {
+      const box = document.getElementById('costPeriodSeg'); if (!box) return;
+      const p = costState.period || 'all';
+      const q = p === 'all' ? null : (p[0] === 'q' ? +p.slice(1) : costQuarterOfMonth(+p.slice(1)));
+      const mq = q || costQuarterOfMonth(new Date().getMonth() + 1);
+      const btn = (v, label, on) => `<button type="button" class="cps-btn${on ? ' is-on' : ''}" aria-pressed="${on}" onclick="costSetPeriod('${v}')">${label}</button>`;
+      const qs = [['all', '전체'], ['q1', '1분기'], ['q2', '2분기'], ['q3', '3분기'], ['q4', '4분기']].map(([v, l]) => btn(v, l, v === 'all' ? p === 'all' : q === +v.slice(1))).join('');
+      const ms = [mq * 3 - 2, mq * 3 - 1, mq * 3].map(m => btn('m' + m, m + '월', p === 'm' + m)).join('');
+      box.innerHTML = `<div class="cps-track">${qs}</div><div class="cps-track">${ms}</div>`;
+    }
     function costBarColor(pct) { return pct >= 100 ? '#FF3B30' : pct >= 85 ? '#FF9500' : '#34C759'; }
     function costRenderHome() {
       const grid = document.getElementById('costAccountGrid');
@@ -10828,6 +10847,7 @@
       _ms.value = _isMonth ? _pv : '';
       _qs.classList.toggle('border-[#007AFF]', !_isMonth); _qs.classList.toggle('border-transparent', _isMonth);
       _ms.classList.toggle('border-[#007AFF]', _isMonth); _ms.classList.toggle('border-transparent', !_isMonth);
+      costRenderPeriodSeg();
       // 센터 총 예산/사용: 홈화면에 표시된 카드의 예산·사용금액(실적+진행중) 합계
       const _vis = costVisibleItems();
       const _views = _vis.map(v => ({ v, d: costAccountView(v) }));
