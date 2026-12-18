@@ -799,11 +799,8 @@
       body.office-mode #submissionForm label.w-24 { width: 92px !important; flex-shrink: 0; font-size: 15px !important; font-weight: 500 !important; color: #1C1C1E !important; }
       body.office-mode #submissionForm input:not([type="hidden"]) { font-size: 15px !important; }
       body.office-mode #detailContent { min-height: 150px; }
-      /* 제품 칸 : 한 줄에 제품 2개씩, 칸 안은 위에서 아래로 (추가 제품과 같은 모양) */
-      body.office-mode #submissionForm > div:nth-of-type(3) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-      body.office-mode #submissionForm > div:nth-of-type(3) > div:first-child { grid-column: 1 / -1; margin-bottom: -6px; }
-      body.office-mode #extraProductsContainer { display: contents; }
-      body.office-mode #extraProductsContainer > .xp-block { margin-top: 0 !important; }
+      /* 제품 칸 : 제품마다 한 칸씩 위에서 아래로, 칸 안은 이름 왼쪽 · 입력 오른쪽 (추가 제품과 같은 모양) */
+      body.office-mode #extraProductsContainer > .xp-block { margin-top: 12px !important; }
       body.office-mode #productCountWrap > div { background: rgba(118,118,128,.12) !important; padding: 2px !important; }
       body.office-mode #productCountMinus { background: transparent !important; box-shadow: none !important; color: #1C1C1E !important; }
       body.office-mode #productCountPlus { color: #1C1C1E !important; }
