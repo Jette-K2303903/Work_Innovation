@@ -799,12 +799,8 @@
       body.office-mode #submissionForm label.w-24 { width: 92px !important; flex-shrink: 0; font-size: 15px !important; font-weight: 500 !important; color: #1C1C1E !important; }
       body.office-mode #submissionForm input:not([type="hidden"]) { font-size: 15px !important; }
       body.office-mode #detailContent { min-height: 150px; }
-      /* 제품 칸 : 왼쪽(제품명 · 제품코드 · 입고센터) | 오른쪽(제품수량 · 제품단위) */
-      body.office-mode #submissionForm > div:nth-of-type(3) > .bg-white { display: grid !important; grid-template-columns: 1fr 1fr; align-items: start; }
-      body.office-mode #submissionForm > div:nth-of-type(3) > .bg-white > div:nth-child(1) { grid-column: 1; grid-row: 1; }
-      body.office-mode #productAutoTopWrapper { grid-column: 1; grid-row: 2; }
-      body.office-mode #submissionForm > div:nth-of-type(3) > .bg-white > div:nth-child(3) { grid-column: 2; grid-row: 1; border-top: 0 !important; border-left: 1px solid rgba(60,60,67,.12); }
-      body.office-mode #productAutoBottomWrapper { grid-column: 2; grid-row: 2; border-left: 1px solid rgba(60,60,67,.12); }
+      /* 제품 칸 : 제품마다 한 칸씩 위에서 아래로, 칸 안은 이름 왼쪽 · 입력 오른쪽 (추가 제품과 같은 모양) */
+      body.office-mode #extraProductsContainer > .xp-block { margin-top: 12px !important; }
       body.office-mode #productCountWrap > div { background: rgba(118,118,128,.12) !important; padding: 2px !important; }
       body.office-mode #productCountMinus { background: transparent !important; box-shadow: none !important; color: #1C1C1E !important; }
       body.office-mode #productCountPlus { color: #1C1C1E !important; }
@@ -868,26 +864,21 @@
       body.office-mode #isDelBtn { background: rgba(255,59,48,.10) !important; color: #D70015 !important; box-shadow: none !important; }
       body.office-mode #isMeBtn { background: rgba(0,122,255,.12) !important; color: #0A63D6 !important; box-shadow: none !important; }
 
-      /* ---------- 6. 구간차량 관리 : 왼쪽 300 (센터 주소록 · 일괄 지정) | 오른쪽 (배차 목록) ---------- */
-      body.office-mode #svHomePane:not(.hidden) {
-        display: grid !important; grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "addr head" "bulk list" "bulk list";
-        column-gap: 16px; row-gap: 14px; align-items: start;
-      }
+      /* ---------- 6. 구간차량 관리 : A 주소록 · B 임의 출발 일괄 지정 · C 배차 목록(변경사항 일괄 저장) 을 위에서 아래로, 각각 화면 너비에 맞춤 ---------- */
+      body.office-mode #svHomePane:not(.hidden) { display: flex !important; flex-direction: column; gap: 16px; }
       body.office-mode #svHomePane > * { margin: 0 !important; min-width: 0; }
-      body.office-mode #svHomePane > section:nth-of-type(1) { grid-area: addr; }
-      body.office-mode #svHomePane > section:nth-of-type(2) { grid-area: head; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 2px !important; }
-      body.office-mode #svHomePane > section:nth-of-type(2) h3 { font-size: 20px !important; }
-      body.office-mode #svHomePane > section:nth-of-type(2) #svDispatchTitle {
+      body.office-mode #svSecAddr > .grid { grid-template-columns: 240px minmax(0, 1fr) auto !important; }
+      body.office-mode #svSecBulk #svBulkPanel > .grid:first-child { grid-template-columns: 280px minmax(0, 1fr) !important; }
+      body.office-mode #svSecBulk #svBulkPanel > .grid:last-child { grid-template-columns: minmax(0, 360px) auto !important; justify-content: start; }
+      body.office-mode #svDriverChecklist { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important; }
+      body.office-mode #svDriverChecklist > label { border-radius: 18px !important; border: 0 !important; background: rgba(118,118,128,.08) !important; }
+      body.office-mode #svSecBulk .rounded-2xl.border { border: 0 !important; background: transparent !important; padding: 0 !important; }
+      body.office-mode #svSecHead { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px 2px 0 !important; margin-bottom: -6px !important; }
+      body.office-mode #svSecHead h3 { font-size: 20px !important; }
+      body.office-mode #svSecHead #svDispatchTitle {
         display: inline-flex; align-items: center; height: 30px; margin-top: 6px; padding: 0 12px; border-radius: 15px; background: rgba(0,122,255,.12); color: #0A63D6 !important; font-size: 13px !important; font-weight: 600;
       }
-      body.office-mode #svHomePane > section:nth-of-type(3) { grid-area: bulk; padding: 0 !important; }
-      body.office-mode #svHomePane > section:nth-of-type(4) { grid-area: list; }
-      body.office-mode #svHomePane > section:nth-of-type(1) > .grid { grid-template-columns: 1fr !important; }
-      body.office-mode #svHomePane > section:nth-of-type(3) .grid { grid-template-columns: 1fr !important; }
-      body.office-mode #svDriverChecklist { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-      body.office-mode #svDriverChecklist > label { border-radius: 18px !important; border: 0 !important; background: rgba(118,118,128,.08) !important; }
-      body.office-mode #svHomePane > section:nth-of-type(3) .rounded-2xl.border { border: 0 !important; background: transparent !important; padding: 0 !important; }
-      body.office-mode #svHomePane > section:nth-of-type(4) > .grid { grid-template-columns: 140px minmax(0, 1fr) auto auto !important; }
+      body.office-mode #svSecList > .grid { grid-template-columns: 200px minmax(0, 1fr) auto auto !important; }
 
       /* ---------- 7. 업로드 관리 : 연결 상태는 제목 줄 오른쪽 ---------- */
       body.office-mode #uploadManageViewArea > div:first-child {
@@ -1200,11 +1191,12 @@
         <div class="flex items-center space-x-1.5 min-w-0"><span id="sbStatusDot" class="inline-block w-2 h-2 rounded-full bg-[#FF9500]"></span><span id="sbStatusText" class="text-[12px] font-semibold text-gray-600 truncate">Supabase 미연결 (테스트 모드)</span></div>
         <button type="button" onclick="testSupabaseConnection()" class="ios-btn-tap px-2.5 py-1 bg-white border border-gray-200 text-gray-700 font-semibold rounded-lg text-[11px] whitespace-nowrap">연결 테스트</button>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-gray-200/80 p-1 rounded-2xl mb-3 ios-card-shadow">
+      <div class="grid grid-cols-3 sm:grid-cols-5 gap-1 bg-gray-200/80 p-1 rounded-2xl mb-3 ios-card-shadow">
         <button type="button" id="tabUploadDispatch" onclick="switchUploadManageTab('dispatch')" class="segment-tab active flex-1 py-2 text-xs font-semibold text-gray-600 rounded-xl flex items-center justify-center space-x-1"><i class="ph-bold ph-truck text-sm"></i><span>배차 업로드</span></button>
         <button type="button" id="tabUploadOrder" onclick="switchUploadManageTab('order')" class="segment-tab flex-1 py-2 text-xs font-semibold text-gray-600 rounded-xl flex items-center justify-center space-x-1"><i class="ph-bold ph-file-arrow-up text-sm"></i><span>주문 업로드</span></button>
         <button type="button" id="tabUploadStore" onclick="switchUploadManageTab('store')" class="segment-tab flex-1 py-2 text-xs font-semibold text-gray-600 rounded-xl flex items-center justify-center space-x-1"><i class="ph-bold ph-storefront text-sm"></i><span>매장정보 업로드</span></button>
         <button type="button" id="tabUploadProduct" onclick="switchUploadManageTab('product')" class="segment-tab flex-1 py-2 text-xs font-semibold text-gray-600 rounded-xl flex items-center justify-center space-x-1"><i class="ph-bold ph-package text-sm"></i><span>제품정보 업로드</span></button>
+        <button type="button" id="tabUploadHistory" onclick="switchUploadManageTab('history')" class="segment-tab flex-1 py-2 text-xs font-semibold text-gray-600 rounded-xl flex items-center justify-center space-x-1"><i class="ph-bold ph-clock-counter-clockwise text-sm"></i><span>업로드 이력관리</span></button>
       </div>
       <div id="paneUploadDispatch" class="flex-1 min-h-0 flex flex-col bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
         <div class="flex items-center space-x-2.5 pb-3 mb-3 border-b border-gray-100 min-w-0">
@@ -1282,6 +1274,22 @@
           <button type="button" onclick="document.getElementById('muProductFile').click()" class="ios-btn-tap py-3 bg-white border border-gray-200 text-gray-800 font-semibold rounded-xl text-[14px] flex items-center justify-center gap-1.5"><i class="ph-bold ph-file-xls text-base"></i>파일 선택</button>
           <button type="button" onclick="muUpload('Product')" class="ios-btn-tap py-3 bg-[#007AFF] active:bg-[#0062CC] text-white font-semibold rounded-xl text-[14px] shadow-md shadow-blue-500/25 flex items-center justify-center gap-1.5"><i class="ph-bold ph-cloud-arrow-up text-base"></i>업로드</button>
         </div>
+      </div>
+      <div id="paneUploadHistory" class="hidden flex-1 min-h-0 flex flex-col bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
+        <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-gray-100 min-w-0">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#007AFF] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-clock-counter-clockwise text-lg"></i></div>
+            <div class="min-w-0"><h3 class="text-[16px] font-bold text-gray-900 tracking-tight">업로드 이력관리</h3><p id="uhxMeta" class="text-[11px] text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis">배송일별 배차 · 주문 업로드 내역 (최근 날짜가 맨 위)</p></div>
+          </div>
+          <button type="button" id="uhxRefreshBtn" onclick="uhxLoad(true)" class="ios-btn-tap px-3 py-2 rounded-xl bg-gray-100 text-gray-700 text-[12.5px] font-bold flex items-center gap-1 flex-shrink-0"><i class="ph-bold ph-arrow-counter-clockwise"></i><span>새로고침</span></button>
+        </div>
+        <div id="uhxWrap" class="flex-1 min-h-0 overflow-auto rounded-2xl border border-gray-200/80">
+          <table class="w-full pallet-table min-w-[420px]">
+            <thead><tr><th>배송일</th><th>배차</th><th>주문</th></tr></thead>
+            <tbody id="uhxBody"><tr><td colspan="3" class="p-6 text-center text-gray-400">불러오는 중…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="pt-2 text-[11px] text-gray-400">건수를 누르면 그 날짜의 배차 · 주문 내역을 크게 보고 엑셀로 받을 수 있어요.</p>
       </div>
       <div id="paneUploadOrder" class="hidden flex-1 min-h-0 flex flex-col bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
         <div class="flex items-center space-x-2.5 pb-3 mb-3 border-b border-gray-100 min-w-0">
@@ -1413,8 +1421,8 @@
       <!-- ============ 구간차량 관리 > 홈화면 ============ -->
       <div id="svHomePane" class="hidden space-y-3">
 
-        <!-- 1. 물류센터 주소록 관리 -->
-        <section class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
+        <!-- A. 물류센터 주소록 관리 -->
+        <section id="svSecAddr" class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
           <div class="flex items-center space-x-2.5 pb-3 mb-3 border-b border-gray-100 min-w-0">
             <div class="w-8 h-8 rounded-xl bg-rose-50 text-[#FF2D55] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-buildings text-lg"></i></div>
             <div class="min-w-0">
@@ -1437,27 +1445,8 @@
           </div>
         </section>
 
-        <!-- 2. 배차 및 주문 내역 확인 (누르면 팝업) -->
-        <section onclick="svOpenHist()" class="cursor-pointer active:scale-[0.995] transition-transform bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <div class="flex items-center space-x-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-[#34C759] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-truck text-lg"></i></div>
-            <div class="min-w-0">
-              <h3 class="text-[15px] font-bold text-gray-900 truncate flex items-center gap-1">배차 및 주문 내역 확인<i class="ph-bold ph-caret-right text-gray-300 text-sm"></i></h3>
-              <p id="svDispatchTitle" class="text-[11.5px] text-gray-500 truncate">불러오는 중…</p>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 sm:flex gap-2 flex-shrink-0" onclick="event.stopPropagation()">
-            <button type="button" onclick="svDeleteCenterRows()" class="ios-btn-tap px-3 py-2 bg-[#FF3B30]/10 active:bg-red-200 text-[#FF3B30] font-semibold rounded-xl text-xs flex items-center justify-center space-x-1">
-              <i class="ph-bold ph-trash text-sm"></i><span>선택 센터 일괄삭제</span>
-            </button>
-            <button type="button" onclick="svDeleteAllRows()" class="ios-btn-tap px-3 py-2 bg-[#FF3B30] active:bg-[#D92D24] text-white font-semibold rounded-xl text-xs flex items-center justify-center space-x-1 shadow-sm shadow-red-500/25">
-              <i class="ph-bold ph-trash text-sm"></i><span>전체 삭제</span>
-            </button>
-          </div>
-        </section>
-
-        <!-- 3. 관리자의 임의 출발 일괄 지정 -->
-        <section class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow">
+        <!-- B. 관리자의 임의 출발 일괄 지정 -->
+        <section id="svSecBulk" class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow">
           <button type="button" onclick="svToggleBulkPanel()" class="w-full flex items-center justify-between p-4 text-left">
             <span class="flex items-center space-x-2.5 min-w-0">
               <span class="w-8 h-8 rounded-xl bg-blue-50 text-[#007AFF] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-calendar-check text-lg"></i></span>
@@ -1494,8 +1483,27 @@
           </div>
         </section>
 
-        <!-- 4. 배차 목록 (센터 선택 + 통합 검색 + 변경사항 저장) -->
-        <section class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
+        <!-- C. 배차 목록 제목 줄 (배차 및 주문 내역 확인은 업로드 관리 > 업로드 이력관리로 옮김) -->
+        <section id="svSecHead" class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-[#34C759] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-truck text-lg"></i></div>
+            <div class="min-w-0">
+              <h3 class="text-[15px] font-bold text-gray-900 truncate">배차 목록</h3>
+              <p id="svDispatchTitle" class="text-[11.5px] text-gray-500 truncate">불러오는 중…</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:flex gap-2 flex-shrink-0">
+            <button type="button" onclick="svDeleteCenterRows()" class="ios-btn-tap px-3 py-2 bg-[#FF3B30]/10 active:bg-red-200 text-[#FF3B30] font-semibold rounded-xl text-xs flex items-center justify-center space-x-1">
+              <i class="ph-bold ph-trash text-sm"></i><span>선택 센터 일괄삭제</span>
+            </button>
+            <button type="button" onclick="svDeleteAllRows()" class="ios-btn-tap px-3 py-2 bg-[#FF3B30] active:bg-[#D92D24] text-white font-semibold rounded-xl text-xs flex items-center justify-center space-x-1 shadow-sm shadow-red-500/25">
+              <i class="ph-bold ph-trash text-sm"></i><span>전체 삭제</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- C. 배차 목록 (센터 선택 + 통합 검색 + 변경사항 일괄 저장) -->
+        <section id="svSecList" class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
           <div class="grid grid-cols-1 md:grid-cols-[200px_1fr_auto_auto] gap-2 mb-3">
             <select id="svListCenterSelect" onchange="svSetCenter(this.value)" class="w-full bg-gray-100 rounded-xl px-3 py-2.5 text-[14px] font-medium text-gray-800"></select>
             <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><i class="ph-bold ph-magnifying-glass text-gray-400 text-lg flex-shrink-0"></i>
@@ -7868,6 +7876,7 @@
       { id: 'menu-up-order', name: '주문 업로드', icon: 'ph-file-text', color: 'blue', visible: true, officeOnly: true, group: 'upload', keywords: '업로드 관리 엑셀' },
       { id: 'menu-up-store', name: '매장정보 업로드', icon: 'ph-storefront', color: 'blue', visible: true, officeOnly: true, group: 'upload', keywords: '업로드 관리 엑셀' },
       { id: 'menu-up-product', name: '제품정보 업로드', icon: 'ph-package', color: 'blue', visible: true, officeOnly: true, group: 'upload', keywords: '업로드 관리 엑셀' },
+      { id: 'menu-up-history', name: '업로드 이력관리', icon: 'ph-clock-counter-clockwise', color: 'blue', visible: true, officeOnly: true, group: 'upload', keywords: '업로드 관리 내역 배차 주문 날짜별 확인' },
       { id: 'menu-cost-home', name: '사용 현황', icon: 'ph-chart-bar', color: 'purple', visible: true, officeOnly: true, group: 'cost', keywords: '비용관리 예산 홈화면' },
       { id: 'menu-cost-receipt', name: '영수증 업로드', icon: 'ph-receipt', color: 'purple', visible: true, officeOnly: true, group: 'cost', keywords: '비용관리' },
       { id: 'menu-cost-list', name: '비용 정산 목록', icon: 'ph-coins', color: 'purple', visible: true, officeOnly: true, group: 'cost', keywords: '비용관리 정산' },
@@ -7930,7 +7939,7 @@
         case 'menu-issue': later(() => showIssueSheetView()); return;
         case 'menu-section-vehicle': later(() => { if (sub && SECTION_TABS[sub] && office) currentSectionTab = sub; showSectionVehicleView(); }); return;
         case 'menu-special-notes': later(() => showSpecialNotesView()); return;
-        case 'menu-up-dispatch': case 'menu-up-order': case 'menu-up-store': case 'menu-up-product':
+        case 'menu-up-dispatch': case 'menu-up-order': case 'menu-up-store': case 'menu-up-product': case 'menu-up-history':
           later(() => { if (!office) return; showUploadManageView(); switchUploadManageTab(id.slice(8)); }); return;
         case 'menu-cost-home': case 'menu-cost-receipt': case 'menu-cost-list':
           later(() => { showCostView(); const k = id.slice(10); if (office && k !== 'home') switchCostTab(k); }); return;
@@ -7974,7 +7983,7 @@
         if (vis('contactsViewArea')) { id = 'menu-contacts'; sub = currentContactTab || 'office'; }
         else if (vis('sectionVehicleViewArea')) { id = 'menu-section-vehicle'; sub = currentSectionTab || 'home'; }
         else if (vis('uploadManageViewArea')) {
-          const k = [['dispatch', 'Dispatch'], ['order', 'Order'], ['store', 'Store'], ['product', 'Product']].find(([, n]) => act('tabUpload' + n));
+          const k = [['dispatch', 'Dispatch'], ['order', 'Order'], ['store', 'Store'], ['product', 'Product'], ['history', 'History']].find(([, n]) => act('tabUpload' + n));
           id = 'menu-up-' + (k ? k[0] : 'dispatch');
         }
         else if (vis('costViewArea')) {
@@ -8007,7 +8016,7 @@
       if (!window.MutationObserver) return;
       const mo = new MutationObserver(navSyncSoon);
       document.querySelectorAll('main[id$="ViewArea"], #mainScrollArea').forEach(m => mo.observe(m, { attributes: true, attributeFilter: ['class'] }));
-      ['tabOfficeContacts', 'tabFieldContacts', 'tabDriverContacts', 'tabUploadDispatch', 'tabUploadOrder', 'tabUploadStore', 'tabUploadProduct',
+      ['tabOfficeContacts', 'tabFieldContacts', 'tabDriverContacts', 'tabUploadDispatch', 'tabUploadOrder', 'tabUploadStore', 'tabUploadProduct', 'tabUploadHistory',
        'costTab_home', 'costTab_receipt', 'costTab_list', 'tabSection_home', 'tabSection_driver', 'tabSection_dashboard', 'tabSection_sms']
         .forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] }); });
       document.querySelectorAll('#sfTabs [data-sf-tab]').forEach(b => mo.observe(b, { attributes: true, attributeFilter: ['class'] }));
@@ -8499,7 +8508,11 @@
         return;
       }
       list.forEach(x => { const m = byId.get(x.id); if (m) { m.visible = x.visible !== false; ordered.push(m); byId.delete(x.id); } });
-      byId.forEach(m => ordered.push(m));
+      byId.forEach(m => {   // 새로 생긴 메뉴는 기본 목록에서 바로 앞 메뉴 뒤에 끼워 넣음
+        const di = DEFAULT_NAV_MENUS.findIndex(x => x.id === m.id);
+        const at = di > 0 ? ordered.findIndex(x => x.id === DEFAULT_NAV_MENUS[di - 1].id) : -1;
+        if (at >= 0) ordered.splice(at + 1, 0, m); else ordered.push(m);
+      });
       navigationMenus = ordered;
     }
     async function settingsLoadAll() {
@@ -10210,7 +10223,9 @@
       const dates = svHist.dates[kind];
       const wd = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return m ? `${m[1].slice(2)}.${m[2]}.${m[3]}(${'일월화수목금토'[new Date(+m[1], +m[2] - 1, +m[3]).getDay()]})` : d; };
       sel.innerHTML = dates.length ? dates.map(d => `<option value="${d}">${wd(d)}</option>`).join('') : '<option value="">업로드된 자료 없음</option>';
-      if (kind === 'dispatch' && svDispatchDate && dates.includes(svDispatchDate)) sel.value = svDispatchDate;
+      if (svHist.pick && dates.includes(svHist.pick)) sel.value = svHist.pick;
+      else if (kind === 'dispatch' && svDispatchDate && dates.includes(svDispatchDate)) sel.value = svDispatchDate;
+      svHist.pick = null;
       svHistLoadRows();
     }
     async function svHistLoadRows() {
@@ -10252,6 +10267,92 @@
       const nDates = (svHist.dates[svHist.kind] || []).length;
       document.getElementById('svHistMeta').textContent = `${label} · ${rows.length.toLocaleString()}건${rows.length !== svHist.rows.length ? ` (전체 ${svHist.rows.length.toLocaleString()}건)` : ''} · 보관 중인 배송일 ${nDates}일 · 유지기간 ${retentionSettings.uploadHistoryDays}일`;
     }
+    // ==========================================
+    // [업로드 관리 > 업로드 이력관리] 배송일별 배차 · 주문 업로드 내역 (최근 날짜가 맨 위)
+    // 날짜는 delivery_date 색인으로 한 건씩 건너뛰며 찾고, 건수는 날짜마다 head count 로 셈 (행 전체를 읽지 않음)
+    // ==========================================
+    const uhx = { at: 0, busy: false, dates: { dispatch: null, order: null }, rows: [] };
+    async function uhxDates(kind) {
+      const table = UPLOAD_SPECS[kind].table, out = [];
+      let last = null;
+      for (let i = 0; i < 120; i++) {
+        let q = supabaseClient.from(table).select('delivery_date,batch_id').not('delivery_date', 'is', null).order('delivery_date', { ascending: false }).limit(1);
+        if (last) q = q.lt('delivery_date', last);
+        const { data, error } = await q;
+        if (error) throw error;
+        if (!data || !data.length) break;
+        last = data[0].delivery_date;
+        out.push({ date: last, batch: data[0].batch_id || null });
+      }
+      return out;
+    }
+    async function uhxPool(jobs, n) {
+      let i = 0;
+      const run = async () => { while (i < jobs.length) { const k = i++; await jobs[k](); } };
+      await Promise.all(Array.from({ length: Math.min(n, jobs.length) }, run));
+    }
+    async function uhxLoad(force) {
+      const body = document.getElementById('uhxBody');
+      if (!body || uhx.busy) return;
+      if (!force && uhx.at && Date.now() - uhx.at < 60000) { uhxRender(); return; }
+      if (!supabaseClient) { body.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-gray-400">서버에 연결되지 않았어요.</td></tr>'; return; }
+      uhx.busy = true;
+      body.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-gray-400">불러오는 중…</td></tr>';
+      try {
+        const [dd, od] = await Promise.all([uhxDates('dispatch'), uhxDates('order')]);
+        const map = new Map();
+        [['dispatch', dd], ['order', od]].forEach(([kind, list]) => list.forEach(x => {
+          if (!map.has(x.date)) map.set(x.date, { date: x.date, dispatch: null, order: null });
+          map.get(x.date)[kind] = { n: null, batch: x.batch, at: null };
+        }));
+        uhx.rows = [...map.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+        uhx.dates = { dispatch: dd.map(x => x.date), order: od.map(x => x.date) };
+        uhxRender();
+        const jobs = [];
+        uhx.rows.forEach(r => ['dispatch', 'order'].forEach(kind => { const c = r[kind]; if (c) jobs.push(async () => {
+          const { count, error } = await supabaseClient.from(UPLOAD_SPECS[kind].table).select('id', { count: 'exact', head: true }).eq('delivery_date', r.date);
+          if (!error) c.n = count || 0;
+        }); }));
+        await uhxPool(jobs, 4);
+        const ids = [...new Set(uhx.rows.flatMap(r => [r.dispatch, r.order].filter(Boolean).map(c => c.batch)).filter(Boolean))];
+        if (ids.length) {
+          const { data } = await supabaseClient.from('upload_batches').select('id,created_at').in('id', ids);
+          const at = new Map((data || []).map(b => [b.id, b.created_at]));
+          uhx.rows.forEach(r => [r.dispatch, r.order].forEach(c => { if (c && c.batch) c.at = at.get(c.batch) || null; }));
+        }
+        uhx.at = Date.now();
+      } catch (e) {
+        showToastNotification('업로드 이력 불러오기 실패', dbErrorMessage(e), 'warning');
+      } finally {
+        uhx.busy = false;
+        uhxRender();
+      }
+    }
+    function uhxRender() {
+      const body = document.getElementById('uhxBody');
+      if (!body) return;
+      const meta = document.getElementById('uhxMeta');
+      if (meta) meta.textContent = uhx.rows.length ? `보관 중인 배송일 ${uhx.rows.length}일 · 최근 날짜가 맨 위` : '배송일별 배차 · 주문 업로드 내역 (최근 날짜가 맨 위)';
+      if (!uhx.rows.length) { if (!uhx.busy) body.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-gray-400">업로드된 배차 · 주문 자료가 없어요.</td></tr>'; return; }
+      const wd = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return m ? `${m[1].slice(2)}.${m[2]}.${m[3]}(${'일월화수목금토'[new Date(+m[1], +m[2] - 1, +m[3]).getDay()]})` : svEsc(d); };
+      const at = (t) => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} 올림` : ''; };
+      const cell = (kind, r) => {
+        const c = r[kind];
+        if (!c) return '<span class="text-gray-300">-</span>';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return c.n == null ? '…' : `${c.n.toLocaleString()}건`;
+        return `<button type="button" onclick="uhxOpen('${kind}', '${r.date}')" class="ios-btn-tap inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-blue-50 text-[#0A63D6] text-[12.5px] font-bold">${c.n == null ? '…' : c.n.toLocaleString() + '건'}<i class="ph-bold ph-caret-right text-xs"></i></button>`
+          + (c.at ? `<div class="text-[11px] text-gray-400 mt-0.5">${at(c.at)}</div>` : '');
+      };
+      body.innerHTML = uhx.rows.map(r => `<tr><td class="font-bold text-gray-900 whitespace-nowrap">${wd(r.date)}</td><td>${cell('dispatch', r)}</td><td>${cell('order', r)}</td></tr>`).join('');
+    }
+    function uhxOpen(kind, date) {
+      const m = document.getElementById('svHistModal');
+      m.classList.remove('opacity-0', 'pointer-events-none'); m.classList.add('opacity-100');
+      svHist.dates = { dispatch: uhx.dates.dispatch ? uhx.dates.dispatch.slice() : null, order: uhx.dates.order ? uhx.dates.order.slice() : null };
+      svHist.pick = date;
+      svHistSwitch(kind, true);
+    }
+
     function svHistDownload() {
       if (typeof XLSX === 'undefined') { showToastNotification('엑셀 오류', '엑셀 기능을 불러오지 못했습니다.', 'warning'); return; }
       const rows = svHistView();
@@ -10272,7 +10373,7 @@
       const mm = String(d.getMonth() + 1).padStart(2, '0');
       const dd = String(d.getDate()).padStart(2, '0');
       const wd = '일월화수목금토'[d.getDay()];
-      document.getElementById('svDispatchTitle').textContent = svDispatchDate ? `배차 : ${yy}.${mm}.${dd}(${wd}) · 총 ${svRows.length}건 · 눌러서 날짜별 배차/주문 보기` : '업로드된 배차가 없습니다 · 눌러서 지난 내역 보기';
+      document.getElementById('svDispatchTitle').textContent = svDispatchDate ? `배차 : ${yy}.${mm}.${dd}(${wd}) · 총 ${svRows.length}건` : '업로드된 배차가 없습니다';
       svRenderSendList();
     }
     function svDeleteCenterRows() {
@@ -20165,12 +20266,13 @@
     }
     updateSupabaseStatus();
     function switchUploadManageTab(tab) {
-      [['dispatch', 'Dispatch'], ['order', 'Order'], ['store', 'Store'], ['product', 'Product']].forEach(([k, id]) => {
+      [['dispatch', 'Dispatch'], ['order', 'Order'], ['store', 'Store'], ['product', 'Product'], ['history', 'History']].forEach(([k, id]) => {
         document.getElementById('tabUpload' + id).classList.toggle('active', tab === k);
         document.getElementById('paneUpload' + id).classList.toggle('hidden', tab !== k);
       });
       if (tab === 'store') muRefreshMeta('Store');
       if (tab === 'product') muRefreshMeta('Product');
+      if (tab === 'history') uhxLoad();
     }
     // 매장정보 / 제품정보 업로드 : 임시 화면 (저장하지 않음 · 추후 디자인 예정)
     function uploadTempStats(key) {
