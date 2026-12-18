@@ -4179,8 +4179,11 @@ body.m-ios #costPeriodSeg .cps-btn { padding: 0 11px !important; }
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: sbFetch } });
     }
 
+    // 오늘 날짜(한국 시간 기준, YYYY-MM-DD). toISOString()은 세계 표준시라 오전 9시 전엔 어제 날짜가 됨
+    function kstToday() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
+
     // 1. 날짜 기본값 세팅
-    document.getElementById('docDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('docDate').value = kstToday();
 
     // --- SUPABASE 목업 데이터셋 ---
     const mockSupabaseStores = [
@@ -5824,7 +5827,7 @@ body.m-ios #costPeriodSeg .cps-btn { padding: 0 11px !important; }
 
       // 폼에 기존 내역 로드
       editingRecordId.value = record.id;
-      document.getElementById('docDate').value = record.docDate || new Date().toISOString().split('T')[0];
+      document.getElementById('docDate').value = record.docDate || kstToday();
       document.getElementById('author').value = record.author || '';
       document.getElementById('reason').value = record.reason || '';
 
@@ -6296,7 +6299,7 @@ body.m-ios #costPeriodSeg .cps-btn { padding: 0 11px !important; }
       submitBtnLabel.textContent = '작성완료';
 
       document.getElementById('submissionForm').reset();
-      document.getElementById('docDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('docDate').value = kstToday();
       
       uploadedPhotos = [];
       renderThumbnails();
@@ -6850,7 +6853,7 @@ body.m-ios #costPeriodSeg .cps-btn { padding: 0 11px !important; }
         return;
       }
 
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = kstToday();
       const newDraft = {
         tempId: 'draft-' + Date.now() + Math.random().toString(36).substr(2, 5),
         date: todayStr,
@@ -6925,7 +6928,7 @@ body.m-ios #costPeriodSeg .cps-btn { padding: 0 11px !important; }
         } else {
           toSave.push({
             id: incidentNewId(),
-            date: row.date || new Date().toISOString().split('T')[0],
+            date: row.date || kstToday(),
             type: row.type.trim(),
             location: row.location.trim() || '-',
             carNum: row.carNum.trim() || '-',
@@ -7146,7 +7149,7 @@ body.m-ios #costPeriodSeg .cps-btn { padding: 0 11px !important; }
     function openPalletModal(mode = 'add', data = null) {
       palletCrudForm.reset();
       document.getElementById('palletRecordId').value = '';
-      document.getElementById('p_date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('p_date').value = kstToday();
 
       if (mode === 'edit' && data) {
         palletModalTitle.textContent = '파렛트 정보 수정';
@@ -7384,7 +7387,7 @@ body.m-ios #costPeriodSeg .cps-btn { padding: 0 11px !important; }
         showModal('다운로드 불가', '저장된 파렛트 데이터가 없습니다.');
         return;
       }
-      const todayStr = new Date().toISOString().split('T')[0].replace(/-/g, '');
+      const todayStr = kstToday().replace(/-/g, '');
       generateExcelWorkbook(palletRecords, todayStr);
     }
 
