@@ -9,7 +9,12 @@
 //        주소 검증용. 전체 주소로 못 찾으면 괄호·층·상호 등 뒤쪽 상세를 떼고 건물 주소까지만 다시 검색 (via: "full" | "trimmed")
 
 const KEY = Deno.env.get("KAKAO_REST_KEY") ?? "";
-const ALLOWED = ["https://work-innovation.onrender.com", "http://localhost"];   // 호출을 허용할 사이트
+const ALLOWED = [   // 호출을 허용할 사이트
+  "https://online-office.jette-miryang.workers.dev",     // 사무실 사이트 (Cloudflare)
+  "https://delivery-connect.jette-miryang.workers.dev",  // 기사님 페이지 (Cloudflare)
+  "https://work-innovation.onrender.com",                // 옛 사무실 사이트 (Render)
+  "http://localhost",
+];
 
 function cors(req: Request) {
   const origin = req.headers.get("origin") ?? "";
