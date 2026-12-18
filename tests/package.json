@@ -1,0 +1,13 @@
+{
+  "name": "online-office-checks",
+  "private": true,
+  "description": "online-office 자동 점검 (사이트에는 올라가지 않음)",
+  "scripts": {
+    "test": "node syntax.test.js && node smoke.test.js"
+  },
+  "dependencies": {
+    "acorn": "8.14.0",
+    "acorn-walk": "8.3.4",
+    "jsdom": "24.1.3"
+  }
+}

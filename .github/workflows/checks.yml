@@ -1,0 +1,32 @@
+# 자동 점검: PR을 올리거나 main 이 바뀔 때마다 실행
+# - 사이트를 실제 서버에 연결하지 않고(가짜 데이터) 가짜 브라우저에서 열어 전체 메뉴를 눌러 봄
+# - 배포 · DB · Cloudflare 설정과는 관계없음 (점검만)
+name: 자동 점검
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: 문법 · 나눈 코드 순서 검사
+        run: node syntax.test.js
+      - name: 전체 메뉴 점검 (가짜 데이터)
+        run: node smoke.test.js
