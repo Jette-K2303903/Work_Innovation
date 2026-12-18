@@ -199,7 +199,6 @@
       color: #FFFFFF;
     }
 
-    .nav-grp.collapsed:has(.nav-badge:not(.hidden)) .nav-grp-dot { display: inline-block; }
     .ios-card-shadow {
       box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.02);
     }
@@ -2696,8 +2695,8 @@
         </div>
 
         <div class="p-4 space-y-3">
-          <!-- 로그인 카드 (로그인 전에만 보임 · 로그인 뒤 로그아웃은 맨 아래 계정 줄로) -->
-          <div id="menuLoginCard" class="bg-white rounded-2xl border border-gray-200/80 ios-card-shadow overflow-hidden">
+          <!-- 로그인/로그아웃 독립 카드 -->
+          <div class="bg-white rounded-2xl border border-gray-200/80 ios-card-shadow overflow-hidden">
             <a id="menuLoginItem" href="javascript:void(0)" onclick="handleLoginMenuAction()" class="ios-btn-tap flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition-colors">
               <div class="flex items-center space-x-3">
                 <div id="menuLoginIconBox" class="w-8 h-8 rounded-lg bg-blue-50 text-[#007AFF] flex items-center justify-center">
@@ -2709,21 +2708,48 @@
             </a>
           </div>
 
-          <!-- 메뉴 검색 · 자주 쓰는 메뉴 (사무실 로그인일 때만) -->
-          <div id="navSearchWrap" class="hidden">
-            <div class="flex items-center gap-2 bg-white rounded-xl border border-gray-200/80 px-3 py-2">
-              <i class="ph-bold ph-magnifying-glass text-gray-400 text-base"></i>
-              <input id="navMenuSearch" type="search" autocomplete="off" placeholder="메뉴 찾기 (예: 배차, 영수증)" oninput="navSetQuery(this.value)" class="flex-1 bg-transparent outline-none text-[14px] text-gray-800 placeholder-gray-400">
-            </div>
-            <div id="navFreqWrap" class="hidden mt-2.5">
-              <p class="px-1 mb-1.5 text-[12px] font-bold text-gray-500">자주 쓰는 메뉴</p>
-              <div id="navFreqList" class="flex flex-wrap gap-1.5"></div>
-            </div>
+          <!-- 네비게이션 메뉴 그룹 -->
+          <div id="menuItemsContainer" class="bg-white rounded-2xl border border-gray-200/80 ios-card-shadow divide-y divide-[#E5E5EA] overflow-hidden">
+            <div id="dynamicNavMenuList" class="divide-y divide-[#E5E5EA]"></div>
           </div>
 
-          <!-- 네비게이션 메뉴 (대분류 묶음 → 메뉴) -->
-          <div id="menuItemsContainer">
-            <div id="dynamicNavMenuList" class="space-y-3"></div>
+          <!-- 비용관리 독립 카드 (사무실 전용, 로그인 카드처럼 여백을 두고 분리) -->
+          <div id="costMenuCard" class="hidden mt-5 bg-white rounded-2xl border border-gray-200/80 ios-card-shadow overflow-hidden">
+            <a href="javascript:void(0)" onclick="handleMenuClick('비용관리')" class="ios-btn-tap flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition-colors">
+              <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-[#34C759] flex items-center justify-center">
+                  <i class="ph-bold ph-coins text-lg"></i>
+                </div>
+                <span class="text-[16px] font-medium text-gray-800">비용관리</span>
+              </div>
+              <i class="ph-bold ph-caret-right text-gray-300"></i>
+            </a>
+          </div>
+
+          <!-- 특이사항 관리 독립 카드 (사무실 전용 · 실시간 협업 시트) -->
+          <div id="issueMenuCard" class="hidden mt-3 bg-white rounded-2xl border border-gray-200/80 ios-card-shadow overflow-hidden">
+            <a href="javascript:void(0)" onclick="handleMenuClick('특이사항 관리')" class="ios-btn-tap flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition-colors">
+              <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 rounded-lg bg-rose-50 text-[#FF2D55] flex items-center justify-center">
+                  <i class="ph-bold ph-warning-circle text-lg"></i>
+                </div>
+                <span class="text-[16px] font-medium text-gray-800">특이사항 관리</span>
+              </div>
+              <div class="flex items-center gap-2"><span id="issueMenuBadge" class="hidden min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#FF3B30] text-white text-[11.5px] font-extrabold leading-[22px] text-center" title="나를 태그한 메시지"></span><i class="ph-bold ph-caret-right text-gray-300"></i></div>
+            </a>
+          </div>
+
+          <!-- 안전관리 (사무실 전용 · 월임 차량 사진) -->
+          <div id="safetyMenuCard" class="hidden mt-3 bg-white rounded-2xl border border-gray-200/80 ios-card-shadow overflow-hidden">
+            <a href="javascript:void(0)" onclick="handleMenuClick('안전관리')" class="ios-btn-tap flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition-colors">
+              <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 rounded-lg bg-green-50 text-[#34C759] flex items-center justify-center">
+                  <i class="ph-bold ph-shield-check text-lg"></i>
+                </div>
+                <span class="text-[16px] font-medium text-gray-800">안전관리</span>
+              </div>
+              <i class="ph-bold ph-caret-right text-gray-300"></i>
+            </a>
           </div>
         </div>
       </div>
@@ -2756,14 +2782,9 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-shrink-0">
-          <button id="menuLogoutBtn" type="button" title="로그아웃" onclick="handleLoginMenuAction()" class="hidden ios-btn-tap w-9 h-9 rounded-xl bg-red-50 hover:bg-red-100 text-[#FF3B30] items-center justify-center">
-            <i class="ph-bold ph-sign-out text-[20px]"></i>
-          </button>
-          <button id="officeGearBtn" type="button" title="관리자 설정" onclick="openAdminSettingsModal()" class="hidden ios-btn-tap w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 items-center justify-center">
-            <i class="ph-bold ph-gear text-[20px]"></i>
-          </button>
-        </div>
+        <button id="officeGearBtn" type="button" title="관리자 설정" onclick="openAdminSettingsModal()" class="hidden ios-btn-tap w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 items-center justify-center">
+          <i class="ph-bold ph-gear text-[20px]"></i>
+        </button>
       </div>
     </aside>
 
@@ -2941,7 +2962,7 @@
           <div id="paneDataMenu" class="space-y-2">
             <div class="p-2.5 bg-blue-50 border border-blue-100 rounded-xl text-[12px] text-blue-900 leading-snug flex items-start space-x-2 mb-2">
               <i class="ph-fill ph-info text-blue-600 text-base mt-0.5 flex-shrink-0"></i>
-              <span>드래그(≡)하여 메뉴 순서를 변경하거나 스위치로 노출 여부를 설정하세요. 순서는 같은 묶음(회색 이름표) 안에서 적용돼요.</span>
+              <span>드래그(≡)하여 메뉴 순서를 변경하거나 스위치로 노출 여부를 설정하세요.</span>
             </div>
             <ul id="draggableMenuList" class="space-y-2 select-none"></ul>
           </div>
@@ -5346,7 +5367,6 @@
       if (menuIdleTimer) clearTimeout(menuIdleTimer);
       if (menuDrawer && menuDrawer.classList.contains('translate-x-0')) {
         menuIdleTimer = setTimeout(() => {
-          if (document.activeElement && document.activeElement.id === 'navMenuSearch') { resetMenuIdleTimer(); return; }
           closeDrawer();
         }, MENU_IDLE_TIMEOUT);
       }
@@ -7466,125 +7486,47 @@
       }, 200);
     }
 
-    // 메뉴 묶음 (대분류) : 순서 고정. 메뉴 목록의 드래그 순서는 같은 묶음 안에서의 순서로 쓰임
-    const NAV_GROUPS = [
-      { id: 'field', label: '현장 업무', color: '#34C759' },
-      { id: 'vehicle', label: '배송 · 차량', color: '#FF2D55' },
-      { id: 'customer', label: '고객사 · 특이사항', color: '#FF9500' },
-      { id: 'office', label: '사무 · 정산', color: '#AF52DE' },
-      { id: 'master', label: '기준 정보', color: '#007AFF' }
-    ];
     let navigationMenus = [
-      { id: 'menu-home', name: '홈화면', icon: 'ph-house', color: 'emerald', visible: true, group: 'field', keywords: '물류 접수 작성 수정' },
-      { id: 'menu-pallet', name: '파렛트 입고현황', icon: 'ph-stack', color: 'indigo', visible: true, group: 'field', keywords: '입고 다운로드' },
-      { id: 'menu-contacts', name: '연락처', icon: 'ph-address-book', color: 'amber', visible: true, group: 'field', keywords: '전화 사무실 현장 배송기사' },
-      { id: 'menu-upload-history', name: '업로드 내역', icon: 'ph-clock-counter-clockwise', color: 'purple', visible: true, group: 'field', keywords: '삭제 요청 다운로드' },
-      { id: 'menu-upload-manage', name: '업로드 관리', icon: 'ph-upload-simple', color: 'blue', visible: true, officeOnly: true, group: 'master', keywords: '배차 주문 매장정보 제품정보 엑셀' },
-      { id: 'menu-section-vehicle', name: '구간차량 관리', icon: 'ph-truck', color: 'rose', visible: true, officeOnly: true, group: 'vehicle', keywords: '배차 기사님 실시간 대시보드 도착안내 문자' },
-      { id: 'menu-special-notes', name: '매장정보 관리', icon: 'ph-storefront', color: 'amber', visible: true, officeOnly: true, group: 'master', keywords: '매장 검색 수정' },
-      { id: 'menu-safety', name: '안전관리', icon: 'ph-shield-check', color: 'emerald', visible: true, officeOnly: true, group: 'vehicle', keywords: '기사 관리 센터 관리 차량 사진' },
-      { id: 'menu-issue', name: '특이사항 관리', icon: 'ph-warning-circle', color: 'rose', visible: true, officeOnly: true, group: 'customer', keywords: '웰스토리 유통물류 원앤원 인수인계 채팅' },
-      { id: 'menu-cost', name: '비용관리', icon: 'ph-coins', color: 'emerald', visible: true, officeOnly: true, group: 'office', keywords: '영수증 업로드 정산 목록' }
+      { id: 'menu-home', name: '홈화면', icon: 'ph-house', color: 'emerald', visible: true },
+      { id: 'menu-pallet', name: '파렛트 입고현황', icon: 'ph-stack', color: 'indigo', visible: true },
+      { id: 'menu-contacts', name: '연락처', icon: 'ph-address-book', color: 'amber', visible: true },
+      { id: 'menu-upload-history', name: '업로드 내역', icon: 'ph-clock-counter-clockwise', color: 'purple', visible: true },
+      { id: 'menu-upload-manage', name: '업로드 관리', icon: 'ph-upload-simple', color: 'blue', visible: true, officeOnly: true },
+      { id: 'menu-section-vehicle', name: '구간차량 관리', icon: 'ph-truck', color: 'rose', visible: true, officeOnly: true },
+      { id: 'menu-special-notes', name: '매장정보 관리', icon: 'ph-storefront', color: 'amber', visible: true, officeOnly: true }
     ];
 
     const dynamicNavMenuList = document.getElementById('dynamicNavMenuList');
     const draggableMenuList = document.getElementById('draggableMenuList');
 
-    // ----- 메뉴 묶음 접기 · 찾기 · 자주 쓰는 메뉴 (이 기기에만 저장) -----
-    const NAV_COLLAPSE_KEY = 'nav_group_collapsed';
-    const NAV_FREQ_KEY = 'nav_menu_freq';
-    let navQuery = '';
-    function navLoadJson(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v && typeof v === 'object' ? v : fallback; } catch (e) { return fallback; } }
-    function navSaveJson(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* 무시 */ } }
-    function navCollapsed() { return navLoadJson(NAV_COLLAPSE_KEY, { master: true }); }
-    function navToggleGroup(gid) {
-      const c = navCollapsed(); c[gid] = !c[gid]; navSaveJson(NAV_COLLAPSE_KEY, c);
-      renderDynamicNavMenus();
-    }
-    function navSetQuery(v) { navQuery = String(v || '').trim(); renderDynamicNavMenus(); }
-    function navRecordUse(menuName) {
-      if (!(isLoggedIn && currentRole === 'office')) return;
-      const f = navLoadJson(NAV_FREQ_KEY, {}); f[menuName] = (f[menuName] || 0) + 1; navSaveJson(NAV_FREQ_KEY, f);
-    }
-    function navColorHex(c) { return c === 'emerald' ? '34C759' : c === 'indigo' ? '5856D6' : c === 'amber' ? 'FF9500' : c === 'blue' ? '007AFF' : c === 'rose' ? 'FF2D55' : 'AF52DE'; }
-    function navItemHtml(item, isOfficeUser) {
-      let badge = '';
-      if (item.id === 'menu-upload-history') badge = `<span id="uhMenuBadge" class="nav-badge ${uhPendN > 0 && isOfficeUser ? '' : 'hidden'} min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#FF3B30] text-white text-[11.5px] font-extrabold leading-[22px] text-center" title="삭제 요청">${uhPendN > 99 ? '99+' : uhPendN}</span>`;
-      if (item.id === 'menu-issue') badge = `<span id="issueMenuBadge" class="nav-badge hidden min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#FF3B30] text-white text-[11.5px] font-extrabold leading-[22px] text-center" title="나를 태그한 메시지"></span>`;
-      return `
-        <a href="javascript:void(0)" onclick="handleMenuClick('${item.name}')" class="ios-btn-tap flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition-colors">
-          <div class="flex items-center space-x-3">
-            <div class="w-8 h-8 rounded-lg bg-${item.color}-50 text-[#${navColorHex(item.color)}] flex items-center justify-center">
-              <i class="ph-bold ${item.icon} text-lg"></i>
-            </div>
-            <span class="text-[16px] font-medium text-gray-800">${item.name}</span>
-          </div>
-          <div class="flex items-center gap-2">${badge}<i class="ph-bold ph-caret-right text-gray-300"></i></div>
-        </a>`;
-    }
-
     function renderDynamicNavMenus() {
       if (!dynamicNavMenuList) return;
-      const isOfficeUser = isLoggedIn && currentRole === 'office';
-      // 로그인 전: 위쪽 로그인 카드 / 로그인 뒤: 아래 계정 줄의 로그아웃 버튼
-      const _loginCard = document.getElementById('menuLoginCard');
-      if (_loginCard) _loginCard.classList.toggle('hidden', !!isLoggedIn);
-      const _logoutBtn = document.getElementById('menuLogoutBtn');
-      if (_logoutBtn) { _logoutBtn.classList.toggle('hidden', !isLoggedIn); _logoutBtn.classList.toggle('flex', !!isLoggedIn); }
-      const _searchWrap = document.getElementById('navSearchWrap');
-      if (_searchWrap) _searchWrap.classList.toggle('hidden', !isOfficeUser);
-      if (!isOfficeUser && navQuery) { navQuery = ''; const _si = document.getElementById('navMenuSearch'); if (_si) _si.value = ''; }
-      // 다시 그려도 특이사항 알림 숫자가 잠깐 사라지지 않게 지금 값을 기억
-      const _oldIssueBadge = document.getElementById('issueMenuBadge');
-      const _issueBadgeText = _oldIssueBadge ? _oldIssueBadge.textContent : '';
-      const _issueBadgeOn = _oldIssueBadge ? !_oldIssueBadge.classList.contains('hidden') : false;
+      const _costCard = document.getElementById('costMenuCard');
+      if (_costCard) _costCard.classList.toggle('hidden', !(isLoggedIn && currentRole === 'office'));
+      const _issueCard = document.getElementById('issueMenuCard');
+      if (_issueCard) _issueCard.classList.toggle('hidden', !(isLoggedIn && currentRole === 'office'));
+      const _safeCard = document.getElementById('safetyMenuCard');
+      if (_safeCard) _safeCard.classList.toggle('hidden', !(isLoggedIn && currentRole === 'office'));
       setTimeout(() => { try { isRefreshMentionBadge(); } catch (e) {} try { ibUpdateLauncher(); } catch (e) {} try { uhLiveStart(); uhPendRefresh(); } catch (e) {} }, 0);
-
+      
       const filtered = navigationMenus.filter(m => {
+        const isOfficeUser = isLoggedIn && currentRole === 'office';
         if (m.officeOnly && !isOfficeUser) return false;
         if (isOfficeUser) return true;
         return m.visible;
       });
 
-      // 자주 쓰는 메뉴 (사무실 · 두 번 이상 연 메뉴 중 많이 연 순서로 4개)
-      const _freqWrap = document.getElementById('navFreqWrap');
-      const _freqList = document.getElementById('navFreqList');
-      if (_freqWrap && _freqList) {
-        const f = navLoadJson(NAV_FREQ_KEY, {});
-        const top = isOfficeUser && !navQuery ? filtered.filter(m => (f[m.name] || 0) >= 2).sort((a, b) => (f[b.name] || 0) - (f[a.name] || 0)).slice(0, 4) : [];
-        _freqWrap.classList.toggle('hidden', !top.length);
-        _freqList.innerHTML = top.map(m => `<button type="button" onclick="handleMenuClick('${m.name}')" class="ios-btn-tap inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white border border-gray-200/80 text-[13px] font-semibold text-gray-700"><i class="ph-bold ${m.icon} text-[#${navColorHex(m.color)}]"></i>${m.name}</button>`).join('');
-      }
-
-      const q = navQuery.toLowerCase();
-      const match = m => !q || (m.name + ' ' + (m.keywords || '') + ' ' + ((NAV_GROUPS.find(g => g.id === m.group) || {}).label || '')).toLowerCase().includes(q);
-      const collapsed = navCollapsed();
-      const groups = NAV_GROUPS.map(g => ({ g, items: filtered.filter(m => (m.group || 'field') === g.id && match(m)) })).filter(x => x.items.length);
-
-      if (!groups.length) {
-        dynamicNavMenuList.innerHTML = q ? `<p class="px-1 py-6 text-center text-[13px] text-gray-500">'${navQuery.replace(/[<>&'"]/g, '')}'에 맞는 메뉴가 없어요</p>` : '';
-      } else if (groups.length === 1 && !q) {
-        // 묶음이 하나뿐이면(현장 · 로그인 전) 예전처럼 카드 하나로
-        dynamicNavMenuList.innerHTML = `<div class="bg-white rounded-2xl border border-gray-200/80 ios-card-shadow overflow-hidden divide-y divide-[#E5E5EA]">${groups[0].items.map(it => navItemHtml(it, isOfficeUser)).join('')}</div>`;
-      } else {
-        dynamicNavMenuList.innerHTML = groups.map(({ g, items }) => {
-          const shut = !q && !!collapsed[g.id];
-          return `
-          <div class="nav-grp ${shut ? 'collapsed' : ''}">
-            <button type="button" onclick="navToggleGroup('${g.id}')" class="ios-btn-tap w-full flex items-center justify-between px-1 pb-1.5" aria-expanded="${shut ? 'false' : 'true'}">
-              <span class="flex items-center gap-1.5 text-[12.5px] font-bold text-gray-500">
-                <span class="w-2 h-2 rounded-full" style="background:${g.color}"></span>${g.label}
-                <span class="font-semibold text-gray-400">${items.length}</span>
-                <span class="nav-grp-dot hidden w-2 h-2 rounded-full bg-[#FF3B30]"></span>
-              </span>
-              <i class="ph-bold ph-caret-down text-gray-400 text-[12px] transition-transform" style="transform: rotate(${shut ? '-90' : '0'}deg)"></i>
-            </button>
-            <div class="${shut ? 'hidden ' : ''}bg-white rounded-2xl border border-gray-200/80 ios-card-shadow overflow-hidden divide-y divide-[#E5E5EA]">${items.map(it => navItemHtml(it, isOfficeUser)).join('')}</div>
-          </div>`;
-        }).join('');
-      }
-      const _newIssueBadge = document.getElementById('issueMenuBadge');
-      if (_newIssueBadge && isOfficeUser && _issueBadgeOn) { _newIssueBadge.textContent = _issueBadgeText; _newIssueBadge.classList.remove('hidden'); }
+      dynamicNavMenuList.innerHTML = filtered.map(item => `
+        <a href="javascript:void(0)" onclick="handleMenuClick('${item.name}')" class="ios-btn-tap flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition-colors">
+          <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-lg bg-${item.color}-50 text-[#${item.color === 'emerald' ? '34C759' : item.color === 'indigo' ? '5856D6' : item.color === 'amber' ? 'FF9500' : item.color === 'blue' ? '007AFF' : item.color === 'rose' ? 'FF2D55' : 'AF52DE'}] flex items-center justify-center">
+              <i class="ph-bold ${item.icon} text-lg"></i>
+            </div>
+            <span class="text-[16px] font-medium text-gray-800">${item.name}</span>
+          </div>
+          <div class="flex items-center gap-2">${item.id === 'menu-upload-history' ? `<span id="uhMenuBadge" class="${uhPendN > 0 && isLoggedIn && currentRole === 'office' ? '' : 'hidden'} min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#FF3B30] text-white text-[11.5px] font-extrabold leading-[22px] text-center" title="삭제 요청">${uhPendN > 99 ? '99+' : uhPendN}</span>` : ''}<i class="ph-bold ph-caret-right text-gray-300"></i></div>
+        </a>
+      `).join('');
     }
 
     let currentDataManageTab = 'menu';
@@ -7680,7 +7622,6 @@
           <div class="flex items-center space-x-2.5">
             <span class="text-gray-400 text-lg">≡</span>
             <span class="text-sm font-semibold text-gray-800">${item.name}</span>
-            <span class="text-[10.5px] font-bold px-1.5 py-0.5 rounded-md bg-gray-100 text-gray-500">${(NAV_GROUPS.find(g => g.id === (item.group || 'field')) || {}).label || ''}</span>
           </div>
           <div class="flex items-center space-x-2">
             <span class="text-xs ${item.visible ? 'text-blue-600 font-bold' : 'text-gray-400'}">${item.visible ? '표시 ON' : '숨김 OFF'}</span>
@@ -19415,8 +19356,6 @@
     }
     setTimeout(viewRestore, 350);
     function handleMenuClick(menuName) {
-      try { navRecordUse(menuName); } catch (e) { /* 무시 */ }
-      if (navQuery) { navQuery = ''; const _si = document.getElementById('navMenuSearch'); if (_si) _si.value = ''; try { renderDynamicNavMenus(); } catch (e) { /* 무시 */ } }
       closeDrawer();
       if (menuName === '홈화면') {
         setTimeout(() => navigateHome(), 200);
