@@ -7,9 +7,11 @@
 --      '로그인한 사용자(authenticated)'도 똑같이 쓸 수 있게 넓힙니다.
 --      (새 로그인은 Supabase 로그인 토큰을 쓰므로, 이걸 먼저 해야 로그인 후에도
 --       연락처 · 파렛트 · 업로드 내역 등이 지금처럼 보입니다.)
---   3) Supabase 로그인 계정 2개(사무실 · 현장)를 만듭니다.
+--   3) Supabase 로그인 계정 3개(사무실 · 현장 · 게스트)를 만듭니다.
 --      비밀번호는 지금 auth_credentials 에 있는 것을 그대로 옮기므로 바뀌지 않습니다.
+--   4) 게스트(보기 전용)까지 포함해 '볼 수 있는 사람'인지 판단하는 함수 public.is_viewer() 를 만듭니다.
 -- 이 파일만 실행해서는 화면 동작이 바뀌지 않습니다. (anon 권한은 그대로)
+-- 여러 번 실행해도 됩니다. 12월 11일에 이미 실행했으므로, 다시 실행하면 게스트 계정과 is_viewer() 만 새로 생깁니다.
 -- 되돌리기 : shared_login_rollback.sql 의 [1단계 되돌리기]
 -- =====================================================================
 begin;
@@ -25,6 +27,18 @@ as $$
 $$;
 revoke all on function public.is_staff() from public;
 grant execute on function public.is_staff() to anon, authenticated, service_role;
+
+-- 볼 수 있는 사람 = 직원(사무실 · 현장) + 게스트(보기 전용). 읽기 규칙에만 씁니다. (쓰기 규칙은 is_staff)
+create or replace function public.is_viewer()
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select coalesce((auth.jwt() -> 'app_metadata' ->> 'role') in ('office', 'field', 'guest'), false)
+$$;
+revoke all on function public.is_viewer() from public;
+grant execute on function public.is_viewer() to anon, authenticated, service_role;
 
 -- 2) anon 전용 규칙을 로그인한 사용자도 쓰도록 넓히기
 alter policy "test anon delete" on public.app_settings to anon, authenticated;
@@ -73,15 +87,15 @@ alter policy "expense receipts delete" on storage.objects to anon, authenticated
 alter policy "expense receipts insert" on storage.objects to anon, authenticated;
 alter policy "expense receipts select" on storage.objects to anon, authenticated;
 
--- 3) 공용 계정 2개 (이메일은 로그인 아이디 용도일 뿐, 실제로 메일을 받지 않는 주소)
---    office@shared-login.invalid / field@shared-login.invalid
+-- 3) 공용 계정 3개 (이메일은 로그인 아이디 용도일 뿐, 실제로 메일을 받지 않는 주소)
+--    office@shared-login.invalid / field@shared-login.invalid / guest@shared-login.invalid
 --    비밀번호 해시는 auth_credentials 에서 그대로 복사합니다. (값은 이 파일에 없음)
 with src as (
   select c.role,
          c.role || '@shared-login.invalid' as email,
          c.password_hash
   from public.auth_credentials c
-  where c.role in ('office', 'field')
+  where c.role in ('office', 'field', 'guest')
     and not exists (select 1 from auth.users u where u.email = c.role || '@shared-login.invalid')
 ), ins as (
   insert into auth.users (
@@ -105,10 +119,10 @@ from ins i;
 
 commit;
 
--- 확인 (2줄이 나오면 정상)
+-- 확인 (3줄이 나오면 정상)
 -- select email, raw_app_meta_data ->> 'role' as role from auth.users where email like '%@shared-login.invalid';
 
--- 나중에 공용 비밀번호를 바꿀 때는 두 곳을 함께 바꿉니다. ('새 비밀번호' 자리에 입력, office 또는 field)
+-- 나중에 공용 비밀번호를 바꿀 때는 두 곳을 함께 바꿉니다. ('새 비밀번호' 자리에 입력, office · field · guest 중 하나)
 -- update public.auth_credentials set password_hash = extensions.crypt('새 비밀번호', extensions.gen_salt('bf')) where role = 'office';
 -- update auth.users u set encrypted_password = c.password_hash, updated_at = now()
 --   from public.auth_credentials c where c.role = 'office' and u.email = c.role || '@shared-login.invalid';

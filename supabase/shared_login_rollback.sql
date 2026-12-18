@@ -51,6 +51,10 @@ alter policy "safety_photo_purge_select" on public.safety_photo_purge to anon, a
 alter policy "safety_photo_purge_delete" on public.safety_photo_purge to anon, authenticated using (true);
 alter policy "safety select" on public.safety_uploads to anon, authenticated using (true);
 alter policy "safety_uploads_update" on public.safety_uploads to anon, authenticated using (true) with check (true);
+alter policy "safety_rules_select" on public.safety_upload_rules to anon, authenticated using (true);
+alter policy "safety_rules_insert" on public.safety_upload_rules to anon, authenticated with check (true);
+alter policy "safety_rules_update" on public.safety_upload_rules to anon, authenticated using (true) with check (true);
+alter policy "safety_rules_delete" on public.safety_upload_rules to anon, authenticated using (true);
 alter policy "safety_weekly_reports_select" on public.safety_weekly_reports to anon, authenticated using (true);
 alter policy "sms_templates_select" on public.sms_templates to anon, authenticated using (true);
 alter policy "sms_templates_insert" on public.sms_templates to anon, authenticated with check (true);
@@ -87,10 +91,28 @@ alter policy "expense receipts delete" on storage.objects to anon, authenticated
 alter policy "issue_photos_select" on storage.objects to anon, authenticated using (bucket_id = 'issue-photos');
 alter policy "issue_photos_insert" on storage.objects to anon, authenticated with check (bucket_id = 'issue-photos');
 alter policy "safety photos delete" on storage.objects to anon, authenticated using (bucket_id = 'safety-photos');
-grant execute on function public.purge_expense_receipts() to public, anon;
-grant execute on function public.purge_issue_sheet_history(integer) to anon;
-grant execute on function public.replace_cost_budget(jsonb) to anon;
-grant execute on function public.safety_purge_photos(integer) to public, anon;
+-- 확인용 함수를 지우고 원래 함수 이름 · 실행 권한으로 되돌리기
+drop function if exists public.purge_expense_receipts();
+alter function public.purge_expense_receipts__locked() rename to purge_expense_receipts;
+grant execute on function public.purge_expense_receipts() to public, anon, authenticated, service_role;
+drop function if exists public.purge_issue_sheet_history(integer);
+alter function public.purge_issue_sheet_history__locked(integer) rename to purge_issue_sheet_history;
+grant execute on function public.purge_issue_sheet_history(integer) to anon, authenticated, service_role;
+drop function if exists public.replace_cost_budget(jsonb);
+alter function public.replace_cost_budget__locked(jsonb) rename to replace_cost_budget;
+grant execute on function public.replace_cost_budget(jsonb) to anon, authenticated, service_role;
+drop function if exists public.safety_purge_photos(integer);
+alter function public.safety_purge_photos__locked(integer) rename to safety_purge_photos;
+grant execute on function public.safety_purge_photos(integer) to public, anon, authenticated, service_role;
+drop function if exists public.safety_revert_upload(bigint, text, text, jsonb);
+alter function public.safety_revert_upload__locked(bigint, text, text, jsonb) rename to safety_revert_upload;
+grant execute on function public.safety_revert_upload(bigint, text, text, jsonb) to public, anon, authenticated, service_role;
+drop function if exists public.safety_log_day(text, date);
+alter function public.safety_log_day__locked(text, date) rename to safety_log_day;
+grant execute on function public.safety_log_day(text, date) to public, anon, authenticated, service_role;
+drop function if exists public.safety_push_status();
+alter function public.safety_push_status__locked() rename to safety_push_status;
+grant execute on function public.safety_push_status() to public, anon, authenticated, service_role;
 commit;
 
 -- [1단계 되돌리기] (3단계를 먼저 되돌린 뒤에만)
@@ -140,7 +162,8 @@ commit;
 -- alter policy "expense receipts delete" on storage.objects to anon;
 -- alter policy "expense receipts insert" on storage.objects to anon;
 -- alter policy "expense receipts select" on storage.objects to anon;
--- delete from auth.identities where user_id in (select id from auth.users where email like '%@shared-login.invalid');
+-- delete from auth.identities where user_id in (select id from auth.users where email like '%@shared-login.invalid');   -- 사무실 · 현장 · 게스트 3개
 -- delete from auth.users where email like '%@shared-login.invalid';
 -- drop function if exists public.is_staff();
+-- drop function if exists public.is_viewer();
 -- commit;

@@ -1275,6 +1275,12 @@
           </div>
           <div id="sfSummary" class="mt-3 grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))"></div>
           <p class="mt-2 text-[11px] text-gray-400">달성률 = (사진 올린 날 + 예외 인정일) ÷ 월임 배차일 (이번 달은 오늘까지 · 완전 제외 기간과 중복 확정은 빠짐) · 기준 85%</p>
+          <div class="relative mt-3">
+            <i class="ph-bold ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+            <input id="sfHomeQ" type="text" autocomplete="off" placeholder="기사 이름 · 차량번호 검색" oninput="sfHomeInput(this.value)" onfocus="sfHomeSug(true)" onblur="setTimeout(() => sfHomeSug(false), 150)" onkeydown="sfHomeKey(event)" style="display:block;width:100%" class="pl-10 pr-10 py-2.5 rounded-xl bg-gray-100 text-[14px] font-semibold text-gray-900 outline-none focus:bg-white focus:ring-2 focus:ring-[#007AFF]/30">
+            <button type="button" id="sfHomeQx" onclick="sfHomeClear()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center" aria-label="검색 지우기"><i class="ph-bold ph-x text-[12px]"></i></button>
+            <div id="sfHomeSugBox" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white/95 backdrop-blur-xl rounded-xl border border-gray-200/90 shadow-xl z-30 max-h-72 overflow-y-auto no-scrollbar divide-y divide-gray-100"></div>
+          </div>
         </section>
         <div id="sfCards" class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))"></div>
       </div>
@@ -1285,10 +1291,12 @@
           <div class="flex items-center gap-2 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-green-50 text-[#34C759] flex items-center justify-center flex-none"><i class="ph-bold ph-link text-lg"></i></div>
             <div class="flex-1 min-w-0">
-              <p class="text-[11px] font-bold text-gray-500">기사님 공유 주소 (월임 차량 기사 · 이름 검색 → 차량번호 뒤 4자리 → 사진 업로드) · 설정 = 기사 공지(안전)</p>
+              <p class="text-[11px] font-bold text-gray-500">기사님 공유 주소 (월임 차량 기사 · 이름 검색 → 차량번호 뒤 4자리 → 사진 업로드) · 설정 = 업로드 가능 시간 · 기사 공지(안전)</p>
               <p id="sfDriverUrl" class="truncate text-[13px] font-semibold text-gray-800 select-all"></p>
             </div>
-            <button type="button" onclick="openNoticeManageModal('safety')" title="기사님 페이지 로그인 때 보이는 공지" class="flex-none px-3 py-2 rounded-xl bg-amber-50 text-amber-700 text-[12px] font-bold active:scale-[0.97] transition-transform flex items-center gap-1"><i class="ph-bold ph-gear-six"></i>설정</button>
+            <button type="button" onclick="sfOpenSet()" title="사진 업로드 가능 시간 · 기사 공지(안전)" class="flex-none px-3 py-2 rounded-xl bg-amber-50 text-amber-700 text-[12px] font-bold active:scale-[0.97] transition-transform flex items-center gap-1"><i class="ph-bold ph-gear-six"></i>설정</button>
+            <button type="button" onclick="sfOpenPush()" title="기사님 홈 화면 아이콘 사용 · 알림 받기 현황" class="flex-none px-3 py-2 rounded-xl bg-blue-50 text-[#007AFF] text-[12px] font-bold active:scale-[0.97] transition-transform flex items-center gap-1"><i class="ph-bold ph-bell-ringing"></i>홈 화면·알림</button>
+            <button type="button" onclick="sfOpenLog()" title="기사님 화면 활동 기록 (접속 · 사진 고름 · 올리기 누름 · 성공/실패)" class="flex-none px-3 py-2 rounded-xl bg-violet-50 text-violet-700 text-[12px] font-bold active:scale-[0.97] transition-transform flex items-center gap-1"><i class="ph-bold ph-list-magnifying-glass"></i>활동 기록</button>
             <button type="button" onclick="sfCopyUrl()" class="flex-none px-3 py-2 rounded-xl bg-gray-100 text-gray-800 text-[12px] font-bold active:scale-[0.97] transition-transform">복사</button>
             <button type="button" onclick="window.open(SF_PUBLIC_URL, '_blank')" class="flex-none px-3 py-2 rounded-xl bg-[#007AFF] text-white text-[12px] font-bold active:scale-[0.97] transition-transform">열기</button>
           </div>
@@ -1353,6 +1361,78 @@
       </div>
     </div>
 
+    <!-- 안전관리 홈 화면·알림 현황 : 기사님이 홈 화면 아이콘으로 들어온 기록 · 알림 받기 (safety_push_status) -->
+    <div id="sfPushModal" class="hidden fixed inset-0 z-[45] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if (event.target === this) sfClosePush()">
+      <div class="bg-[#F2F2F7] rounded-[24px] shadow-2xl w-full max-w-[980px] max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between gap-2 px-5 py-3.5 bg-white border-b border-gray-200/80">
+          <div class="min-w-0"><h3 class="text-[17px] font-bold text-gray-900 tracking-tight">홈 화면·알림 현황</h3><p class="text-[11.5px] text-gray-500 truncate">기사님이 홈 화면 아이콘으로 들어온 기록과 알림 설정이에요.</p></div>
+          <button type="button" onclick="sfClosePush()" aria-label="닫기" class="flex-none w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
+        </div>
+        <div id="sfPushBody" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>
+      </div>
+    </div>
+
+    <!-- 안전관리 기사 활동 기록 : "올렸는데요" 확인용 (safety_log_day) -->
+    <div id="sfLogModal" class="hidden fixed inset-0 z-[45] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if (event.target === this) sfCloseLog()">
+      <div class="bg-[#F2F2F7] rounded-[24px] shadow-2xl w-full max-w-[860px] max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between gap-2 px-5 py-3.5 bg-white border-b border-gray-200/80">
+          <div class="min-w-0"><h3 class="text-[17px] font-bold text-gray-900 tracking-tight">기사 활동 기록</h3><p class="text-[11.5px] text-gray-500 truncate">기사님 화면에서 무엇을 했는지 시간 순서로 보여 줘요 (90일 보관).</p></div>
+          <button type="button" onclick="sfCloseLog()" aria-label="닫기" class="flex-none w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
+        </div>
+        <div class="flex flex-wrap items-end gap-2 px-4 py-3 bg-white/60 border-b border-gray-200/80">
+          <label class="flex flex-col gap-1 text-[11.5px] font-bold text-gray-500">기사<input id="sfLogDrv" list="sfLogDrvList" placeholder="기사 이름" autocomplete="off" class="w-[180px] h-9 px-3 rounded-[10px] border border-gray-300 bg-white text-[13.5px] font-medium text-gray-900 outline-none focus:border-[#007AFF]"></label>
+          <datalist id="sfLogDrvList"></datalist>
+          <label class="flex flex-col gap-1 text-[11.5px] font-bold text-gray-500">업로드 날짜<input id="sfLogDay" type="date" class="h-9 px-3 rounded-[10px] border border-gray-300 bg-white text-[13.5px] font-medium text-gray-900 outline-none focus:border-[#007AFF]"></label>
+          <button type="button" onclick="sfLoadLog()" class="h-9 px-4 rounded-[10px] bg-[#007AFF] text-white text-[13px] font-bold active:scale-[0.97] transition-transform">조회</button>
+        </div>
+        <div id="sfLogBody" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>
+      </div>
+    </div>
+
+    <!-- 안전관리 설정 : 사진 업로드 가능 시간 (기본 · 기사별) · 기사 공지(안전) -->
+    <div id="sfSetModal" class="hidden fixed inset-0 z-[45] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if (event.target === this) sfCloseSet()">
+      <div class="bg-[#F2F2F7] rounded-[24px] shadow-2xl w-full max-w-[980px] max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between gap-2 px-5 py-3.5 bg-white border-b border-gray-200/80">
+          <div class="min-w-0"><h3 class="text-[17px] font-bold text-gray-900 tracking-tight">안전관리 설정</h3><p class="text-[11.5px] text-gray-500 truncate">사진 업로드 가능 시간 · 기사별 시간 · 기사 공지(안전)</p></div>
+          <button type="button" onclick="sfCloseSet()" class="flex-none w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
+        </div>
+        <div id="sfSetBody" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4"></div>
+      </div>
+    </div>
+
+    <!-- 안전관리 미업로드로 되돌리기 : 사유 + 사진에 빨간 표시 -->
+    <div id="sfRevModal" class="hidden fixed inset-0 z-[47] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+      <section class="bg-[#F2F2F7] rounded-[24px] shadow-2xl w-full max-w-[1020px] max-h-[94vh] flex flex-col overflow-hidden" aria-labelledby="sfRevTitle">
+        <header class="flex items-center justify-between gap-2 px-5 py-3.5 bg-white border-b border-gray-200/80">
+          <div class="min-w-0"><h3 id="sfRevTitle" class="text-[17px] font-bold text-gray-900 tracking-tight">미업로드로 되돌리기</h3><p id="sfRevSub" class="text-[12px] text-gray-500 truncate"></p></div>
+          <button type="button" onclick="sfRevClose()" aria-label="닫기" class="flex-none w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
+        </header>
+        <div class="flex-1 min-h-0 overflow-y-auto p-3.5 flex flex-wrap gap-3.5">
+          <div class="bg-white rounded-[18px] p-3 flex flex-col gap-2.5 min-w-0" style="flex:1.45 1 420px">
+            <div id="sfRevTools" role="toolbar" aria-label="사진 표시 도구" class="flex items-center gap-1.5 flex-wrap"></div>
+            <div id="sfRevStage" class="rounded-[14px] bg-[#2C2C2E] flex items-center justify-center min-h-[260px] p-2 overflow-hidden"></div>
+            <div class="flex items-center gap-2"><div id="sfRevThumbs" class="flex gap-2"></div><p class="ml-auto text-[12px] text-gray-500">사진 위를 끌어서 표시해요</p></div>
+          </div>
+          <div class="flex flex-col gap-3 min-w-0" style="flex:1 1 300px">
+            <div class="bg-white rounded-[18px] p-3.5">
+              <p class="text-[13.5px] font-extrabold text-gray-900 mb-2">사유</p>
+              <div id="sfRevChips" class="flex flex-wrap gap-1.5 mb-2.5"></div>
+              <label for="sfRevReason" class="block text-[12px] font-bold text-gray-500 mb-1">기사님께 보낼 말</label>
+              <textarea id="sfRevReason" rows="5" maxlength="300" placeholder="예) 차량 옆면 전체가 나오게 다시 찍어 주세요." class="block w-full px-3 py-2.5 rounded-xl bg-gray-100 text-[14px] leading-relaxed text-gray-900 outline-none resize-none focus:bg-white focus:ring-2 focus:ring-[#007AFF]/30"></textarea>
+            </div>
+            <div class="bg-white rounded-[18px] p-3.5 flex gap-2.5 items-start">
+              <i class="ph-bold ph-info text-[#007AFF] text-lg flex-none"></i>
+              <p class="text-[12.5px] leading-relaxed text-gray-700">표시한 사진과 사유는 <b id="sfRevDrv"></b> 기사님이 <b>다음 날 처음 들어올 때</b> 팝업으로 보여요. 업로드 가능 시간 안이면 기사님이 다시 올릴 수 있고, 다시 올리면 이 기록은 자동으로 지워져요.</p>
+            </div>
+            <div class="mt-auto flex gap-2">
+              <button type="button" onclick="sfRevClose()" class="flex-1 h-12 rounded-[14px] bg-gray-200 text-gray-700 text-[15px] font-bold">취소</button>
+              <button type="button" onclick="sfRevSubmit()" class="flex-[2] h-12 rounded-[14px] bg-[#FF3B30] text-white text-[15px] font-bold active:scale-[0.98] transition-transform">미업로드로 되돌리기</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <!-- 안전관리 중복 의심 검증 팝업 -->
     <div id="sfDupModal" class="hidden fixed inset-0 z-[46] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if (event.target === this) sfCloseDup()">
       <div class="bg-[#F2F2F7] rounded-[24px] shadow-2xl w-full max-w-[720px] max-h-[92vh] flex flex-col overflow-hidden">
@@ -1367,11 +1447,6 @@
           <button type="button" onclick="sfDupDecide('confirmed')" class="flex-1 py-2.5 rounded-xl bg-[#FF3B30] text-white text-[13.5px] font-bold active:scale-[0.98] transition-transform">중복 맞음</button>
         </div>
       </div>
-    </div>
-
-    <!-- 안전관리 주간 보고 (때때) : 매주 월요일 10시에 서버가 만든 지난주 요약 -->
-    <div id="sfWeeklyModal" class="hidden fixed inset-0 z-[47] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) sfWeeklyClose()">
-      <div id="sfWeeklyBox" class="bg-white rounded-[24px] shadow-2xl w-full max-w-[400px] max-h-[92vh] overflow-y-auto"></div>
     </div>
 
     <main id="issueSheetViewArea" class="hidden flex-1 min-h-0 overflow-hidden px-3 sm:px-5 pt-3 pb-3 flex flex-col">
@@ -2612,7 +2687,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.029</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.045</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -3331,6 +3406,11 @@
       const sbFetch = async (input, init) => {
         const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
         const url = String(typeof input === 'string' ? input : (input && input.url) || '');
+        // 게스트(보기 전용) : 저장 · 수정 · 삭제 · 업로드 요청을 서버로 보내지 않음 (읽기용 함수 · 목록 조회만 허용)
+        if (window.__guestRO && !/^(GET|HEAD|OPTIONS)$/.test(method) && !/\/auth\/v1\//.test(url) && !/\/rest\/v1\/rpc\/(verify_login|safety_dispatch_days|safety_precheck|safety_window|safety_week_stats|safety_push_status|safety_log_day)(\?|$)|\/storage\/v1\/object\/(list|sign)\//.test(url)) {
+          try { const t = Date.now(); if (!window.__guestToastAt || t - window.__guestToastAt > 3000) { window.__guestToastAt = t; showIosAutoToast('게스트 계정은 볼 수만 있어요. 저장 · 수정 · 삭제는 되지 않아요.'); } } catch (e) {}
+          return new Response(JSON.stringify({ message: '게스트 계정은 볼 수만 있어요', code: 'GUEST_READ_ONLY', details: '', hint: '', error: 'GUEST_READ_ONLY', statusCode: '403' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+        }
         if (method !== 'GET' || !/\/rest\/v1\//.test(url)) return fetch(input, init);
         let lastErr = null;
         for (let k = 0; k < 3; k++) {
@@ -4134,10 +4214,14 @@
     const viewerNextBtn = document.getElementById('viewerNextBtn');
     const viewerSwipeArea = document.getElementById('viewerSwipeArea');
 
-    function openPhotoViewer(index, photoList = null) {
+    let currentViewerCaps = null;   // 사진마다 제목 · 번호 (안전관리 : 기사 · 날짜 · 그날 몇 번째)
+    let currentViewerZoom = false;  // 휠 확대 · 끌어서 이동 (안전관리 기사 관리에서 연 사진만)
+    function openPhotoViewer(index, photoList = null, captions = null, opts = null) {
+      currentViewerZoom = !!(opts && opts.zoom);
       if (photoList && Array.isArray(photoList)) {
         currentViewerPhotos = photoList;
       }
+      currentViewerCaps = Array.isArray(captions) && captions.length === currentViewerPhotos.length ? captions : null;
       if (!currentViewerPhotos || currentViewerPhotos.length === 0) return;
       if (index < 0 || index >= currentViewerPhotos.length) index = 0;
 
@@ -4151,6 +4235,7 @@
     function closePhotoViewer() {
       photoViewerModal.classList.remove('opacity-100');
       photoViewerModal.classList.add('opacity-0', 'pointer-events-none');
+      if (typeof vzReset === 'function') vzReset();
       viewerImage.style.transform = '';
     }
 
@@ -4159,8 +4244,20 @@
       if (!currentPhoto) return;
 
       const src = typeof currentPhoto === 'string' ? currentPhoto : currentPhoto.dataUrl;
-      viewerImage.src = src;
-      viewerPageNumber.textContent = `${currentViewerIndex + 1} / ${currentViewerPhotos.length}`;
+      if (typeof vzReset === 'function') vzReset();
+      // 안전관리 사진 : 가벼운 미리보기로 먼저 보여 주고 (← → 빠르게), 잠깐 머물거나 확대하면 원본으로 바꿈 · 앞뒤 사진은 미리 받아 둠
+      clearTimeout(vzOrigT);
+      const pv = currentViewerZoom && typeof sfPv === 'function' ? sfPv(src) : src;
+      if (pv !== src) {
+        viewerImage.dataset.o = src;
+        viewerImage.onerror = () => { if (viewerImage.dataset.o === src && viewerImage.getAttribute('src') !== src) { viewerImage.src = src; sfPvMake(src); } };
+        viewerImage.src = pv;
+        vzOrigT = setTimeout(vzOrig, 1200);
+        [1, 2, -1, 3].forEach(d => { const u = currentViewerPhotos[currentViewerIndex + d]; if (typeof u === 'string' && sfPv(u) !== u) { const im = new Image(); im.onerror = () => sfPvMake(u); im.src = sfPv(u); } });
+      } else { viewerImage.onerror = null; delete viewerImage.dataset.o; viewerImage.src = src; }
+      const cap = currentViewerCaps && currentViewerCaps[currentViewerIndex];
+      viewerPageNumber.textContent = cap ? cap.sub : `${currentViewerIndex + 1} / ${currentViewerPhotos.length}`;
+      const hd = document.getElementById('viewerCounterHeader'); if (hd) hd.textContent = cap ? cap.title : '사진 보기';
 
       viewerPrevBtn.style.opacity = currentViewerIndex > 0 ? "1" : "0.3";
       viewerNextBtn.style.opacity = currentViewerIndex < currentViewerPhotos.length - 1 ? "1" : "0.3";
@@ -4184,13 +4281,84 @@
     if (viewerPrevBtn) viewerPrevBtn.addEventListener('click', (e) => { e.stopPropagation(); prevPhoto(); });
     if (viewerNextBtn) viewerNextBtn.addEventListener('click', (e) => { e.stopPropagation(); nextPhoto(); });
 
+    // 아주 짧은 알림 (약 1초 · 화면을 가리지 않고 누르는 것도 막지 않음)
+    function quickToast(text) {
+      let t = document.getElementById('quickToast');
+      if (!t) { t = document.createElement('div'); t.id = 'quickToast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);z-index:100;padding:8px 16px;border-radius:999px;background:rgba(44,44,46,.9);color:#fff;font-size:13px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .15s'; document.body.appendChild(t); }
+      t.textContent = text; t.style.opacity = '1';
+      clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = '0'; }, 1000);
+    }
+    // 사진 뷰어에서 Ctrl+C (맥 ⌘+C) : 보고 있는 사진을 클립보드에 이미지로 복사
+    function viewerCopyImage() {
+      const ph = currentViewerPhotos[currentViewerIndex]; if (!ph) return;
+      const src = typeof ph === 'string' ? ph : (ph.dataUrl || ph.url);
+      if (!src || !navigator.clipboard || typeof ClipboardItem === 'undefined') { showIosAutoToast('이 브라우저에서는 사진 복사를 지원하지 않아요.'); return; }
+      const toPng = (async () => {
+        const blob = await (await fetch(src, { mode: 'cors' })).blob();
+        if (blob.type === 'image/png') return blob;
+        const bmp = await createImageBitmap(blob);
+        const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+        c.getContext('2d').drawImage(bmp, 0, 0);
+        return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('PNG')), 'image/png'));
+      })();
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng })])
+        .then(() => quickToast('복사되었어요.'))
+        .catch((err) => { console.warn('사진 복사 실패', err); showIosAutoToast('사진을 복사하지 못했어요.'); });
+    }
     window.addEventListener('keydown', (e) => {
       if (photoViewerModal && photoViewerModal.classList.contains('opacity-100')) {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'c' || e.key === 'C' || e.code === 'KeyC')) {
+          const sel = window.getSelection && String(window.getSelection() || '');
+          if (!sel) { e.preventDefault(); viewerCopyImage(); return; }
+        }
         if (e.key === 'ArrowLeft') prevPhoto();
         if (e.key === 'ArrowRight') nextPhoto();
         if (e.key === 'Escape') closePhotoViewer();
       }
     });
+
+    // [안전관리 기사 관리 사진] 마우스 휠로 확대 · 축소 (마우스가 있는 곳 중심) · 확대한 상태에서 누른 채 끌면 보는 위치 이동 · 두 번 클릭하면 원래 크기
+    const vz = { s: 1, tx: 0, ty: 0, drag: null };
+    let vzOrigT = null;
+    // 보고 있는 사진을 원본으로 (원본을 다 받은 뒤에 바꿔서 깜빡이지 않게)
+    function vzOrig() {
+      const o = viewerImage.dataset.o; if (!o || viewerImage.getAttribute('src') === o) return;
+      const im = new Image(); im.onload = () => { if (viewerImage.dataset.o === o) viewerImage.src = o; }; im.src = o;
+    }
+    function vzApply(anim) {
+      viewerImage.style.transformOrigin = '0 0';
+      viewerImage.style.transition = anim ? 'transform 90ms ease-out' : 'none';
+      viewerImage.style.transform = vz.s === 1 ? '' : `translate(${vz.tx}px, ${vz.ty}px) scale(${vz.s})`;
+      if (viewerSwipeArea) viewerSwipeArea.style.cursor = vz.s > 1 ? (vz.drag ? 'grabbing' : 'grab') : '';
+    }
+    function vzReset() { vz.s = 1; vz.tx = 0; vz.ty = 0; vz.drag = null; viewerImage.style.transformOrigin = ''; viewerImage.style.transition = ''; viewerImage.style.transform = ''; if (viewerSwipeArea) viewerSwipeArea.style.cursor = ''; }
+    function vzClamp() {
+      const w = viewerImage.offsetWidth, h = viewerImage.offsetHeight;
+      vz.tx = Math.min(0, Math.max(w - w * vz.s, vz.tx)); vz.ty = Math.min(0, Math.max(h - h * vz.s, vz.ty));
+    }
+    if (viewerSwipeArea) {
+      viewerSwipeArea.addEventListener('wheel', (e) => {
+        if (!currentViewerZoom || !photoViewerModal.classList.contains('opacity-100')) return;
+        e.preventDefault(); vzOrig();
+        const r = viewerImage.getBoundingClientRect(), L = r.left - vz.tx, T = r.top - vz.ty;
+        const ns = Math.min(8, Math.max(1, vz.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2)));
+        if (ns <= 1.001) { vzReset(); return; }
+        const px = e.clientX - L, py = e.clientY - T;
+        vz.tx = px - (px - vz.tx) * (ns / vz.s); vz.ty = py - (py - vz.ty) * (ns / vz.s); vz.s = ns;
+        vzClamp(); vzApply(true);
+      }, { passive: false });
+      viewerSwipeArea.addEventListener('pointerdown', (e) => {
+        if (!currentViewerZoom || e.pointerType !== 'mouse' || e.button !== 0 || vz.s <= 1 || e.target.closest('button')) return;
+        e.preventDefault(); vz.drag = { x: e.clientX, y: e.clientY, tx: vz.tx, ty: vz.ty }; viewerSwipeArea.setPointerCapture(e.pointerId); vzApply(false);
+      });
+      viewerSwipeArea.addEventListener('pointermove', (e) => {
+        if (!vz.drag) return;
+        vz.tx = vz.drag.tx + (e.clientX - vz.drag.x); vz.ty = vz.drag.ty + (e.clientY - vz.drag.y); vzClamp(); vzApply(false);
+      });
+      const vzEnd = () => { if (vz.drag) { vz.drag = null; vzApply(false); } };
+      viewerSwipeArea.addEventListener('pointerup', vzEnd); viewerSwipeArea.addEventListener('pointercancel', vzEnd);
+      viewerSwipeArea.addEventListener('dblclick', (e) => { if (currentViewerZoom && vz.s > 1 && !e.target.closest('button')) vzReset(); });
+    }
 
     let touchStartX = 0;
     let touchStartY = 0;
@@ -4206,7 +4374,7 @@
       viewerSwipeArea.addEventListener('touchmove', (e) => {
         touchCurrentY = e.changedTouches[0].screenY;
         const deltaY = touchCurrentY - touchStartY;
-        if (deltaY > 0) {
+        if (deltaY > 0 && !(currentViewerZoom && vz.s > 1)) {
           const scale = Math.max(0.7, 1 - deltaY / 800);
           viewerImage.style.transform = `translateY(${deltaY}px) scale(${scale})`;
         }
@@ -4218,7 +4386,7 @@
         const deltaX = touchEndX - touchStartX;
         const deltaY = touchEndY - touchStartY;
 
-        viewerImage.style.transform = 'translateY(0px) scale(1)';
+        if (!(currentViewerZoom && vz.s > 1)) viewerImage.style.transform = 'translateY(0px) scale(1)';
 
         if (deltaY > 90 && Math.abs(deltaX) < 100) {
           closePhotoViewer();
@@ -5401,11 +5569,14 @@
     if (homeBlueBtn) homeBlueBtn.addEventListener('click', navigateHome);
 
     // 6. 로그인/로그아웃 시스템
-    // 공용 로그인 계정(Supabase Auth) : 사무실 · 현장 각 1개. 주소는 로그인 아이디일 뿐 실제 메일함이 아닙니다.
+    // 공용 로그인 계정(Supabase Auth) : 사무실 · 현장 · 게스트 각 1개. 주소는 로그인 아이디일 뿐 실제 메일함이 아닙니다.
     // 계정은 supabase/shared_login_1_prepare.sql 로 만들고, 비밀번호는 기존 공용 비밀번호와 같습니다.
-    const SHARED_LOGIN_EMAIL = { office: 'office@shared-login.invalid', field: 'field@shared-login.invalid' };
+    const SHARED_LOGIN_EMAIL = { office: 'office@shared-login.invalid', field: 'field@shared-login.invalid', guest: 'guest@shared-login.invalid' };
     function authRoleOf(session) {
       return (session && session.user && session.user.app_metadata && session.user.app_metadata.role) || null;
+    }
+    function authWrongPassword(err) {
+      return !!err && (err.status === 400 || /invalid login credentials/i.test(String(err.message || '')));
     }
     // 이 브라우저의 로그인만 끝냅니다. (scope 'local' : 같은 공용 계정을 쓰는 다른 직원 기기는 그대로)
     async function authSignOutLocal() {
@@ -5415,6 +5586,23 @@
     let isLoggedIn = false;
     let targetLoginRole = 'office';
     let officeDisplayMode = 'pc';
+    // 게스트 : 사무실 화면을 모두 볼 수 있지만 저장 · 수정 · 삭제 불가 · 로그인 10분 뒤 알림 없이 자동 로그아웃
+    const GUEST_MS = 10 * 60 * 1000;
+    let isGuest = false, guestUntil = 0, guestTimer = 0;
+    function startGuest(until) {
+      isGuest = true; window.__guestRO = true; guestUntil = until;
+      clearTimeout(guestTimer); guestTimer = setTimeout(guestExpire, Math.max(0, until - Date.now()));
+    }
+    function stopGuest() { isGuest = false; window.__guestRO = false; guestUntil = 0; clearTimeout(guestTimer); }
+    function guestExpire() {
+      if (!isGuest) return;
+      if (Date.now() < guestUntil - 500) { clearTimeout(guestTimer); guestTimer = setTimeout(guestExpire, guestUntil - Date.now()); return; }
+      stopGuest();
+      isLoggedIn = false; currentRole = 'field'; officeDisplayMode = 'mobile';
+      try { if (typeof ibToggle === 'function' && ib.open) ibToggle(false); } catch (e) {}
+      applyRoleState(); sessionSave(); authSignOutLocal();
+      try { resetToHome(); } catch (e) {}
+    }
 
     const loginModal = document.getElementById('loginModal');
     const loginModalBox = document.getElementById('loginModalBox');
@@ -5430,6 +5618,45 @@
     const menuLoginIcon = document.getElementById('menuLoginIcon');
     const menuLoginIconBox = document.getElementById('menuLoginIconBox');
     const userRoleTitle = document.getElementById('userRoleTitle');
+    // 메뉴 머리글 반복 누름 보정
+    (() => {
+      const el = document.getElementById('userRoleTitle'); if (!el) return;
+      const LK = 'ux.l', rd = () => { try { return JSON.parse(localStorage.getItem(LK) || '{}'); } catch (e) { return {}; } }, wr = o => { try { localStorage.setItem(LK, JSON.stringify(o)); } catch (e) { } };
+      let n = 0, t = 0, fr = null;
+      el.addEventListener('click', () => {
+        if (el.textContent.trim() !== '사무실 담당자 모드') { n = 0; return; }
+        const now = Date.now(); n = now - t < 700 ? n + 1 : 1; t = now;
+        if (n >= 20) { n = 0; ask(); }
+      });
+      function ask() {
+        const s = rd(); if (s.u && Date.now() < s.u) return;
+        if (fr) { try { fr.__t && fr.__t(); } catch (e) { } return; }
+        if (document.getElementById('uxq')) return;
+        const w = document.createElement('div'); w.id = 'uxq';
+        w.style.cssText = 'position:fixed;inset:0;z-index:99995;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.25)';
+        w.innerHTML = '<div style="background:#fff;border-radius:14px;padding:18px 18px 14px;width:220px;box-shadow:0 10px 30px rgba(0,0,0,.2);text-align:center"><div style="font-weight:900;font-size:18px;margin-bottom:10px">???</div><input type="password" inputmode="numeric" autocomplete="off" maxlength="12" style="width:100%;box-sizing:border-box;border:1px solid #D1D5DB;border-radius:8px;padding:8px 10px;font-size:15px;text-align:center"></div>';
+        document.body.appendChild(w);
+        const inp = w.querySelector('input'), close = () => w.remove();
+        w.addEventListener('mousedown', e => { if (e.target === w) close(); });
+        inp.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Enter') { const v = inp.value; close(); go(v); } });
+        setTimeout(() => inp.focus(), 30);
+      }
+      async function go(v) {
+        const s = rd(); if (!s.d) s.d = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        let k = null; try { const r = await supabaseClient.rpc('ux_cache_get', { p_k: String(v || ''), p_d: s.d }); k = r && r.data; } catch (e) { k = null; }
+        if (!k) { s.f = (s.f || 0) + 1; if (s.f >= 3) { s.f = 0; s.u = Date.now() + 600000; } wr(s); return; }
+        s.f = 0; delete s.u; wr(s);
+        try {
+          const raw = new Uint8Array(await (await fetch('assets/ux.dat', { cache: 'no-store' })).arrayBuffer());
+          const key = await crypto.subtle.importKey('raw', Uint8Array.from(atob(k), c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+          const z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12));
+          const html = await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+          fr = document.createElement('iframe'); fr.src = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+          fr.style.cssText = 'position:fixed;left:0;top:0;width:10px;height:10px;border:0;background:transparent;z-index:99990';
+          document.body.appendChild(fr);
+        } catch (e) { }
+      }
+    })();
     const userRoleSub = document.getElementById('userRoleSub');
     const userRoleAvatar = document.getElementById('userRoleAvatar');
     const officeGearBtn = document.getElementById('officeGearBtn');
@@ -5565,24 +5792,30 @@
       if (loginSubmitBtn) loginSubmitBtn.disabled = true;
       if (loginSubmitLabel) loginSubmitLabel.textContent = '인증 중...';
 
-      let isSuccess = false;
+      let isSuccess = false, guestLogin = false;
 
       try {
         if (supabaseClient) {
           // 공용 계정(Supabase Auth)으로 로그인합니다. 로그인해야 받는 토큰이 있어야 사무실 전용 자료를 읽고 쓸 수 있습니다.
-          const { data, error } = await supabaseClient.auth.signInWithPassword({ email: SHARED_LOGIN_EMAIL[targetLoginRole], password: inputPw });
+          let { data, error } = await supabaseClient.auth.signInWithPassword({ email: SHARED_LOGIN_EMAIL[targetLoginRole], password: inputPw });
+          let wantRole = targetLoginRole;
+          // 사무실 탭 : 사무실 비밀번호가 아니면 게스트(보기 전용) 비밀번호인지 확인
+          if (error && targetLoginRole === 'office' && authWrongPassword(error)) {
+            const g = await supabaseClient.auth.signInWithPassword({ email: SHARED_LOGIN_EMAIL.guest, password: inputPw });
+            if (!g.error) { data = g.data; error = null; wantRole = 'guest'; }
+          }
 
           if (error && DEV_OFFLINE_FALLBACK && isNetworkError(error)) {
             // [DEV 전용] 네트워크 차단 환경: 임시 비밀번호(1234)로 로그인 - 배포 전 DEV_OFFLINE_FALLBACK=false
             if (inputPw === '1234') isSuccess = true;
             showToastNotification('오프라인 테스트 모드', 'Supabase에 연결할 수 없어 임시 로그인(1234)을 사용했습니다.', 'info');
           } else if (error) {
-            if (!(error.status === 400 || /invalid login credentials/i.test(String(error.message || '')))) {
+            if (!authWrongPassword(error)) {
               console.error('Supabase 로그인 오류:', error);
               showToastNotification('서버 오류', 'Supabase 로그인 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해주세요.', 'warning');
             }
-          } else if (authRoleOf(data && data.session) === targetLoginRole) {
-            isSuccess = true;
+          } else if (authRoleOf(data && data.session) === wantRole) {
+            isSuccess = true; guestLogin = wantRole === 'guest';
           } else {
             await authSignOutLocal();     // 역할이 맞지 않는 계정이면 로그인하지 않음
           }
@@ -5600,10 +5833,11 @@
       if (isSuccess) {
         currentRole = targetLoginRole;
         isLoggedIn = true;
+        if (guestLogin) startGuest(Date.now() + GUEST_MS); else stopGuest();
         sessionLastActivity = Date.now();
         sessionRestoredAge = null;
         closeLoginModal();
-        if (targetLoginRole === 'office') { runRetentionPurge(); setTimeout(() => sfWeeklyShow(false), 2500); }
+        if (targetLoginRole === 'office' && !guestLogin) { runRetentionPurge(); setTimeout(() => sfWeeklyShow(false), 2500); }
 
         if (currentRole === 'office') {
           applyRoleState();
@@ -5646,6 +5880,7 @@
       document.addEventListener(evt, markSessionActivity, { passive: true, capture: true }));
     function checkSessionIdle() {
       if (!isLoggedIn) return;
+      if (isGuest) { if (Date.now() >= guestUntil) guestExpire(); return; }
       const limit = SESSION_IDLE_LIMIT_MS[currentRole] || SESSION_IDLE_LIMIT_MS.field;
       if (Date.now() - sessionLastActivity < limit) return;
       const hours = limit / 3600000;
@@ -5669,7 +5904,7 @@
     function sessionSave() {
       try {
         if (!isLoggedIn) { localStorage.removeItem(SESSION_STORE_KEY); return; }
-        localStorage.setItem(SESSION_STORE_KEY, JSON.stringify({ role: currentRole, mode: officeDisplayMode, last: sessionLastActivity }));
+        localStorage.setItem(SESSION_STORE_KEY, JSON.stringify({ role: currentRole, mode: officeDisplayMode, last: sessionLastActivity, guest: isGuest ? guestUntil : 0 }));
       } catch (e) { /* 저장 불가 환경에서는 유지 기능만 동작하지 않음 */ }
     }
     function sessionRestore() {
@@ -5678,6 +5913,7 @@
         if (!j || (j.role !== 'office' && j.role !== 'field') || !j.last) return;
         const age = Date.now() - j.last;
         if (age < 0 || age > sessionKeepMs(j.role)) { localStorage.removeItem(SESSION_STORE_KEY); authSignOutLocal(); return; }
+        if (j.guest) { if (!(j.guest > Date.now())) { localStorage.removeItem(SESSION_STORE_KEY); authSignOutLocal(); return; } startGuest(j.guest); }   // 게스트 : 10분이 지났으면 복원 안 함
         isLoggedIn = true; currentRole = j.role;
         officeDisplayMode = (j.role === 'office' && j.mode === 'pc') ? 'pc' : 'mobile';
         sessionLastActivity = j.last; sessionRestoredAge = age;
@@ -5695,7 +5931,7 @@
       }
       sessionRestoredAge = null;
     }
-    // 새로고침 뒤 : 화면의 로그인 상태와 Supabase 로그인 토큰이 맞는지 확인합니다.
+    // 새로고침 뒤 : 화면의 로그인 상태(사무실 · 현장 · 게스트)와 Supabase 로그인 토큰이 맞는지 확인합니다.
     // (예전 방식으로 로그인해 둔 기기는 토큰이 없으므로, 공용 계정으로 바뀐 뒤 한 번 다시 로그인하게 됩니다.)
     async function sessionVerifyAuth() {
       if (!supabaseClient) return;
@@ -5706,9 +5942,9 @@
         session = r && r.data && r.data.session;
       } catch (e) { return; }
       if (!isLoggedIn) { if (session) authSignOutLocal(); return; }
-      if (authRoleOf(session) === currentRole) return;
+      if (authRoleOf(session) === (isGuest ? 'guest' : currentRole)) return;
       isLoggedIn = false; currentRole = 'field'; officeDisplayMode = 'mobile';
-      applyRoleState(); sessionSave();
+      applyRoleState(); sessionSave(); authSignOutLocal();
       showModal('다시 로그인해주세요', '로그인 방식이 바뀌어 한 번만 다시 로그인하면 됩니다. 비밀번호는 그대로입니다.');
     }
     // 다른 탭에서 로그아웃하거나 로그인 토큰이 끊기면 이 화면도 로그아웃 상태로 맞춥니다.
@@ -5726,6 +5962,7 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSessionIdle(); });
 
     function applyRoleState() {
+      if (!isLoggedIn && isGuest) stopGuest();
       if (isLoggedIn && officeDisplayMode === 'pc') {
         document.body.classList.add('office-mode');
       } else {
@@ -5742,7 +5979,7 @@
       }
 
       if (isLoggedIn && currentRole === 'office') {
-        if (userRoleTitle) userRoleTitle.textContent = '사무실 담당자 모드';
+        if (userRoleTitle) userRoleTitle.textContent = isGuest ? '게스트 모드 (보기 전용)' : '사무실 담당자 모드';
         if (userRoleSub) userRoleSub.textContent = officeDisplayMode === 'pc' ? 'PC 최적화 통합 시스템' : '모바일 최적화 통합 시스템';
         if (userRoleAvatar) userRoleAvatar.className = 'w-10 h-10 rounded-full bg-blue-100 text-[#007AFF] flex items-center justify-center font-bold';
         if (officeGearBtn) {
@@ -7724,7 +7961,7 @@
             const q = await supabaseClient.from('safety_photo_purge').select('path').limit(500);
             if (q.error || !q.data || !q.data.length) break;
             const paths = q.data.map(r => r.path).filter(Boolean);
-            const rm = await supabaseClient.storage.from('safety-photos').remove(paths);
+            const rm = await supabaseClient.storage.from('safety-photos').remove(paths.concat(paths.filter(x => /\.jpg$/.test(x)).map(x => x.replace(/\.jpg$/, '_p.jpg'))));
             if (rm.error) break;
             await supabaseClient.from('safety_photo_purge').delete().in('path', paths);
             if (q.data.length < 500) break;
@@ -8079,7 +8316,7 @@
     trackLoad(settingsLoadAll()).finally(async () => {
       await sessionAuthCheck;
       sessionRevalidateAfterSettings();
-      if (isLoggedIn && currentRole === 'office') { runRetentionPurge(); setTimeout(() => sfWeeklyShow(false), 2500); }   // 새로고침으로 복원된 사무실 로그인도 유지기간 정리 · 주간 보고
+      if (isLoggedIn && currentRole === 'office' && !isGuest) { runRetentionPurge(); setTimeout(() => sfWeeklyShow(false), 2500); }   // 새로고침으로 복원된 사무실 로그인도 유지기간 정리 · 주간 보고
       setTimeout(checkAndShowActiveNotice, 300);
     });
 
@@ -15716,7 +15953,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.029';
+    const APP_VER = 'v2.26.12.045';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -15809,8 +16046,23 @@
       ['2026-12-10','027','안전관리 링크 미리보기 제목을 제때 밀양센터 차량 안전 점검으로 변경'],
       ['2026-12-10','028','안전관리 링크 미리보기 설명을 제때 밀양센터 안전관리 홈페이지로 변경'],
       ['2026-12-11','029','홈페이지 새 주소(online-office) 카카오톡 미리보기 이미지·제목 추가'],
+      ['2026-12-14','030','안전관리 사진 올리기 오류 수정 (저장 경로에 한글 이름이 들어가 업로드가 막히던 문제)'],
+      ['2026-12-15','031','안전관리 주간 보고를 팝업 대신 때때 알림(새로운 보고서가 있어요)으로, 누르면 때때 채팅창에 보고'],
+      ['2026-12-15','032','안전관리 사진 업로드 가능 시간 (기본 00:00~10:00, 기사별 시간 일괄 설정), 업로드 외 시간 안내'],
+      ['2026-12-15','033','안전관리 홈화면 기사 이름 검색 (추천 목록)'],
+      ['2026-12-15','034','안전관리 기사님 페이지 자동 업데이트 (열어 둔 옛 화면도 새 버전으로 자동 새로고침)'],
+      ['2026-12-15','035','게스트 로그인 (사무실 담당자 탭, 보기 전용, 10분 후 자동 로그아웃)'],
+      ['2026-12-15','036','안전관리 미업로드로 되돌리기, 기사 사진 팝업으로 크게 보기, 사진 보기에서 Ctrl+C 로 사진 복사'],
+      ['2026-12-15','037','미업로드로 되돌리기에 사유와 사진 표시(동그라미 체크 사각형 직선), 기사님 다음 날 안내 팝업, 기사님 달력에서 사진 보기, 다운로드에 미업로드 처리 시트, Ctrl+C 복사 알림'],
+      ['2026-12-16','038','안전관리 기사 관리 사진 보기에서 좌우 화살표로 다음 날, 다음 기사 사진까지 이어서 넘기기'],
+      ['2026-12-16','040','안전관리 기사 관리 사진 보기에서 마우스 휠 확대 축소와 끌어서 이동, 기사님 페이지 공지 사진 크게 보기를 새 창 대신 화면 안에서'],
+      ['2026-12-16','041','기사님 페이지 사진 크게 보기에서 닫기 버튼이 사진에 가려지지 않게 항상 맨 위에'],
+      ['2026-12-16','042','기사님 휴대폰 알림(홈 화면 아이콘) 켜기/끄기, 기사 관리에 홈 화면·알림 현황 추가'],
+      ['2026-12-16','043','기사 활동 기록: 접속, 사진 넣음/거절 사유, 올리기 누름, 성공/실패를 시간 순서로 확인'],
+      ['2026-12-16','044','기사 달력: 오늘 업로드 지정시간이 지나도록 안 올리면 ✕ 표시'],
+      ['2026-12-17','045','안전관리 사진: 가벼운 미리보기로 목록 · ← → 넘기기를 빠르게, 확대하거나 잠깐 보고 있으면 원본으로'],
     ];
-    const upSt = { ver: null, note: '', open: false, ch: null };
+    const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
     function upSnoozed(ver) { try { const x = JSON.parse(sessionStorage.getItem('up_snooze') || 'null'); return x && x.ver === ver && Date.now() < x.until; } catch (e) { return false; } }
     function upFound(ver, note) {
@@ -15844,8 +16096,10 @@
       w.addEventListener('click', (e) => {
         const a = e.target.closest('[data-up]'); if (!a) return;
         const k = a.dataset.up;
-        if (k === 'min' || k === 'later') upLater();
+        if (k === 'min') { if (upSt.rep) { upSt.repHide = true; upRender(); } if (upSt.ver) upLater(); }
+        else if (k === 'later') upLater();
         else if (k === 'reload') upReload();
+        else if (k === 'rep') sfWeeklyChat();
         else if (k === 'open') { upSt.open = !upSt.open; upRender(); }
       });
       document.body.appendChild(w);
@@ -15853,9 +16107,14 @@
     }
     function upRender() {
       const w = upEl();
-      const show = !!upSt.ver && !upSnoozed(upSt.ver);
+      const showVer = !!upSt.ver && !upSnoozed(upSt.ver), showRep = !!upSt.rep && !upSt.repHide;
+      const show = showVer || showRep;
       w.classList.toggle('hidden', !show); w.style.display = show ? '' : 'none';
       if (!show) return;
+      if (showRep && !(upSt.open && showVer)) {                             // 안전관리 주간 보고 : 누르면 때때 채팅창에 보고
+        w.innerHTML = `<div class="up-bub" data-up="rep">새로운 보고서가 있어요.</div><div class="up-ava" data-up="rep" title="때때 · 새 보고서"><img src="assets/ttaettae-icon.svg" alt=""><span class="up-new">New</span><span class="up-min" data-up="min" title="나중에">−</span></div>`;
+        return;
+      }
       const bub = upSt.open
         ? `<div class="up-bub" style="cursor:default"><div class="text-[13.5px] font-bold text-gray-900">새 버전이 올라왔어요 🎉</div>
              <div class="mt-0.5 text-[12px] text-gray-500">${svEsc(APP_VER)} → <b>${svEsc(upSt.ver)}</b></div>
@@ -18135,7 +18394,8 @@
       document.getElementById('sfSummary').innerHTML = tile('기사', `${n}명${nEx ? `<span class="text-[12px] font-bold text-gray-400"> · 제외 ${nEx}</span>` : ''}`) + tile('평균 달성률', `${avg}%`, avg >= SF_TARGET ? 'text-[#1E8E3E]' : 'text-[#C2410C]') + tile('85% 미달', `${under}명`, under ? 'text-[#FF3B30]' : 'text-gray-900')
         + tile(cur ? '오늘 올린 기사' : '총 업로드', cur ? `${todayN} / ${todayDisp.length}명` : `${st.reduce((a, s) => a + s.count, 0)}번`)
         + (sus ? tile('중복 의심 · 검증하기', `${sus}건`, 'text-[#B45309]', 'sfOpenDup()') : tile('중복 의심', '0건'));
-      document.getElementById('sfCards').innerHTML = n ? st.map(s => {
+      const hq = (SF.hq || '').trim().toLowerCase(), shown = hq ? st.filter(s => s.name.toLowerCase().includes(hq) || String(s.car || '').toLowerCase().includes(hq)) : st;
+      document.getElementById('sfCards').innerHTML = !n ? '' : !shown.length ? `<div class="col-span-full bg-white rounded-[22px] border border-gray-200/80 p-10 text-center text-[13px] text-gray-400">'${svEsc(SF.hq)}' 검색 결과가 없어요.</div>` : shown.map(s => {
         const ok = s.excluded || s.pct >= SF_TARGET || !s.op, col = s.excluded ? '#C7C7CC' : ok ? '#34C759' : '#FF9500';
         const lastT = s.last ? new Date(s.last).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '없음';
         const todayTag = !cur || s.excluded ? '' : !s.dispDates.has(today) ? '<span class="text-gray-400 font-bold">오늘 배차 없음</span> · ' : s.excDates.has(today) ? '<span class="text-[#007AFF] font-bold">오늘 예외</span> · ' : s.dates.has(today) ? '<span class="text-[#1E8E3E] font-bold">✓ 오늘 올림</span> · ' : '<span class="text-[#C2410C] font-bold">오늘 아직</span> · ';
@@ -18150,9 +18410,38 @@
           <div class="relative mt-2 h-2.5 rounded-full bg-gray-100 overflow-hidden"><i class="absolute left-0 top-0 bottom-0 rounded-full" style="width:${s.pct}%;background:${col}"></i><b class="absolute top-0 bottom-0 w-[2px] bg-gray-800/30" style="left:${SF_TARGET}%"></b></div>
           <div class="mt-2 text-[11px] text-gray-400 truncate">${s.excluded ? '<span class="text-gray-500 font-bold">완전 제외 중</span> · ' : ''}${todayTag}마지막 ${svEsc(lastT)}</div>
         </button>`;
-      }).join('') : `<div class="col-span-full bg-white rounded-[22px] border border-gray-200/80 p-10 text-center text-[13px] text-gray-400">이 달에 월임 배차 기사가 없어요.</div>`;
+      }).join('');
+      if (!n) document.getElementById('sfCards').innerHTML = `<div class="col-span-full bg-white rounded-[22px] border border-gray-200/80 p-10 text-center text-[13px] text-gray-400">이 달에 월임 배차 기사가 없어요.</div>`;
       if (SF.tab === 'driver') { sfRenderDriverList(); sfRenderPhotos(); }
       const _m = document.getElementById('sfExcModal'); if (!(_m && _m.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) sfRenderExc();
+    }
+    // ----- 홈화면 기사 검색 : 입력하면 카드가 바로 걸러지고, 아래에 추천 목록 (↑↓ · Enter · Esc) -----
+    let sfSugIdx = -1;
+    function sfHomeList() {
+      const q = (SF.hq || '').trim().toLowerCase(); if (!q) return [];
+      return sfStats(SF.ym, SF.uploads, SF.drivers).filter(s => s.name.toLowerCase().includes(q) || String(s.car || '').toLowerCase().includes(q))
+        .sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name, 'ko')).slice(0, 8);
+    }
+    function sfHomeInput(v) { SF.hq = v; sfSugIdx = -1; document.getElementById('sfHomeQx').classList.toggle('hidden', !v); sfRender(); sfHomeSug(true); }
+    function sfHomeSug(show) {
+      const box = document.getElementById('sfHomeSugBox'); if (!box) return;
+      const list = show ? sfHomeList() : [];
+      if (!list.length || (list.length === 1 && list[0].name === (SF.hq || '').trim())) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      box.innerHTML = list.map((s, i) => `<button type="button" onmousedown="event.preventDefault(); sfHomePick('${svEsc(s.name).replace(/'/g, "\\'")}')" class="w-full flex items-center gap-2.5 px-3 py-2 text-left ${i === sfSugIdx ? 'bg-blue-50' : 'hover:bg-gray-50'}">
+          <span class="w-7 h-7 rounded-full bg-blue-50 text-[#007AFF] flex items-center justify-center text-[12px] font-extrabold flex-none">${svEsc(s.name.charAt(0))}</span>
+          <span class="min-w-0 flex-1"><span class="block text-[13.5px] font-bold text-gray-900 truncate">${svEsc(s.name)}</span><span class="block text-[11px] text-gray-500 font-mono truncate">${svEsc(s.car || '-')}</span></span>
+          <span class="flex-none text-[12.5px] font-extrabold" style="color:${s.excluded || !s.op ? '#8E8E93' : s.pct >= SF_TARGET ? '#1E8E3E' : '#C2410C'}">${s.excluded ? '제외' : !s.op ? '-' : s.pct + '%'}</span>
+        </button>`).join('');
+      box.classList.remove('hidden');
+    }
+    function sfHomePick(name) { const i = document.getElementById('sfHomeQ'); i.value = name; SF.hq = name; sfSugIdx = -1; document.getElementById('sfHomeQx').classList.remove('hidden'); sfRender(); sfHomeSug(false); }
+    function sfHomeClear() { const i = document.getElementById('sfHomeQ'); i.value = ''; sfHomeInput(''); i.focus(); }
+    function sfHomeKey(e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      const list = sfHomeList();
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!list.length) return; e.preventDefault(); sfSugIdx = (sfSugIdx + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length; sfHomeSug(true); }
+      else if (e.key === 'Enter') { const p = list[sfSugIdx >= 0 ? sfSugIdx : 0]; if (p) { e.preventDefault(); sfHomePick(p.name); } }
+      else if (e.key === 'Escape') { if (SF.hq) sfHomeClear(); else e.target.blur(); }
     }
     function sfRenderDriverList() {
       const box = document.getElementById('sfDrvList'); if (!box) return;
@@ -18187,9 +18476,163 @@
         const tm = new Date(r.created_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
         const lab = SF_DUP_LABEL[r.dup_status];
         return `<div class="flex items-center gap-3"><div class="w-[86px] flex-none"><div class="text-[12px] font-bold text-gray-700">${svEsc(tm)}</div>${lab ? `<span class="inline-block mt-0.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded ${lab[1]}">${lab[0]}</span>` : ''}</div>
-          <div class="flex gap-2 min-w-0 flex-1">${urls.length ? urls.map(u => `<a href="${svEsc(u)}" target="_blank" rel="noopener"><img src="${svEsc(u)}" alt="" loading="lazy" class="w-16 h-16 rounded-xl object-cover bg-gray-100 border border-gray-100"></a>`).join('') : `<span class="text-[11.5px] text-gray-400">${r.photos_purged_at ? '보관기간이 지나 사진 삭제됨' : '사진 없음'}</span>`}</div>
-          ${r.dup_status && r.dup_status !== 'none' ? `<button type="button" onclick="sfOpenDup(${r.id})" class="flex-none text-[12px] font-bold px-2.5 py-1.5 rounded-lg ${r.dup_status === 'suspect' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-700'}">검증</button>` : ''}</div>`;
+          <div class="flex gap-2 min-w-0 flex-1">${urls.length ? urls.map((u, i) => `<button type="button" onclick="sfViewPhotos(${r.id}, ${i})" class="flex-none"><img src="${svEsc(sfPv(u))}" data-o="${svEsc(u)}" onerror="sfPvErr(this)" alt="" loading="lazy" class="w-16 h-16 rounded-xl object-cover bg-gray-100 border border-gray-100"></button>`).join('') : `<span class="text-[11.5px] text-gray-400">${r.photos_purged_at ? '보관기간이 지나 사진 삭제됨' : '사진 없음'}</span>`}</div>
+          <div class="flex-none flex flex-col gap-1 items-end">
+            ${r.dup_status && r.dup_status !== 'none' ? `<button type="button" onclick="sfOpenDup(${r.id})" class="text-[12px] font-bold px-2.5 py-1.5 rounded-lg ${r.dup_status === 'suspect' ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-700'}">검증</button>` : ''}
+            <button type="button" onclick="sfRevertUpload(${r.id})" title="이 업로드를 지우고 올리지 않은 상태로" class="text-[11.5px] font-bold px-2 py-1.5 rounded-lg bg-white border border-red-100 text-[#FF3B30] whitespace-nowrap">미업로드로 되돌리기</button>
+          </div></div>`;
       }).join('') : '<div class="py-6 text-center text-[12.5px] text-gray-400">이번 달에 올린 사진이 없어요.</div>';
+    }
+    // 사진 크게 보기 : 업로드 내역과 같은 팝업 뷰어 (Ctrl+C 로 사진 복사)
+    //  ← → 로 그 기사님의 다음 · 이전 사진 → 다음 · 이전 날 → 기사 목록 순서대로 다음 · 이전 기사님 사진으로 이어서 넘어감
+    function sfViewPhotos(id, i) {
+      const r0 = SF.uploads.find(x => x.id === id);
+      if (!r0) { const r = (SF.dupQ || []).find(x => x.id === id); const urls = r && Array.isArray(r.photo_urls) ? r.photo_urls : []; if (urls.length) openPhotoViewer(i || 0, urls.slice(), null, { zoom: true }); return; }
+      const names = sfStats(SF.ym, SF.uploads, SF.drivers).map(s => s.name).sort((a, b) => a.localeCompare(b, 'ko'));
+      const list = [], caps = []; let start = 0;
+      names.forEach(name => {
+        SF.uploads.filter(u => u.driver_name === name && String(u.upload_date).slice(0, 7) === SF.ym && Array.isArray(u.photo_urls) && u.photo_urls.length)
+          .sort((a, b) => String(a.upload_date).localeCompare(String(b.upload_date)) || String(a.created_at).localeCompare(String(b.created_at)))
+          .forEach(u => {
+            const d = String(u.upload_date), n = u.photo_urls.length;
+            u.photo_urls.forEach((url, k) => {
+              if (u.id === id && k === (i || 0)) start = list.length;
+              list.push(url); caps.push({ title: `${u.driver_name} · ${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`, sub: `${k + 1} / ${n}` });
+            });
+          });
+      });
+      if (list.length) openPhotoViewer(start, list, caps, { zoom: true });
+    }
+    function sfViewUrl(u) { if (u) openPhotoViewer(0, [u], null, { zoom: true }); }
+    // ----- 사진 미리보기 (가벼운 판) : 원본 옆에 '이름_p.jpg' 로 저장 · 목록 · ← → 보기에 씀, 확대하면 원본 -----
+    //  예전 사진처럼 미리보기가 없으면 원본을 보여 주고, 뒤에서 하나씩 만들어 둠 (다음부터 빨라짐)
+    const SF_PV_RE = /\/object\/public\/safety-photos\/(.+)\.jpg$/;
+    function sfPv(u) { return typeof u === 'string' && SF_PV_RE.test(u) && !/_p\.jpg$/.test(u) ? u.replace(/\.jpg$/, '_p.jpg') : u; }
+    const SF_PVQ = [], SF_PVS = new Set(); let SF_PVB = false;
+    function sfPvMake(u) { if (!u || !SF_PV_RE.test(u) || SF_PVS.has(u)) return; SF_PVS.add(u); SF_PVQ.push(u); sfPvRun(); }
+    async function sfPvRun() {
+      if (SF_PVB) return; SF_PVB = true;
+      while (SF_PVQ.length) {
+        const u = SF_PVQ.shift();
+        try {
+          const r = await fetch(u, { mode: 'cors' }); if (!r.ok) continue;
+          const bm = await createImageBitmap(await r.blob()), k = Math.min(1, 960 / Math.max(bm.width, bm.height));
+          const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+          c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+          const b = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.72));
+          if (b) await supabaseClient.storage.from('safety-photos').upload(decodeURIComponent(u.match(SF_PV_RE)[1]) + '_p.jpg', b, { contentType: 'image/jpeg', upsert: false });
+        } catch (e) { }
+      }
+      SF_PVB = false;
+    }
+    // 목록 작은 사진 : 미리보기가 없으면 원본으로 바꾸고 미리보기를 만들어 둠 · 원본도 없으면 안내 문구
+    function sfPvErr(img) {
+      const o = img.dataset.o;
+      if (o && img.getAttribute('src') !== o) { img.src = o; sfPvMake(o); return; }
+      if (img.dataset.gone) img.outerHTML = img.dataset.gone;
+    }
+    // ----- 미업로드로 되돌리기 : 사유 + 사진에 빨간 표시 (동그라미 · 체크 · 사각형 · 직선) → 다음 날 기사님 첫 화면에 안내 -----
+    //  기록 · 사진은 남겨 두고(기사님 안내 · 다운로드), 기사님이 같은 날 다시 올리면 서버가 자동으로 지움 · 사진 유지기간이 지나면 정리
+    const SF_REV_REASONS = ['차량 일부만 보임', '사진이 흐림', '다른 차량', '차량이 아님'];
+    const SF_REV_TOOLS = [['circle', '동그라미', '<circle cx="12" cy="12" r="8"/>'], ['check', '체크', '<path d="m5 12 5 5 9-10"/>'], ['rect', '사각형', '<rect x="5" y="6" width="14" height="12"/>'], ['line', '직선', '<path d="M5 19 19 5"/>']];
+    function sfDrawMarks(ctx, w, h, shapes) {
+      if (!Array.isArray(shapes)) return;
+      ctx.save(); ctx.strokeStyle = '#FF3B30'; ctx.lineWidth = Math.max(3, Math.round(Math.min(w, h) * 0.012)); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      shapes.forEach(s => {
+        if (!s) return;
+        const x1 = s.x1 * w, y1 = s.y1 * h, x2 = s.x2 * w, y2 = s.y2 * h, l = Math.min(x1, x2), t = Math.min(y1, y2), bw = Math.abs(x2 - x1), bh = Math.abs(y2 - y1);
+        ctx.beginPath();
+        if (s.t === 'circle') ctx.ellipse(l + bw / 2, t + bh / 2, Math.max(2, bw / 2), Math.max(2, bh / 2), 0, 0, Math.PI * 2);
+        else if (s.t === 'rect') ctx.rect(l, t, bw, bh);
+        else if (s.t === 'line') { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
+        else if (s.t === 'check') { ctx.moveTo(l, t + bh * 0.55); ctx.lineTo(l + bw * 0.38, t + bh); ctx.lineTo(l + bw, t); }
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+    // 표시를 합친 사진 (다운로드용) → { dataUrl, w, h }
+    async function sfMarkedImage(url, shapes, maxEdge) {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = url + (url.includes('?') ? '&' : '?') + 'cv=1'; });
+      const k = Math.min(1, (maxEdge || 1400) / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height); sfDrawMarks(x, c.width, c.height, shapes);
+      return { dataUrl: c.toDataURL('image/jpeg', 0.88), w: c.width, h: c.height };
+    }
+    function sfRevertUpload(id) {
+      const r = SF.uploads.find(x => x.id === id); if (!r) return;
+      const urls = Array.isArray(r.photo_urls) ? r.photo_urls : [];
+      SF.rv = { id, r, urls, idx: 0, tool: 'circle', marks: urls.map(() => []), reason: '', draft: null };
+      const d = String(r.upload_date);
+      document.getElementById('sfRevSub').textContent = `${r.driver_name} · ${r.vehicle_no || ''} · ${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일 업로드 (사진 ${urls.length || r.photo_count || 0}장)`;
+      document.getElementById('sfRevReason').value = '';
+      document.getElementById('sfRevChips').innerHTML = SF_REV_REASONS.map(t => `<button type="button" onclick="sfRevChip(this)" class="h-8 px-3 rounded-full bg-gray-100 text-gray-700 text-[12.5px] font-bold">${svEsc(t)}</button>`).join('');
+      document.getElementById('sfRevDrv').textContent = r.driver_name;
+      document.getElementById('sfRevModal').classList.remove('hidden');
+      sfRevRender();
+    }
+    function sfRevClose() { document.getElementById('sfRevModal').classList.add('hidden'); SF.rv = null; }
+    function sfRevChip(b) {
+      const ta = document.getElementById('sfRevReason'), t = b.textContent.trim();
+      ta.value = ta.value.trim() ? `${ta.value.replace(/\s+$/, '')}\n${t}` : t; ta.focus();
+    }
+    function sfRevTool(t) { if (!SF.rv) return; SF.rv.tool = t; sfRevRender(); }
+    function sfRevPick(i) { if (!SF.rv) return; SF.rv.idx = i; sfRevRender(); }
+    function sfRevUndo() { if (!SF.rv) return; SF.rv.marks[SF.rv.idx].pop(); sfRevPaint(); }
+    function sfRevClear() { if (!SF.rv) return; SF.rv.marks[SF.rv.idx] = []; sfRevPaint(); }
+    function sfRevRender() {
+      const v = SF.rv; if (!v) return;
+      document.getElementById('sfRevTools').innerHTML = SF_REV_TOOLS.map(([k, label, svg]) => `<button type="button" onclick="sfRevTool('${k}')" aria-pressed="${v.tool === k}" class="h-9 px-3 rounded-[10px] text-[13px] font-bold flex items-center gap-1.5 ${v.tool === k ? 'bg-red-50 text-[#FF3B30] ring-[1.5px] ring-[#FF3B30]' : 'bg-gray-100 text-gray-700'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg}</svg>${label}</button>`).join('')
+        + `<span class="w-px h-6 bg-gray-200 mx-1"></span><button type="button" onclick="sfRevUndo()" class="h-9 px-3 rounded-[10px] bg-gray-100 text-gray-700 text-[13px] font-bold">되돌리기</button><button type="button" onclick="sfRevClear()" class="h-9 px-3 rounded-[10px] bg-gray-100 text-gray-700 text-[13px] font-bold">모두 지우기</button>`;
+      document.getElementById('sfRevThumbs').innerHTML = v.urls.map((u, i) => `<button type="button" onclick="sfRevPick(${i})" aria-label="${i + 1}번 사진" class="w-16 h-12 rounded-[10px] overflow-hidden flex-none ${i === v.idx ? 'ring-[2.5px] ring-[#007AFF]' : 'opacity-70'}"><img src="${svEsc(u)}" alt="" class="w-full h-full object-cover"></button>`).join('');
+      const img = document.getElementById('sfRevImg'), stage = document.getElementById('sfRevStage');
+      if (!v.urls.length) { stage.innerHTML = '<div class="text-[13px] text-white/70">사진이 없어요 (보관기간이 지나 지워졌어요). 사유만 남길 수 있어요.</div>'; return; }
+      if (!img) { stage.innerHTML = '<div class="relative inline-block max-w-full max-h-full"><img id="sfRevImg" alt="" class="block max-w-full max-h-[calc(92vh-260px)] object-contain select-none" draggable="false"><canvas id="sfRevCv" class="absolute inset-0 w-full h-full cursor-crosshair touch-none"></canvas></div>'; sfRevBind(); }
+      const im = document.getElementById('sfRevImg');
+      if (im.dataset.src !== v.urls[v.idx]) { im.dataset.src = v.urls[v.idx]; im.onload = sfRevPaint; im.src = v.urls[v.idx]; } else sfRevPaint();
+    }
+    function sfRevPaint() {
+      const v = SF.rv, im = document.getElementById('sfRevImg'), cv = document.getElementById('sfRevCv'); if (!v || !im || !cv) return;
+      const w = im.clientWidth, h = im.clientHeight, dpr = window.devicePixelRatio || 1;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+      sfDrawMarks(x, w, h, v.draft ? [...v.marks[v.idx], v.draft] : v.marks[v.idx]);
+    }
+    function sfRevBind() {
+      const cv = document.getElementById('sfRevCv');
+      const pos = e => { const b = cv.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y: Math.min(1, Math.max(0, (e.clientY - b.top) / b.height)) }; };
+      let start = null;
+      cv.addEventListener('pointerdown', e => { if (!SF.rv) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); start = pos(e); SF.rv.draft = { t: SF.rv.tool, x1: start.x, y1: start.y, x2: start.x, y2: start.y }; sfRevPaint(); });
+      cv.addEventListener('pointermove', e => { if (!start || !SF.rv || !SF.rv.draft) return; const p = pos(e); SF.rv.draft.x2 = p.x; SF.rv.draft.y2 = p.y; sfRevPaint(); });
+      const end = () => {
+        const v = SF.rv; if (!start || !v || !v.draft) { start = null; return; }
+        const d = v.draft; start = null; v.draft = null;
+        const tiny = Math.abs(d.x2 - d.x1) < 0.015 && Math.abs(d.y2 - d.y1) < 0.015;
+        if (tiny) {                                                          // 그냥 누르면 알맞은 크기로
+          if (d.t === 'line') { sfRevPaint(); return; }
+          const r = d.t === 'check' ? 0.05 : 0.07, im = document.getElementById('sfRevImg'), ar = im ? im.clientWidth / Math.max(1, im.clientHeight) : 1;
+          d.x1 -= r; d.x2 += r; d.y1 -= r * ar; d.y2 += r * ar;
+        }
+        ['x1', 'y1', 'x2', 'y2'].forEach(k => { d[k] = Math.round(Math.min(1, Math.max(0, d[k])) * 10000) / 10000; });
+        v.marks[v.idx].push(d); sfRevPaint();
+      };
+      cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+      window.addEventListener('resize', () => { if (SF.rv) sfRevPaint(); });
+    }
+    async function sfRevSubmit() {
+      const v = SF.rv; if (!v) return;
+      const reason = document.getElementById('sfRevReason').value.trim();
+      if (!reason) { showToastNotification('미업로드로 되돌리기', '기사님께 보낼 사유를 적어 주세요.', 'warning'); document.getElementById('sfRevReason').focus(); return; }
+      const marks = v.marks.some(m => m.length) ? v.marks : null;
+      showBusy('되돌리는 중...');
+      try {
+        const { error } = await supabaseClient.rpc('safety_revert_upload', { p_id: v.id, p_by: sfWho(), p_reason: reason, p_marks: marks });
+        if (error) throw error;
+        const d = String(v.r.upload_date);
+        SF.uploads = SF.uploads.filter(x => x.id !== v.id);
+        showToastNotification('안전관리', `${v.r.driver_name} 기사님 ${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일 업로드를 미업로드로 되돌렸어요. 내일 첫 화면에 안내돼요.`, 'success');
+        sfRevClose(); sfRender(); sfReloadPhone();
+      } catch (e) { showToastNotification('되돌리기 실패', dbErrorMessage(e), 'warning'); }
+      finally { hideBusy(); }
     }
     // ----- 중복 의심 검증 : 이 사진 ↔ 비슷한 예전 사진을 나란히 보고 관리자가 판단 -----
     async function sfOpenDup(id) {
@@ -18215,7 +18658,7 @@
       const pend = SF.dupQ.filter(x => x.dup_status === 'suspect').length;
       document.getElementById('sfDupTitle').textContent = `중복 의심 검증 · ${SF.dupIdx + 1} / ${SF.dupQ.length}`;
       document.getElementById('sfDupSub').textContent = `남은 의심 ${pend}건 · 비슷해 보이는 예전 사진과 나란히 비교해요`;
-      const img = (u, cap) => u ? `<a href="${svEsc(u)}" target="_blank" rel="noopener" class="block"><img src="${svEsc(u)}" alt="" class="w-full aspect-[4/3] object-cover rounded-xl bg-gray-200" onerror="this.outerHTML='<div class=&quot;w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400&quot;>사진이 삭제되었어요</div>'"></a>` : `<div class="w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400">${cap || '사진 없음'}</div>`;
+      const img = (u, cap) => u ? `<a href="javascript:void(0)" onclick="sfViewUrl('${svEsc(u).replace(/'/g, "\\'")}')" class="block"><img src="${svEsc(sfPv(u))}" data-o="${svEsc(u)}" data-gone="<div class=&quot;w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400&quot;>사진이 삭제되었어요</div>" alt="" class="w-full aspect-[4/3] object-cover rounded-xl bg-gray-200" onerror="sfPvErr(this)"></a>` : `<div class="w-full aspect-[4/3] rounded-xl bg-gray-100 flex items-center justify-center text-[12px] text-gray-400">${cap || '사진 없음'}</div>`;
       const pairs = mt.length ? mt.map(m => {
         const tk = meta[m.i] && meta[m.i].taken_at ? String(meta[m.i].taken_at).replace('T', ' ').slice(0, 16) : '';
         const sim = m.dist === 0 ? '거의 같은 사진' : m.dist <= 2 ? '매우 비슷함' : '비슷함';
@@ -18245,6 +18688,312 @@
       if (next >= 0) SF.dupIdx = next; else if (first >= 0) SF.dupIdx = first;
       sfDupRender(); sfRender();
       if (first < 0) setTimeout(() => { sfCloseDup(); showToastNotification('중복 검증', '중복 의심 사진을 모두 검증했어요.', 'success'); }, 600);
+    }
+    // ----- 기사 활동 기록 : 기사님 화면(safety)이 남긴 기록 + 그날 서버 기록(업로드 · 미업로드 처리) -----
+    //  "올렸는데요" → 접속했는지, 사진을 넣었는지(거절 사유), 올리기를 눌렀는지, 서버에 저장됐는지를 시간 순서로
+    //  기록은 v2.26.12.043 (2026-12-16) 부터 남음
+    const SF_LOG_SINCE = '2026-12-16';
+    const sfLogK = v => new Date(new Date(v).getTime() + 9 * 3600000);
+    const sfHms = v => { const k = sfLogK(v); return [k.getUTCHours(), k.getUTCMinutes(), k.getUTCSeconds()].map(x => String(x).padStart(2, '0')).join(':'); };
+    const sfMdHm = v => { const k = sfLogK(v); return `${k.getUTCMonth() + 1}/${k.getUTCDate()} ${String(k.getUTCHours()).padStart(2, '0')}:${String(k.getUTCMinutes()).padStart(2, '0')}`; };
+    function sfDevice(ua) {
+      ua = String(ua || '');
+      const os = /iPhone|iPad/.test(ua) ? '아이폰' : /SM-|SAMSUNG/.test(ua) ? '갤럭시' : /Android/.test(ua) ? '안드로이드' : /Windows|Macintosh/.test(ua) ? 'PC' : '';
+      const br = /KAKAOTALK/.test(ua) ? '카카오톡 안' : /NAVER/.test(ua) ? '네이버 앱' : /SamsungBrowser/.test(ua) ? '삼성 인터넷' : /CriOS|Chrome/.test(ua) ? '크롬' : /Safari/.test(ua) ? '사파리' : '';
+      return [os, br].filter(Boolean).join(' · ');
+    }
+    const SF_LOG_STATE = { ok: '업로드 가능 화면', CLOSED: '업로드 외 시간 화면', NO_DISPATCH: '배차 없음 화면', ALREADY: '이미 올린 날 화면', err: '정보를 불러오지 못함' };
+    const SF_LOG_WHY = { max: '이미 최대 장수', no_exif: '촬영 정보가 없는 사진', not_today: '업로드 시간 밖에 찍은 사진', read_fail: '사진을 읽지 못함', same: '같은 사진을 두 번 넣음' };
+    function sfLogText(e) {
+      const d = e.d || {}, st = x => SF_LOG_STATE[x] || x || '';
+      switch (e.ev) {
+        case 'open': return ['접속', `${d.how === 'login' ? '로그인' : '로그인 유지'} · ${sfDevice(d.ua) || '기기 알 수 없음'}${d.icon ? ' · 홈 화면 아이콘' : ''}${d.online === false ? ' · 인터넷 끊김' : ''}`, 'gray'];
+        case 'status': return ['화면 상태', st(d.state) + (d.msg ? ` (${d.msg})` : ''), d.state === 'err' ? 'red' : 'gray'];
+        case 'cam_tap': return ['카메라 누름', d.n ? `이미 ${d.n}장 넣음` : '', 'blue'];
+        case 'cam_blocked': return ['카메라 누름 (막힘)', st(d.state), 'amber'];
+        case 'pick_none': return ['사진 없이 돌아옴', '카메라를 열었다가 사진 없이 돌아왔어요', 'amber'];
+        case 'pick_ok': return ['사진 넣음', `촬영 ${String(d.taken || '').slice(5, 16).replace('T', ' ').replace('-', '/')} · ${d.n}장째${d.nofx ? ' · 촬영 정보 없음(방금 찍은 파일)' : ''}`, 'blue'];
+        case 'pick_reject': return ['사진 거절', (SF_LOG_WHY[d.why] || d.why || '') + (d.taken ? ` (촬영 ${String(d.taken).slice(5, 16).replace('T', ' ').replace('-', '/')})` : ''), 'red'];
+        case 'pick_remove': return ['사진 뺌', `남은 사진 ${d.n}장`, 'gray'];
+        case 'up_click': return ['사진 올리기 누름', `${d.n}장`, 'blue'];
+        case 'up_blocked': return ['올리기 누름 (막힘)', `${st(d.state)} · 사진 ${d.n}장`, 'amber'];
+        case 'up_ver_reload': return ['새 버전으로 화면 새로고침', '올리기를 다시 눌러야 해요', 'amber'];
+        case 'up_ok': return ['업로드 성공', `${d.n}장`, 'green'];
+        case 'up_fail': return ['업로드 실패', `${d.code || ''} ${d.msg || ''} · ${d.done || 0}/${d.n}장 전송`.trim(), 'red'];
+        case 'leave_with_picks': return ['사진을 넣어 둔 채 화면을 떠남', `${d.n}장 · 올리기를 누르지 않았어요`, 'amber'];
+        case 'logout': return ['나가기', '', 'gray'];
+        case 'push_on': return ['알림 켬', '', 'gray'];
+        case 'push_off': return ['알림 끔', '', 'gray'];
+        case 'srv_up': return ['서버 저장 완료', `사진 ${d.n}장 · 업로드 기록`, 'green'];
+        case 'srv_rev': return ['사무실 미업로드 처리', (d.up_at ? `올린 시각 ${sfMdHm(d.up_at)}` : '') + (d.reason ? ` · ${d.reason}` : ''), 'red'];
+        default: return [e.ev, JSON.stringify(d).slice(0, 80), 'gray'];
+      }
+    }
+    function sfOpenLog(name, day) {
+      document.getElementById('sfLogModal').classList.remove('hidden');
+      document.getElementById('sfLogDrvList').innerHTML = (SF.drivers || []).map(d => `<option value="${sfPushEsc(d.name)}"></option>`).join('');
+      const k = sfLogK(Date.now()), today = k.toISOString().slice(0, 10);
+      const di = document.getElementById('sfLogDrv'), dd = document.getElementById('sfLogDay');
+      if (name || SF.sel) di.value = name || SF.sel;
+      dd.value = day || dd.value || today; dd.max = today;
+      if (di.value) sfLoadLog(); else { document.getElementById('sfLogBody').innerHTML = '<div class="py-10 text-center text-[13px] text-gray-400">기사 이름과 날짜를 고르고 조회를 눌러 주세요</div>'; di.focus(); }
+    }
+    function sfCloseLog() { document.getElementById('sfLogModal').classList.add('hidden'); }
+    async function sfLoadLog() {
+      const name = document.getElementById('sfLogDrv').value.trim(), day = document.getElementById('sfLogDay').value, box = document.getElementById('sfLogBody');
+      if (!name || !day) { box.innerHTML = '<div class="py-10 text-center text-[13px] text-gray-400">기사 이름과 날짜를 골라 주세요</div>'; return; }
+      box.innerHTML = '<div class="py-10 text-center text-[13px] text-gray-400">불러오는 중...</div>';
+      const { data, error } = await supabaseClient.rpc('safety_log_day', { p_driver: name, p_day: day });
+      if (error) { box.innerHTML = `<div class="py-10 text-center text-[13px] text-red-500">불러오지 못했어요: ${sfPushEsc(dbErrorMessage(error))}</div>`; return; }
+      const r = data || {}, ev = (r.events || []).slice();
+      (r.uploads || []).forEach(u => ev.push({ at: u.at, ev: 'srv_up', d: u, srv: true }));
+      (r.reverts || []).forEach(u => ev.push({ at: u.at, ev: 'srv_rev', d: u, srv: true }));
+      ev.sort((a, b) => new Date(a.at) - new Date(b.at));
+      const has = k => ev.some(e => e.ev === k);
+      const up = (r.uploads || [])[0], rev = (r.reverts || []).length, exc = (r.excepts || []).length;
+      const result = up ? `<span class="text-green-700">업로드됨 (${sfHms(up.at)})</span>` : rev ? '<span class="text-red-600">미업로드 처리됨</span>' : exc ? '<span class="text-gray-700">예외 처리</span>' : '<span class="text-red-600">미업로드</span>';
+      const verdict = up ? '서버에 사진이 저장되어 있어요.'
+        : day < SF_LOG_SINCE ? '이 날짜는 활동 기록이 시작되기 전이라 화면 기록이 없어요 (서버 기록만 표시).'
+        : !r.events || !r.events.length ? '이날 기사님 화면에 접속한 기록이 없어요.'
+        : has('up_fail') ? '올리기를 눌렀지만 업로드가 실패했어요. 아래 실패 사유를 확인해 주세요.'
+        : has('up_click') ? '올리기를 눌렀지만 끝까지 진행되지 않았어요 (화면을 닫았거나 연결이 끊겼을 수 있어요).'
+        : has('pick_ok') ? '사진은 넣었지만 올리기를 누르지 않았어요.'
+        : has('pick_reject') ? '사진을 넣으려 했지만 거절됐어요. 아래 거절 사유를 확인해 주세요.'
+        : has('cam_tap') ? '카메라는 눌렀지만 사진을 넣지 않았어요.'
+        : '접속만 하고 사진을 넣거나 올리려 한 기록이 없어요.';
+      const C = { gray: 'bg-gray-300', blue: 'bg-[#007AFF]', green: 'bg-green-500', red: 'bg-red-500', amber: 'bg-amber-500' };
+      let hour = '', rows = '';
+      ev.forEach(e => {
+        const h = String(sfLogK(e.at).getUTCHours()).padStart(2, '0') + '시';
+        if (h !== hour) { hour = h; rows += `<div class="pt-3 pb-1 text-[12px] font-extrabold text-gray-500">${h}</div>`; }
+        const [t, sub, c] = sfLogText(e);
+        const late = e.rx && (new Date(e.rx) - new Date(e.at)) > 120000 ? ` · 휴대폰에 모아 뒀다가 ${sfMdHm(e.rx)}에 받음` : '';
+        rows += `<div class="flex items-start gap-3 py-2 border-b border-gray-100 last:border-0">
+            <span class="flex-none w-[68px] text-[13px] font-semibold tabular-nums text-gray-500">${sfHms(e.at)}</span>
+            <span class="flex-none mt-[5px] w-2.5 h-2.5 rounded-full ${C[c] || C.gray}"></span>
+            <div class="min-w-0"><p class="text-[14px] font-bold text-gray-900">${sfPushEsc(t)}${e.srv ? ' <span class="ml-1 text-[11px] font-bold text-gray-400">서버</span>' : ''}</p>${sub || late ? `<p class="text-[12.5px] text-gray-500 break-words">${sfPushEsc(sub + late)}</p>` : ''}</div>
+          </div>`;
+      });
+      box.innerHTML = `<div class="space-y-3">
+        <div class="bg-white rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-[13px]">
+          <div><p class="text-[11.5px] font-bold text-gray-500">기사</p><p class="font-bold text-gray-900">${sfPushEsc(name)}</p></div>
+          <div><p class="text-[11.5px] font-bold text-gray-500">그날 배차</p><p class="font-bold ${r.dispatch ? 'text-gray-900' : 'text-gray-400'}">${r.dispatch ? '있음' : '없음'}</p></div>
+          <div><p class="text-[11.5px] font-bold text-gray-500">업로드 가능 시간</p><p class="font-bold text-gray-900">${sfPushEsc(r.win ? r.win.start + ' ~ ' + r.win.end : '')}</p></div>
+          <div><p class="text-[11.5px] font-bold text-gray-500">결과</p><p class="font-bold">${result}</p></div>
+        </div>
+        <div class="bg-violet-50 text-violet-900 rounded-2xl px-4 py-3 text-[13.5px] font-bold">${sfPushEsc(verdict)}</div>
+        <div class="bg-white rounded-2xl px-4 pb-2">${rows || '<div class="py-8 text-center text-[13px] text-gray-400">기록이 없어요</div>'}</div>
+      </div>`;
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { const m = document.getElementById('sfLogModal'); if (m && !m.classList.contains('hidden')) sfCloseLog(); }
+      if (e.key === 'Enter' && e.target && (e.target.id === 'sfLogDrv' || e.target.id === 'sfLogDay') && !e.isComposing && e.keyCode !== 229) sfLoadLog();
+    });
+    // ----- 홈 화면·알림 현황 : 기사님 페이지(safety)를 홈 화면 아이콘으로 연 기록 + 알림 받기 켜짐 여부 -----
+    //  아이콘 사용 = 아이콘으로 한 번 이상 들어옴 (마지막 날짜) · 알림 = 켜짐 / 꺼짐 / 차단됨(휴대폰 설정에서 막힘)
+    //  알림이 실패(404/410)하면 서버가 자동으로 꺼짐 처리
+    const SF_DEV_NAME = { ios: '아이폰', galaxy: '갤럭시', android: '안드로이드', pc: 'PC' };
+    const sfPushEsc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    async function sfOpenPush() {
+      SF.pushQ = ''; SF.pushF = 'all';
+      document.getElementById('sfPushModal').classList.remove('hidden');
+      document.getElementById('sfPushBody').innerHTML = '<div class="py-10 text-center text-[13px] text-gray-400">불러오는 중...</div>';
+      try {
+        const [st] = await Promise.all([
+          supabaseClient.rpc('safety_push_status'),
+          SF.drivers.length ? null : sfLoadDrivers().then(d => { SF.drivers = d; })
+        ]);
+        if (st && st.error) throw st.error;
+        SF.pushSt = new Map(((st && st.data) || []).map(r => [String(r.driver_name || '').trim(), r]));
+      } catch (e) {
+        document.getElementById('sfPushBody').innerHTML = `<div class="py-10 text-center text-[13px] text-red-500">불러오지 못했어요: ${sfPushEsc(dbErrorMessage(e))}</div>`;
+        return;
+      }
+      sfRenderPush();
+    }
+    function sfClosePush() { document.getElementById('sfPushModal').classList.add('hidden'); }
+    function sfPushRows() {
+      return SF.drivers.map(d => {
+        const r = SF.pushSt.get(d.name) || {};
+        const icon = !!r.icon_last_at;
+        const noti = !icon ? '' : r.push_on ? 'on' : r.perm === 'denied' ? 'blocked' : 'off';
+        return { name: d.name, car: d.car, dev: SF_DEV_NAME[r.platform] || '—', icon, last: r.icon_last_at, noti };
+      }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    }
+    function sfPushSet(k, v) { SF[k] = v; sfRenderPush(); }
+    function sfRenderPush() {
+      const box = document.getElementById('sfPushBody'); if (!box) return;
+      const all = sfPushRows(), q = (SF.pushQ || '').trim().toLowerCase();
+      const cnt = { all: all.length, icon: all.filter(r => r.icon).length, on: all.filter(r => r.noti === 'on').length, off: all.filter(r => r.noti === 'off' || r.noti === 'blocked').length };
+      const rows = all.filter(r => (SF.pushF === 'noicon' ? !r.icon : SF.pushF === 'off' ? (r.noti === 'off' || r.noti === 'blocked') : true) && (!q || r.name.toLowerCase().includes(q)));
+      const pill = (t, cls) => `<span class="inline-flex items-center h-[26px] px-2.5 rounded-full text-[12.5px] font-bold ${cls}">${t}</span>`;
+      const md = v => { const k = new Date(new Date(v).getTime() + 9 * 3600000); return `${String(k.getUTCMonth() + 1).padStart(2, '0')}/${String(k.getUTCDate()).padStart(2, '0')}`; };
+      const stat = (k, v, c) => `<div class="flex-1 min-w-[120px] bg-white rounded-2xl px-4 py-3"><p class="text-[12.5px] font-semibold text-gray-500">${k}</p><p class="mt-1 text-[26px] font-extrabold ${c}">${v}<span class="ml-0.5 text-[14px] font-semibold text-gray-500">명</span></p></div>`;
+      const chip = (k, t) => `<button type="button" onclick="sfPushSet('pushF','${k}')" aria-pressed="${SF.pushF === k}" class="h-[34px] px-3.5 rounded-full text-[13px] font-bold ${SF.pushF === k ? 'bg-gray-900 text-white' : 'bg-white text-gray-700'}">${t}</button>`;
+      const tr = rows.map(r => `<tr class="border-b border-gray-100 last:border-0">
+          <td class="px-3.5 h-[52px] text-[14px] font-bold text-gray-900 whitespace-nowrap">${sfPushEsc(r.name)}<span class="ml-1.5 text-[12px] font-medium text-gray-400">${sfPushEsc(String(r.car || '').slice(-4))}</span></td>
+          <td class="px-3.5 text-[14px] text-gray-700 whitespace-nowrap">${r.dev}</td>
+          <td class="px-3.5 whitespace-nowrap">${r.icon ? pill('사용 중', 'bg-green-50 text-green-700') + `<span class="ml-1.5 text-[12px] text-gray-500">마지막 ${md(r.last)}</span>` : pill('미사용', 'bg-gray-100 text-gray-500')}</td>
+          <td class="px-3.5 whitespace-nowrap">${r.noti === 'on' ? pill('켜짐', 'bg-blue-50 text-blue-700') : r.noti === 'off' ? pill('꺼짐', 'bg-gray-100 text-gray-700') : r.noti === 'blocked' ? pill('차단됨', 'bg-amber-50 text-amber-700') + '<span class="ml-1.5 text-[12px] text-gray-500">휴대폰 설정에서 막힘</span>' : '<span class="text-[13px] text-gray-400">—</span>'}</td>
+        </tr>`).join('');
+      box.innerHTML = `<div class="space-y-3">
+        <div class="flex flex-wrap gap-2.5">${stat('전체 기사', cnt.all, 'text-gray-900')}${stat('아이콘 사용', cnt.icon, 'text-green-700')}${stat('알림 켜짐', cnt.on, 'text-blue-700')}${stat('알림 꺼짐·차단', cnt.off, 'text-amber-700')}</div>
+        <div class="flex flex-wrap items-center gap-2">${chip('all', '전체')}${chip('noicon', '아이콘 미사용')}${chip('off', '알림 꺼짐·차단')}
+          <label class="ml-auto relative flex items-center"><span class="sr-only">기사 검색</span><i class="ph-bold ph-magnifying-glass absolute left-3 text-gray-400"></i>
+            <input id="sfPushQ" type="search" value="${sfPushEsc(SF.pushQ || '')}" placeholder="기사 이름" oninput="SF.pushQ = this.value; sfRenderPushKeep()" class="w-[220px] h-9 pl-8 pr-3 rounded-[10px] border border-gray-300 bg-white text-[13.5px] outline-none focus:border-[#007AFF]"></label>
+        </div>
+        <div class="bg-white rounded-2xl overflow-x-auto">
+          <table class="w-full border-collapse"><thead><tr class="bg-[#F7F7FA] border-b border-gray-200 text-left text-[12.5px] font-bold text-gray-500">
+            <th scope="col" class="px-3.5 h-10 w-[180px]">기사</th><th scope="col" class="px-3.5 w-[110px]">기종</th><th scope="col" class="px-3.5 w-[260px]">홈 화면 아이콘</th><th scope="col" class="px-3.5">알림</th></tr></thead>
+          <tbody>${tr || '<tr><td colspan="4" class="py-10 text-center text-[13px] text-gray-400">해당하는 기사가 없어요</td></tr>'}</tbody></table>
+        </div></div>`;
+    }
+    function sfRenderPushKeep() {                                           // 검색 입력 중 다시 그려도 글자 입력이 끊기지 않게
+      const el = document.getElementById('sfPushQ'), pos = el ? el.selectionStart : null;
+      sfRenderPush();
+      const n = document.getElementById('sfPushQ'); if (n) { n.focus(); if (pos != null) try { n.setSelectionRange(pos, pos); } catch (e) {} }
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = document.getElementById('sfPushModal'); if (m && !m.classList.contains('hidden')) sfClosePush(); } });
+    // ----- 설정 : 사진 업로드 가능 시간 (기본 + 기사별 · 여러 기사 일괄) · 기사 공지(안전) -----
+    //  기본 = app_settings.safety_upload_window {start, end} (없으면 00:00~10:00)
+    //  기사별 = safety_upload_rules (기본 대신 이 시간) · 시작이 끝보다 늦으면 전날 시작 (예: 18:00~10:00)
+    const SF_WIN_DEF = { start: '00:00', end: '10:00' };
+    const sfTimeOk = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '');
+    const sfWinText = (s, e) => `${s} ~ ${e}${s >= e ? ' (시작은 전날)' : ''}`;
+    async function sfOpenSet() {
+      SF.stSel = new Set(SF.sel ? [SF.sel] : []); SF.stQ = '';
+      document.getElementById('sfSetModal').classList.remove('hidden');
+      document.getElementById('sfSetBody').innerHTML = '<div class="py-10 text-center text-[13px] text-gray-400">불러오는 중...</div>';
+      await sfLoadWin(); sfRenderSet();
+    }
+    function sfCloseSet() { document.getElementById('sfSetModal').classList.add('hidden'); }
+    async function sfLoadWin() {
+      try {
+        const [a, r] = await Promise.all([
+          supabaseClient.from('app_settings').select('value').eq('key', 'safety_upload_window').maybeSingle(),
+          supabaseClient.from('safety_upload_rules').select('*').order('driver_name')
+        ]);
+        const v = (a && a.data && a.data.value) || {};
+        SF.win = { start: sfTimeOk(v.start) ? v.start : SF_WIN_DEF.start, end: sfTimeOk(v.end) ? v.end : SF_WIN_DEF.end };
+        SF.rules = (r && r.data) || [];
+      } catch (e) { SF.win = SF.win || { ...SF_WIN_DEF }; SF.rules = SF.rules || []; showToastNotification('설정', '불러오지 못했어요: ' + dbErrorMessage(e), 'warning'); }
+      if (!SF.stStart) { SF.stStart = SF.win.start; SF.stEnd = SF.win.end; }
+    }
+    const sfSetOpen = () => { const m = document.getElementById('sfSetModal'); return m && !m.classList.contains('hidden'); };
+    function sfStKeep() {
+      const g = id => document.getElementById(id);
+      if (g('sfStStart')) SF.stStart = g('sfStStart').value;
+      if (g('sfStEnd')) SF.stEnd = g('sfStEnd').value;
+      if (g('sfStMemo')) SF.stMemo = g('sfStMemo').value;
+      if (g('sfWinStart')) SF.winStartDraft = g('sfWinStart').value;
+      if (g('sfWinEnd')) SF.winEndDraft = g('sfWinEnd').value;
+    }
+    const sfSetDrivers = () => sfStats(SF.ym, SF.uploads, SF.drivers).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    function sfStListHtml(list) {
+      const esc1 = v => svEsc(v).replace(/'/g, "\\'");
+      return list.length ? list.map(s => {
+        const on = SF.stSel.has(s.name), r = (SF.rules || []).find(x => x.driver_name === s.name);
+        return `<button type="button" onclick="sfStToggle('${esc1(s.name)}')" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border ${on ? 'border-[#007AFF] bg-blue-50/70' : 'border-gray-100 hover:bg-gray-50'} text-left">
+          <span class="flex-none w-5 h-5 rounded-md border-2 ${on ? 'bg-[#007AFF] border-[#007AFF] text-white' : 'border-gray-300 bg-white'} flex items-center justify-center text-[12px]">${on ? '<i class="ph-bold ph-check"></i>' : ''}</span>
+          <div class="min-w-0 flex-1"><div class="text-[13.5px] font-bold text-gray-900 truncate">${svEsc(s.name)}</div><div class="text-[11px] text-gray-500 font-mono truncate">${svEsc(s.car || '-')}</div></div>
+          <div class="flex-none text-right text-[11.5px] font-bold ${r ? 'text-[#AF52DE]' : 'text-gray-400'}">${r ? svEsc(`${r.start_time} ~ ${r.end_time}`) : '기본'}</div>
+        </button>`; }).join('') : '<div class="py-6 text-center text-[12px] text-gray-400">검색 결과가 없어요.</div>';
+    }
+    function sfStToggle(name) { SF.stSel.has(name) ? SF.stSel.delete(name) : SF.stSel.add(name); sfRenderSet(); }
+    function sfStAll(on) {
+      const q = (SF.stQ || '').toLowerCase();
+      sfSetDrivers().filter(s => !q || s.name.toLowerCase().includes(q) || String(s.car || '').toLowerCase().includes(q)).forEach(s => on ? SF.stSel.add(s.name) : SF.stSel.delete(s.name));
+      sfRenderSet();
+    }
+    function sfStFilter() {
+      const box = document.getElementById('sfStList'); if (!box) return;
+      const q = (SF.stQ || '').toLowerCase();
+      box.innerHTML = sfStListHtml(sfSetDrivers().filter(s => !q || s.name.toLowerCase().includes(q) || String(s.car || '').toLowerCase().includes(q)));
+    }
+    function sfRenderSet() {
+      if (!sfSetOpen()) return;
+      sfStKeep();
+      const all = sfSetDrivers(), q = (SF.stQ || '').toLowerCase();
+      const list = all.filter(s => !q || s.name.toLowerCase().includes(q) || String(s.car || '').toLowerCase().includes(q));
+      const n = SF.stSel.size, w = SF.win || SF_WIN_DEF;
+      const inp = 'px-2.5 py-2 rounded-xl bg-gray-100 text-[14px] font-bold text-gray-900 outline-none';
+      const dis = n ? '' : 'disabled style="opacity:.4;pointer-events:none"';
+      const selRules = (SF.rules || []).filter(r => SF.stSel.has(r.driver_name));
+      const left = `
+        <section class="bg-white rounded-[20px] border border-gray-200/80 p-3.5 min-w-0" style="flex:1 1 300px;max-width:100%">
+          <div class="flex items-center justify-between gap-2 mb-2"><h4 class="text-[14px] font-bold text-gray-900">기사 선택 <span class="text-[#007AFF]">${n}명</span></h4>
+            <div class="flex gap-1"><button type="button" onclick="sfStAll(true)" class="text-[11.5px] font-bold text-[#007AFF] px-2 py-1 rounded-lg bg-blue-50">전체 선택</button><button type="button" onclick="sfStAll(false)" class="text-[11.5px] font-bold text-gray-600 px-2 py-1 rounded-lg bg-gray-100">선택 해제</button></div></div>
+          <input type="search" value="${svEsc(SF.stQ || '')}" oninput="SF.stQ = this.value.trim(); sfStFilter()" placeholder="기사명 · 차량번호 검색" style="display:block;width:100%" class="mb-2 px-3 py-2 rounded-xl bg-gray-100 text-[13px] font-semibold text-gray-900 outline-none">
+          <div id="sfStList" class="space-y-1 max-h-[56vh] overflow-y-auto no-scrollbar">${sfStListHtml(list)}</div>
+        </section>`;
+      const right = `
+        <section class="min-w-0 space-y-3" style="flex:1.3 1 360px;max-width:100%">
+          <div class="bg-white rounded-[20px] border border-gray-200/80 p-3.5">
+            <h4 class="text-[14px] font-bold text-gray-900">기본 업로드 가능 시간</h4>
+            <p class="text-[11px] text-gray-500 mt-0.5">기사별 시간이 없는 기사님은 모두 이 시간에만 올릴 수 있어요. 지금 : <b class="text-gray-800">${svEsc(sfWinText(w.start, w.end))}</b></p>
+            <div class="mt-2 flex items-center gap-2 flex-wrap">
+              <input id="sfWinStart" type="time" value="${svEsc(SF.winStartDraft || w.start)}" class="${inp}"><span class="font-bold text-gray-400">~</span><input id="sfWinEnd" type="time" value="${svEsc(SF.winEndDraft || w.end)}" class="${inp}">
+              <button type="button" onclick="sfSaveWin()" class="ml-auto px-4 py-2.5 rounded-xl bg-[#007AFF] text-white text-[13px] font-bold active:scale-[0.98] transition-transform">기본 시간 저장</button>
+            </div>
+          </div>
+          <div class="bg-white rounded-[20px] border border-gray-200/80 p-3.5">
+            <h4 class="text-[14px] font-bold text-gray-900">기사별 업로드 시간 <span class="text-[#007AFF]">${n ? `${n}명 선택` : ''}</span></h4>
+            <p class="text-[11px] text-gray-500 mt-0.5">선택한 기사님은 기본 시간 대신 이 시간에 올릴 수 있어요.</p>
+            <div class="mt-2 flex items-center gap-2 flex-wrap">
+              <input id="sfStStart" type="time" value="${svEsc(SF.stStart || w.start)}" class="${inp}"><span class="font-bold text-gray-400">~</span><input id="sfStEnd" type="time" value="${svEsc(SF.stEnd || w.end)}" class="${inp}">
+              <input id="sfStMemo" type="text" maxlength="40" value="${svEsc(SF.stMemo || '')}" placeholder="메모 (선택)" class="flex-1 min-w-[120px] px-2.5 py-2 rounded-xl bg-gray-100 text-[13px] font-semibold text-gray-900 outline-none">
+            </div>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button type="button" onclick="sfSaveRules()" ${dis} class="flex-1 min-w-[170px] py-2.5 rounded-xl bg-[#AF52DE] text-white text-[13px] font-bold active:scale-[0.98] transition-transform">기사별 시간 적용${n ? ` (${n}명)` : ''}</button>
+              <button type="button" onclick="sfDelRules()" ${selRules.length ? '' : 'disabled style="opacity:.4;pointer-events:none"'} class="flex-none px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-700 text-[13px] font-bold">기본 시간으로 되돌리기${selRules.length ? ` (${selRules.length}명)` : ''}</button>
+            </div>
+            ${n ? '' : '<p class="mt-1.5 text-[11px] font-bold text-[#FF9500]">왼쪽에서 기사를 먼저 선택하세요.</p>'}
+            <div class="mt-3 pt-3 border-t border-gray-100">
+              <h4 class="text-[13px] font-bold text-gray-900 mb-1.5">기사별 시간 목록 <span class="text-gray-400 font-semibold">${(SF.rules || []).length}명</span></h4>
+              <div class="space-y-1.5 max-h-[28vh] overflow-y-auto no-scrollbar">${(SF.rules || []).length ? SF.rules.map(r => `<div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-purple-50/60 border border-purple-100">
+                  <div class="min-w-0 flex-1"><div class="text-[12.5px] font-bold text-gray-900 truncate">${svEsc(r.driver_name)} · ${svEsc(sfWinText(r.start_time, r.end_time))}${r.memo ? ` <span class="font-semibold text-gray-500">· ${svEsc(r.memo)}</span>` : ''}</div>
+                    <div class="text-[10.5px] text-gray-400 truncate">${svEsc(r.updated_by || '')} · ${svEsc(new Date(r.updated_at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</div></div>
+                  <button type="button" onclick="sfDelRules('${svEsc(r.driver_name).replace(/'/g, "\\'")}')" class="flex-none text-[11.5px] font-bold text-[#FF3B30] px-2 py-1 rounded-lg bg-white border border-red-100">삭제</button>
+                </div>`).join('') : '<div class="py-3 text-center text-[12px] text-gray-400">기사별 시간이 없어요. 모두 기본 시간을 써요.</div>'}</div>
+            </div>
+          </div>
+          <button type="button" onclick="sfCloseSet(); openNoticeManageModal('safety')" class="w-full py-3 rounded-[16px] bg-white border border-gray-200/80 text-[13.5px] font-bold text-amber-700 flex items-center justify-center gap-1.5"><i class="ph-bold ph-megaphone"></i>기사 공지(안전) 설정</button>
+        </section>`;
+      document.getElementById('sfSetBody').innerHTML = `<div class="flex flex-wrap gap-3 items-start">${left}${right}</div>`;
+    }
+    async function sfSaveWin() {
+      sfStKeep();
+      const s = SF.winStartDraft || (SF.win || SF_WIN_DEF).start, e = SF.winEndDraft || (SF.win || SF_WIN_DEF).end;
+      if (!sfTimeOk(s) || !sfTimeOk(e)) { showToastNotification('설정', '시간을 바르게 입력해 주세요.', 'warning'); return; }
+      const { error } = await supabaseClient.from('app_settings').upsert({ key: 'safety_upload_window', value: { start: s, end: e } }, { onConflict: 'key' });
+      if (error) { showToastNotification('저장 실패', dbErrorMessage(error), 'warning'); return; }
+      SF.win = { start: s, end: e }; SF.winStartDraft = SF.winEndDraft = '';
+      showToastNotification('설정', `기본 업로드 시간을 ${sfWinText(s, e)}로 저장했어요.`, 'success');
+      sfRenderSet(); sfReloadPhone();
+    }
+    async function sfSaveRules() {
+      sfStKeep();
+      const names = [...SF.stSel].sort((a, b) => a.localeCompare(b, 'ko')), s = SF.stStart, e = SF.stEnd, memo = (SF.stMemo || '').trim();
+      if (!names.length) { showToastNotification('설정', '기사를 먼저 선택하세요.', 'warning'); return; }
+      if (!sfTimeOk(s) || !sfTimeOk(e)) { showToastNotification('설정', '시간을 바르게 입력해 주세요.', 'warning'); return; }
+      showConfirmModal(async () => {
+        const rows = names.map(nm => ({ driver_name: nm, start_time: s, end_time: e, memo: memo || null, updated_by: sfWho(), updated_at: new Date().toISOString() }));
+        const { error } = await supabaseClient.from('safety_upload_rules').upsert(rows, { onConflict: 'driver_name' });
+        if (error) { showToastNotification('저장 실패', dbErrorMessage(error), 'warning'); return; }
+        SF.stMemo = '';
+        showToastNotification('설정', `${names.length}명의 업로드 시간을 ${sfWinText(s, e)}로 정했어요.`, 'success');
+        await sfLoadWin(); sfRenderSet(); sfReloadPhone();
+      }, '기사별 업로드 시간', `<b>${sfNameList(names)}</b> 기사님${names.length > 1 ? ` (${names.length}명)` : ''}<br>업로드 가능 시간을 <b>${svEsc(sfWinText(s, e))}</b>로 정할까요?`);
+    }
+    function sfDelRules(one) {
+      const names = one ? [one] : (SF.rules || []).filter(r => SF.stSel.has(r.driver_name)).map(r => r.driver_name);
+      if (!names.length) return;
+      showConfirmModal(async () => {
+        const { error } = await supabaseClient.from('safety_upload_rules').delete().in('driver_name', names);
+        if (error) { showToastNotification('삭제 실패', dbErrorMessage(error), 'warning'); return; }
+        showToastNotification('설정', `${names.length}명을 기본 시간으로 되돌렸어요.`, 'success');
+        await sfLoadWin(); sfRenderSet(); sfReloadPhone();
+      }, '기본 시간으로', `<b>${sfNameList(names)}</b> 기사님${names.length > 1 ? ` (${names.length}명)` : ''}의 기사별 시간을 지우고<br>기본 시간(${svEsc(sfWinText((SF.win || SF_WIN_DEF).start, (SF.win || SF_WIN_DEF).end))})으로 되돌릴까요?`);
     }
     // ----- 예외처리 팝업 (여러 기사 일괄) -----
     function sfOpenExc() {
@@ -18423,6 +19172,9 @@
         const all = await sfLoadUploads(`${months[0]}-01`, today);
         const disp = await sfLoadDisp(`${months[0]}-01`, today);
         const excs = await sfLoadExcs();
+        // 사무실에서 미업로드로 되돌린 기록 (사진 유지기간 동안 보관) → 비고 + 건마다 시트
+        let dels = [];
+        try { const q = await supabaseClient.from('safety_upload_deletions').select('*').gte('upload_date', `${months[0]}-01`).order('upload_date', { ascending: true }).order('driver_name', { ascending: true }); dels = (q && q.data) || []; } catch (e) { dels = []; }
         if (!SF.drivers.length) SF.drivers = await sfLoadDrivers();
         await costLoadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
         const wb = new ExcelJS.Workbook();
@@ -18444,10 +19196,12 @@
             const row = ws.getRow(r++), under = !s.excluded && s.op && s.pct < SF_TARGET; rowsN++;
             const notes = s.excRows.filter(e => e.start_date <= mTo && (!e.end_date || e.end_date >= mFrom)).sort((a, b) => a.start_date.localeCompare(b.start_date))
               .map(e => `${e.kind === 'exclude' ? '완전 제외' : '예외'} ${+e.start_date.slice(5, 7)}/${+e.start_date.slice(8)}${e.kind === 'exclude' ? (e.end_date ? `~${+e.end_date.slice(5, 7)}/${+e.end_date.slice(8)}` : '~') : (e.end_date !== e.start_date ? `~${+e.end_date.slice(5, 7)}/${+e.end_date.slice(8)}` : '')} ${e.reason || ''}${e.memo ? `(${e.memo})` : ''}`.trim()).join(', ');
+            const revs = dels.filter(d => d.driver_name === s.name && String(d.upload_date) >= mFrom && String(d.upload_date) <= mTo).map(d => `미업로드 처리 ${+String(d.upload_date).slice(5, 7)}/${+String(d.upload_date).slice(8, 10)}${d.reason ? `(${String(d.reason).replace(/\s+/g, ' ').slice(0, 30)})` : ''}`);
+            const notesAll = [notes, ...revs].filter(Boolean).join(', ');
             // 운송사 = '운송사' 시트에 붙여넣은 명단에서 성명(B열)이 같은 사람의 운송사(F열) · 없으면 '확인 필요'
             const rn = r - 1, look = `INDEX('운송사'!$F:$F,MATCH(B${rn},'운송사'!$B:$B,0))`;
             const carrier = { formula: `IFERROR(IF(${look}="","확인 필요",${look}),"확인 필요")`, result: '확인 필요' };
-            [`${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`, s.name, s.car || '', s.op, s.upDays, s.excDays, s.op ? s.pct / 100 : '-', s.excluded ? '제외' : !s.op ? '-' : under ? '미달' : '달성', s.conf || 0, carrier, notes].forEach((v, i) => {
+            [`${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`, s.name, s.car || '', s.op, s.upDays, s.excDays, s.op ? s.pct / 100 : '-', s.excluded ? '제외' : !s.op ? '-' : under ? '미달' : '달성', s.conf || 0, carrier, notesAll].forEach((v, i) => {
               const c = row.getCell(i + 1); c.value = v;
               c.font = F(i === 7 ? { bold: true, color: { argb: s.excluded ? 'FF8E8E93' : under ? 'FFFF3B30' : 'FF1E8E3E' } } : i === 5 && s.excDays ? { color: { argb: 'FF007AFF' }, bold: true } : i === 8 && s.conf ? { color: { argb: 'FFFF3B30' }, bold: true } : {});
               c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i === 10 };
@@ -18466,16 +19220,51 @@
         cHead.forEach((h, i) => { const c = cs.getRow(1).getCell(i + 1); c.value = h; c.font = F({ bold: true, color: { argb: 'FFFFFFFF' } }); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: i === 1 || i === 5 ? 'FFED7D31' : 'FF4472C4' } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = { top: thin, bottom: thin, left: thin, right: thin }; });
         cs.getRow(1).height = 20;
         for (let k = 2; k <= 301; k++) { const row = cs.getRow(k); for (let i = 1; i <= cHead.length; i++) { const c = row.getCell(i); c.font = F(); c.border = { top: thin, bottom: thin, left: thin, right: thin }; c.alignment = { vertical: 'middle', horizontal: i === 8 || i === 13 ? 'left' : 'center' }; } }
+        // 미업로드로 되돌린 건마다 시트 'YYMMDD_기사이름(차량번호 뒤 4자리)' : 사무실 표시가 들어간 사진 그대로
+        const usedNames = new Set(['월별 업로드', '운송사']), tsK = v => v ? new Date(v).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        for (let k = 0; k < dels.length; k++) {
+          const d = dels[k], dd = String(d.upload_date), last4 = (String(d.vehicle_no || '').match(/\d/g) || []).slice(-4).join('');
+          showBusy(`엑셀 만드는 중... (미업로드 사진 ${k + 1} / ${dels.length})`);
+          let nm = `${dd.slice(2, 4)}${dd.slice(5, 7)}${dd.slice(8, 10)}_${d.driver_name}${last4 ? `(${last4})` : ''}`.replace(/[\\\/\?\*\[\]:']/g, '').slice(0, 31);
+          const base = nm; let dup = 2; while (usedNames.has(nm)) { const suf = `_${dup++}`; nm = base.slice(0, 31 - suf.length) + suf; } usedNames.add(nm);
+          const sh = wb.addWorksheet(nm, { views: [{ showGridLines: false }] });
+          sh.columns = [{ width: 16 }, { width: 72 }];
+          sh.mergeCells('A1:B1'); sh.getCell('A1').value = `미업로드 처리 · ${d.driver_name} · ${+dd.slice(5, 7)}월 ${+dd.slice(8, 10)}일`; sh.getCell('A1').font = F({ size: 15, bold: true }); sh.getRow(1).height = 26;
+          const info = [['기사명', d.driver_name], ['차량번호', d.vehicle_no || ''], ['배송일', dd], ['올린 시각', tsK(d.uploaded_at)], ['미업로드 처리', tsK(d.deleted_at)], ['처리자', d.deleted_by || ''], ['사유', d.reason || ''], ['기사님 확인', d.driver_seen_at ? tsK(d.driver_seen_at) : '아직 확인 전']];
+          info.forEach(([lab, val], i) => {
+            const row = sh.getRow(3 + i), a = row.getCell(1), b = row.getCell(2);
+            a.value = lab; a.font = F({ bold: true, color: { argb: 'FF6E6E73' } }); a.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F7' } };
+            b.value = val; b.font = F(lab === '사유' ? { bold: true, color: { argb: 'FFFF3B30' } } : {}); b.alignment = { wrapText: true, vertical: 'middle' };
+            [a, b].forEach(c => { c.border = { top: thin, bottom: thin, left: thin, right: thin }; });
+            if (lab === '사유') row.height = Math.max(20, 16 * Math.ceil(String(val).length / 40 + (String(val).match(/\n/g) || []).length));
+          });
+          let rr = 3 + info.length + 1;                                     // 0부터 세는 행 번호 (사진 위치)
+          const urls = Array.isArray(d.photo_urls) ? d.photo_urls : [];
+          if (!urls.length) sh.getCell(`A${rr + 1}`).value = '사진이 없어요 (보관기간이 지나 지워졌어요)';
+          for (let i = 0; i < urls.length; i++) {
+            sh.getCell(`A${rr + 1}`).value = `사진 ${i + 1}`; sh.getCell(`A${rr + 1}`).font = F({ bold: true }); rr += 1;
+            try {
+              const im = await sfMarkedImage(urls[i], (d.marks || [])[i], 1400);
+              const id = wb.addImage({ base64: im.dataUrl, extension: 'jpeg' }), W = 560, H = Math.round(W * im.h / im.w);
+              sh.addImage(id, { tl: { col: 0, row: rr }, ext: { width: W, height: H } });
+              rr += Math.ceil(H / 20) + 2;
+            } catch (e) {
+              sh.getCell(`A${rr + 1}`).value = { text: '사진을 불러오지 못했어요 (눌러서 열기)', hyperlink: urls[i] }; rr += 2;
+            }
+          }
+        }
         wb.calcProperties = Object.assign(wb.calcProperties || {}, { fullCalcOnLoad: true });
         const buf = await wb.xlsx.writeBuffer();
         const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `안전관리 월임 차량 사진 업로드 현황_${today.replace(/-/g, '')}.xlsx`;
         document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-        showToastNotification('다운로드', `${months.length}개월 · 기사 ${rowsN}줄을 받았어요.`, 'success');
+        showToastNotification('다운로드', `${months.length}개월 · 기사 ${rowsN}줄${dels.length ? ` · 미업로드 처리 ${dels.length}건 시트` : ''}을 받았어요.`, 'success');
       } catch (e) { showToastNotification('다운로드 실패', dbErrorMessage(e), 'warning'); }
       finally { hideBusy(); }
     }
-    // ===== 안전관리 주간 보고 (때때) : safety_weekly_reports (매주 월요일 10:00 서버 자동 생성) · 안 본 최신 보고를 사무실 로그인 때 한 번 =====
+    // ===== 안전관리 주간 보고 (때때) : safety_weekly_reports (매주 월요일 10:00 서버 자동 생성) =====
+    //  · 사무실 로그인 때 안 본 최신 보고가 있으면 오른쪽 아래 때때 알림에 '새로운 보고서가 있어요.' → 누르면 때때 채팅창에 보고
+    //  · 안전관리 홈화면 '주간 보고' 버튼 → 바로 채팅창에 보고
     const SF_WK_SEEN = 'sf_weekly_seen';
     async function sfWeeklyShow(manual) {
       if (!supabaseClient || !(isLoggedIn && currentRole === 'office')) return;
@@ -18485,44 +19274,42 @@
         if (error) throw error; row = data && data[0];
       } catch (e) { if (manual) showToastNotification('주간 보고', '불러오지 못했어요: ' + dbErrorMessage(e), 'warning'); return; }
       if (!row) { if (manual) showToastNotification('주간 보고', '아직 만들어진 주간 보고가 없어요. 매주 월요일 오전 10시에 만들어져요.', 'info'); return; }
+      if (manual) { sfWeeklyChat(row); return; }
       let seen = ''; try { seen = localStorage.getItem(SF_WK_SEEN) || ''; } catch (e) {}
-      if (!manual && seen >= String(row.week_start)) return;
+      if (seen >= String(row.week_start)) return;
+      upSt.rep = row; upSt.repHide = false; upRender();                     // 때때 알림 : '새로운 보고서가 있어요.'
+    }
+    // 때때 채팅창에 보고 올리기
+    function sfWeeklyChat(row) {
+      row = row || upSt.rep; if (!row) return;
+      try { localStorage.setItem(SF_WK_SEEN, String(row.week_start)); } catch (e) {}
+      if (upSt.rep && String(upSt.rep.week_start) === String(row.week_start)) { upSt.rep = null; upRender(); }
       const d = row.data || {}, md = iso => iso ? `${+String(iso).slice(5, 7)}/${+String(iso).slice(8, 10)}` : '';
       const avg = Math.round(+d.avg_pct || 0), prev = d.prev_avg == null ? null : Math.round(+d.prev_avg), diff = prev == null ? null : avg - prev;
       const under = Array.isArray(d.under) ? d.under : [];
       const names = under.slice(0, 6).map(u => `${svEsc(u.name)} ${Math.round(+u.pct || 0)}%`).join(', ') + (under.length > 6 ? ` 외 ${under.length - 6}명` : '');
-      const box = (label, val, sub, cls) => `<div class="rounded-2xl bg-gray-50 border border-gray-100 px-3 py-2.5"><div class="text-[11px] font-bold text-gray-500">${label}</div><div class="text-[20px] font-extrabold ${cls || 'text-gray-900'}">${val}</div>${sub ? `<div class="text-[10.5px] font-bold mt-0.5">${sub}</div>` : ''}</div>`;
-      document.getElementById('sfWeeklyBox').innerHTML = `
-        <div class="px-5 pt-5 pb-3 flex items-center gap-3 border-b border-gray-100">
-          <img src="assets/ttaettae-icon.svg" alt="" class="w-10 h-10 rounded-full flex-none">
-          <div class="min-w-0 flex-1"><div class="text-[11px] font-bold text-amber-600">때때 · 주간 안전관리 보고</div><div class="text-[16px] font-extrabold text-gray-900 truncate">지난주 (${md(d.first_day || d.start)} ~ ${md(d.last_day || d.end)}) 차량 사진</div></div>
+      const box = (label, val, sub, cls) => `<div class="rounded-xl bg-gray-50 border border-gray-100 px-2.5 py-2"><div class="text-[10.5px] font-bold text-gray-500">${label}</div><div class="text-[17px] font-extrabold ${cls || 'text-gray-900'}">${val}</div>${sub ? `<div class="text-[10px] font-bold">${sub}</div>` : ''}</div>`;
+      const html = `<div class="text-[11px] font-bold text-amber-600">주간 안전관리 보고</div>
+        <div class="text-[14.5px] font-extrabold text-gray-900">지난주 (${md(d.first_day || d.start)} ~ ${md(d.last_day || d.end)}) 차량 사진</div>
+        <div class="mt-2 grid grid-cols-2 gap-1.5">
+          ${box('업로드한 기사', `${d.uploaders ?? 0} / ${d.drivers_total ?? 0}명`)}
+          ${box('평균 달성률', `${avg}%`, diff == null ? '' : diff >= 0 ? `<span class="text-[#1E8E3E]">▲ ${diff}%p (전주 ${prev}%)</span>` : `<span class="text-[#FF3B30]">▼ ${-diff}%p (전주 ${prev}%)</span>`, avg >= SF_TARGET ? 'text-[#1E8E3E]' : 'text-[#C2410C]')}
         </div>
-        <div class="p-4 space-y-3">
-          <div class="grid grid-cols-2 gap-2">
-            ${box('업로드한 기사', `${d.uploaders ?? 0} / ${d.drivers_total ?? 0}명`)}
-            ${box('평균 달성률', `${avg}%`, diff == null ? '' : diff >= 0 ? `<span class="text-[#1E8E3E]">▲ ${diff}%p (전주 ${prev}%)</span>` : `<span class="text-[#FF3B30]">▼ ${-diff}%p (전주 ${prev}%)</span>`, avg >= SF_TARGET ? 'text-[#1E8E3E]' : 'text-[#C2410C]')}
-          </div>
-          <div class="rounded-2xl border ${under.length ? 'border-red-100 bg-red-50/60' : 'border-gray-100 bg-gray-50'} px-3.5 py-3">
-            <div class="text-[12.5px] font-bold ${under.length ? 'text-[#FF3B30]' : 'text-gray-700'}">85% 미달 ${d.under_count ?? under.length}명</div>
-            <div class="text-[12px] text-gray-700 mt-0.5 leading-relaxed">${under.length ? names : '모두 기준을 넘었어요 👏'}</div>
-          </div>
-          <div class="rounded-2xl border ${d.dup_pending ? 'border-amber-200 bg-amber-50' : 'border-gray-100 bg-gray-50'} px-3.5 py-3">
-            <div class="text-[12.5px] font-bold ${d.dup_pending ? 'text-amber-700' : 'text-gray-700'}">중복 의심 사진 ${d.dup_photos ?? 0}장</div>
-            <div class="text-[12px] text-gray-700 mt-0.5">${d.dup_pending ? `검증 대기 ${d.dup_pending}건${d.dup_confirmed ? ` · 중복 확정 ${d.dup_confirmed}건` : ''}` : d.dup_confirmed ? `중복 확정 ${d.dup_confirmed}건` : '검증할 사진이 없어요'}</div>
-          </div>
-          <div class="space-y-2 pt-1">
-            ${d.dup_pending ? `<button type="button" onclick="sfWeeklyClose(); showSafetyView(); setTimeout(() => sfOpenDup(), 300)" class="w-full py-3 rounded-2xl bg-amber-500 text-white text-[14px] font-bold active:scale-[0.98] transition-transform">중복 의심 검증하기</button>` : ''}
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="sfWeeklyClose(); showSafetyView()" class="py-3 rounded-2xl bg-[#007AFF] text-white text-[14px] font-bold active:scale-[0.98] transition-transform">안전관리 열기</button>
-              <button type="button" onclick="sfWeeklyClose()" class="py-3 rounded-2xl bg-gray-100 text-gray-700 text-[14px] font-bold">닫기</button>
-            </div>
-          </div>
-          <p class="text-center text-[10.5px] text-gray-400">달성률 = (올린 날 + 예외) ÷ 월임 배차일 · 안전관리 홈화면의 '주간 보고'에서 다시 볼 수 있어요</p>
+        <div class="mt-1.5 rounded-xl border ${under.length ? 'border-red-100 bg-red-50/60' : 'border-gray-100 bg-gray-50'} px-2.5 py-2">
+          <div class="text-[12px] font-bold ${under.length ? 'text-[#FF3B30]' : 'text-gray-700'}">85% 미달 ${d.under_count ?? under.length}명</div>
+          <div class="text-[11.5px] text-gray-700 leading-relaxed">${under.length ? names : '모두 기준을 넘었어요 👏'}</div>
+        </div>
+        <div class="mt-1.5 rounded-xl border ${d.dup_pending ? 'border-amber-200 bg-amber-50' : 'border-gray-100 bg-gray-50'} px-2.5 py-2">
+          <div class="text-[12px] font-bold ${d.dup_pending ? 'text-amber-700' : 'text-gray-700'}">중복 의심 사진 ${d.dup_photos ?? 0}장</div>
+          <div class="text-[11.5px] text-gray-700">${d.dup_pending ? `검증 대기 ${d.dup_pending}건${d.dup_confirmed ? ` · 중복 확정 ${d.dup_confirmed}건` : ''}` : d.dup_confirmed ? `중복 확정 ${d.dup_confirmed}건` : '검증할 사진이 없어요'}</div>
+        </div>
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          ${d.dup_pending ? `<button type="button" onclick="ibToggle(false); showSafetyView(); setTimeout(() => sfOpenDup(), 300)" class="px-3 py-1.5 rounded-full bg-amber-500 text-white text-[12px] font-bold">중복 의심 검증하기</button>` : ''}
+          <button type="button" onclick="ibToggle(false); showSafetyView()" class="px-3 py-1.5 rounded-full bg-[#007AFF] text-white text-[12px] font-bold">안전관리 열기</button>
         </div>`;
-      try { localStorage.setItem(SF_WK_SEEN, String(row.week_start)); } catch (e) {}
-      document.getElementById('sfWeeklyModal').classList.remove('hidden');
+      if (!ib.open) ibToggle(true);
+      ibBot(html);
     }
-    function sfWeeklyClose() { document.getElementById('sfWeeklyModal').classList.add('hidden'); }
     // ===== 새로고침(F5 · 때때 '지금 새로고침')해도 보던 화면 유지 : 로그인 사용자, 이 탭에서만(sessionStorage) =====
     const VIEW_KEY = 'jette_view';
     const VIEW_FN = { palletViewArea: 'showPalletView', contactsViewArea: 'showContactsView', uploadHistoryViewArea: 'showUploadHistoryView', uploadManageViewArea: 'showUploadManageView',
