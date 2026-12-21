@@ -525,9 +525,10 @@
     function uhLiveStart() {
       if (uhLiveCh || !supabaseClient || !supabaseClient.channel) return;
       try {
-        uhLiveCh = supabaseClient.channel('uh-live')
-          .on('postgres_changes', { event: '*', schema: 'public', table: INCIDENT_TABLE }, uhLiveKick)
-          .subscribe((st) => { if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { try { supabaseClient.removeChannel(uhLiveCh); } catch (e) {} uhLiveCh = null; setTimeout(uhLiveStart, 5000); } });
+        const ch = uhLiveCh = supabaseClient.channel('uh-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: INCIDENT_TABLE }, uhLiveKick);
+        // 끊김 처리 : 이 채널에서 한 번만, 콜백 밖에서 지움 (콜백 안에서 removeChannel 하면 CLOSED 가 다시 불려 무한 반복 → 'Maximum call stack size exceeded')
+        ch.subscribe((st) => { if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && uhLiveCh === ch) { uhLiveCh = null; setTimeout(() => { try { Promise.resolve(supabaseClient.removeChannel(ch)).catch(() => {}); } catch (e) {} }, 0); setTimeout(uhLiveStart, 5000); } });
       } catch (e) { uhLiveCh = null; }
     }
     document.addEventListener('visibilitychange', () => { if (!document.hidden) uhLiveKick(); });
