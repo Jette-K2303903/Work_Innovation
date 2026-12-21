@@ -254,6 +254,7 @@ body.m-ios #palletPaginationBar > button, body.m-ios #pageNumberButtons > button
         background: rgba(255,255,255,.72) !important; color: #1C1C1E !important;
         box-shadow: 0 4px 16px rgba(30,40,80,.08), inset 0 0 0 1px rgba(60,60,67,.08) !important;
       }
+body.m-ios #pageNumberButtons > button { width: auto !important; white-space: nowrap; }   /* 두 자리 쪽 번호(10 이상)가 두 줄로 깨지지 않게 */
 body.m-ios #pageNumberButtons > button[class*="bg-[#007AFF]"] { background: #007AFF !important; color: #fff !important; }
 body.m-ios #pageNumberButtons > * + * { margin-left: 4px !important; }
 body.m-ios #contactsViewArea > div.relative { margin-bottom: 12px !important; z-index: 2; }
