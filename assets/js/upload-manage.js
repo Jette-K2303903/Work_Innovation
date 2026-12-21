@@ -264,6 +264,111 @@
       progressModalBox.classList.add('scale-90');
     }
 
+    // ===== 업로드 전 확인 (경고만 보여주고 저장은 막지 않음 · 서버는 읽기만 함) =====
+    // 경고 4가지: 매장정보에 없는 거래처 · 제품정보에 없는 제품(주문) · 지난주 같은 요일 대비 건수 30% 이상 차이 · 같은 배송일 기존 자료 교체
+    const UPLOAD_CHECK_DIFF = 0.3;
+    function ucDate(d, add) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); if (!m) return null; const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + add)); return t.toISOString().slice(0, 10); }
+    async function ucMissing(table, col, codes) {
+      const have = new Set();
+      for (let i = 0; i < codes.length; i += 200) {
+        const part = codes.slice(i, i + 200);
+        const { data, error } = await supabaseClient.from(table).select(col).in(col, part);
+        if (error) throw error;
+        (data || []).forEach(x => have.add(String(x[col])));
+      }
+      return codes.filter(c => !have.has(c));
+    }
+    async function ucCount(table, date) {
+      const { count, error } = await supabaseClient.from(table).select('id', { count: 'exact', head: true }).eq('delivery_date', date);
+      if (error) throw error;
+      return count || 0;
+    }
+    async function uploadCheckWarnings(kind, rows) {
+      const out = { warnings: [], total: rows.length, compare: null, replace: 0 };
+      if (!supabaseClient) return out;
+      const table = UPLOAD_TABLES[kind];
+      const codeKey = kind === 'order' ? 'store_code' : 'business_code';
+      const nameKey = kind === 'order' ? 'store_name' : 'business_name';
+      const pick = (key, nm, list) => { const seen = new Map(); rows.forEach(r => { const c = r[key]; if (c != null && list.has(String(c)) && !seen.has(String(c))) seen.set(String(c), { row: r.row_no, code: String(c), name: r[nm] || '' }); }); return [...seen.values()]; };
+      // 1) 매장정보에 없는 거래처
+      try {
+        const codes = [...new Set(rows.map(r => r[codeKey]).filter(Boolean).map(String))];
+        const miss = new Set(await ucMissing('store_master', 'store_code', codes));
+        if (miss.size) out.warnings.push({ key: 'store', title: `매장정보에 없는 ${kind === 'order' ? '거래처' : '사업장'} ${miss.size}곳`, items: pick(codeKey, nameKey, miss) });
+      } catch (e) { console.warn('업로드 확인(매장) 건너뜀', e); }
+      // 2) 제품정보에 없는 제품 (주문만)
+      if (kind === 'order') try {
+        const codes = [...new Set(rows.map(r => r.product_code).filter(Boolean).map(String))];
+        const miss = new Set(await ucMissing('product_master', 'product_code', codes));
+        if (miss.size) out.warnings.push({ key: 'product', title: `제품정보에 없는 제품 ${miss.size}개`, items: pick('product_code', 'product_name', miss) });
+      } catch (e) { console.warn('업로드 확인(제품) 건너뜀', e); }
+      const dates = [...new Set(rows.map(r => r.delivery_date).filter(Boolean))].sort();
+      // 3) 건수 비교: 배송일이 하나일 때만, 지난주 같은 요일(없으면 바로 앞 배송일)과 비교
+      if (dates.length === 1) try {
+        const d = dates[0];
+        let base = ucDate(d, -7), baseN = await ucCount(table, base), baseLabel = '지난주 같은 요일';
+        if (!baseN) {
+          const { data, error } = await supabaseClient.from(table).select('delivery_date').lt('delivery_date', d).order('delivery_date', { ascending: false }).limit(1);
+          if (error) throw error;
+          base = data && data[0] ? data[0].delivery_date : null; baseN = base ? await ucCount(table, base) : 0; baseLabel = '직전 배송일';
+        }
+        if (base && baseN) {
+          const diff = (rows.length - baseN) / baseN;
+          out.compare = { base, baseN, diff, label: baseLabel };
+          if (Math.abs(diff) >= UPLOAD_CHECK_DIFF) out.warnings.push({ key: 'count', title: `${baseLabel}(${base})보다 ${diff > 0 ? '많아요' : '적어요'} · ${baseN.toLocaleString()}행 → ${rows.length.toLocaleString()}행`, items: [] });
+        }
+      } catch (e) { console.warn('업로드 확인(건수) 건너뜀', e); }
+      // 4) 같은 배송일 기존 자료 (저장 뒤 교체됨)
+      try {
+        for (const d of dates) out.replace += await ucCount(table, d);
+        if (out.replace) out.warnings.push({ key: 'replace', title: `같은 배송일 기존 자료 ${out.replace.toLocaleString()}행이 새 자료로 바뀌어요`, items: [] });
+      } catch (e) { console.warn('업로드 확인(교체) 건너뜀', e); }
+      return out;
+    }
+    // 확인 창: '그대로 올리기' → true, '취소하고 고치기' · 바깥 누름 · Esc → false
+    function uploadConfirmModal(label, chk) {
+      return new Promise(resolve => {
+        const SHOW = 50;
+        const pct = chk.compare ? `${chk.compare.diff >= 0 ? '+' : ''}${Math.round(chk.compare.diff * 100)}%` : '-';
+        const tile = (t, v, warn) => `<div style="flex:1;min-width:0;padding:10px 6px;border-radius:14px;background:${warn ? '#FFF4E5' : '#F2F2F7'}"><div style="font-size:11px;color:#6B7280">${t}</div><div style="font-size:17px;font-weight:800;color:${warn ? '#C93400' : '#111'};margin-top:2px">${v}</div></div>`;
+        const warnBlock = (w, i) => `
+          <div style="border-top:1px solid #E5E5EA;padding:9px 0;text-align:left">
+            <button type="button" data-uc-toggle="${i}" style="all:unset;cursor:${w.items.length ? 'pointer' : 'default'};display:flex;align-items:center;gap:6px;width:100%;font-size:13px;font-weight:700;color:#C93400">
+              <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#FF9500;flex:none"></span><span style="flex:1">${svEsc(w.title)}</span>${w.items.length ? '<span data-uc-arrow style="color:#6B7280;font-weight:600">보기 ›</span>' : ''}
+            </button>
+            ${w.items.length ? `<div data-uc-list="${i}" style="display:none;margin-top:6px;max-height:22vh;overflow-y:auto;-webkit-overflow-scrolling:touch">${w.items.slice(0, SHOW).map(x => `<div style="display:flex;gap:8px;font-size:12px;padding:3px 0;color:#111"><span style="color:#6B7280;flex:none;width:44px">${svEsc(String(x.row))}행</span><span style="font-family:ui-monospace,monospace;flex:none">${svEsc(x.code)}</span><span style="color:#6B7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${svEsc(x.name)}</span></div>`).join('')}${w.items.length > SHOW ? `<div style="font-size:12px;color:#6B7280;padding-top:4px">… 외 ${w.items.length - SHOW}개</div>` : ''}</div>` : ''}
+          </div>`;
+        const wrap = document.createElement('div');
+        wrap.id = 'uploadCheckModal';
+        wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
+        wrap.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.4)';
+        wrap.innerHTML = `
+          <div data-uc-box style="background:#fff;border-radius:22px;width:100%;max-width:380px;max-height:86vh;overflow-y:auto;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:center">
+            <div style="width:48px;height:48px;margin:0 auto 10px;border-radius:50%;background:#FFF4E5;color:#FF9500;display:flex;align-items:center;justify-content:center"><i class="ph-fill ph-warning text-3xl"></i></div>
+            <div style="font-size:17px;font-weight:800;color:#111">업로드 전 확인</div>
+            <div style="font-size:13px;color:#6B7280;margin-top:4px">${svEsc(label)} 자료를 저장하기 전에 확인해 주세요.</div>
+            <div style="display:flex;gap:6px;margin-top:12px">${tile('올릴 행', chk.total.toLocaleString(), false)}${tile(chk.compare ? (chk.compare.label === '직전 배송일' ? '직전 배송일 대비' : '지난주 대비') : '지난주 대비', pct, !!chk.warnings.find(w => w.key === 'count'))}${tile('바뀔 기존 자료', chk.replace ? chk.replace.toLocaleString() + '행' : '없음', !!chk.replace)}</div>
+            <div style="margin-top:12px">${chk.warnings.map(warnBlock).join('')}</div>
+            <div style="font-size:12px;color:#6B7280;margin-top:8px">경고는 저장을 막지 않아요.</div>
+            <div style="display:flex;gap:8px;margin-top:14px">
+              <button type="button" data-uc-cancel style="flex:1;padding:12px 0;border-radius:14px;border:none;background:#F2F2F7;color:#111;font-size:15px;font-weight:700;cursor:pointer">취소하고 고치기</button>
+              <button type="button" data-uc-ok style="flex:1;padding:12px 0;border-radius:14px;border:none;background:#007AFF;color:#fff;font-size:15px;font-weight:700;cursor:pointer">그대로 올리기</button>
+            </div>
+          </div>`;
+        const done = ok => { document.removeEventListener('keydown', onKey, true); wrap.remove(); resolve(ok); };
+        const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); done(false); } };
+        wrap.addEventListener('click', e => {
+          if (e.target === wrap || e.target.closest('[data-uc-cancel]')) return done(false);
+          if (e.target.closest('[data-uc-ok]')) return done(true);
+          const t = e.target.closest('[data-uc-toggle]');
+          if (t) { const l = wrap.querySelector(`[data-uc-list="${t.dataset.ucToggle}"]`); if (l) { const open = l.style.display === 'none'; l.style.display = open ? 'block' : 'none'; const a = t.querySelector('[data-uc-arrow]'); if (a) a.textContent = open ? '접기 ‹' : '보기 ›'; } }
+        });
+        document.addEventListener('keydown', onKey, true);
+        document.body.appendChild(wrap);
+        const ok = wrap.querySelector('[data-uc-ok]'); if (ok) ok.focus();
+      });
+    }
+
     async function runUpload(kind) {
       if (uploadInProgress) return;
       const isOrder = kind === 'order';
@@ -283,6 +388,15 @@
       if (parsed.rows.length === 0) { showModal('입력 확인', '업로드할 데이터 행이 없습니다.'); return; }
       const rows = parsed.rows;
       const addrAdjusted = parsed.adjusted || 0;
+      if (supabaseClient) {
+        uploadInProgress = true;          // 확인하는 동안 두 번 눌러도 다시 시작하지 않게
+        let chk = null;
+        showBusy('업로드 전 확인 중...');
+        try { chk = await uploadCheckWarnings(kind, rows); } catch (e) { console.warn('업로드 전 확인 건너뜀', e); }
+        hideBusy();
+        uploadInProgress = false;
+        if (chk && chk.warnings.length && !(await uploadConfirmModal(label, chk))) return;
+      }
       uploadInProgress = true;
       startUploadProgressAnim();
       showProgressModal(color, `${label} 데이터 업로드 중`, supabaseClient ? 'Supabase에 데이터를 저장하는 중입니다...' : '테스트 모드: Supabase 미연결 (저장 시뮬레이션)');
