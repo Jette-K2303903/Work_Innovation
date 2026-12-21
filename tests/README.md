@@ -1,0 +1,19 @@
+# 자동 점검 (tests)
+
+사이트에는 올라가지 않는 점검용 폴더예요. Cloudflare 빌드는 `index.html`, `assets`, `driver`, `safety` 만 복사하므로 이 폴더는 배포와 관계없어요.
+
+## 무엇을 보나요
+- `syntax.test.js`: 모든 코드의 문법, 그리고 코드를 여러 파일로 나눴을 때 앞 파일이 뒤 파일의 함수를 바로 부르는 곳이 없는지
+- `smoke.test.js`: 사이트를 가짜 브라우저(jsdom)에서 열어 사무실(PC · 휴대폰 모드)과 현장(비로그인) 메뉴를 모두 열고, 저장 · 삭제 · 업로드 · 다운로드가 아닌 버튼을 눌러 화면 오류가 0건인지
+
+실제 서버(Supabase)에는 연결하지 않아요. `fake-supabase.js` 의 예시 데이터만 써요.
+
+## 실행
+GitHub 에서는 PR 을 올릴 때마다 `.github/workflows/checks.yml` 이 자동으로 실행해요.
+내 컴퓨터에서 직접 돌리려면:
+
+```
+cd tests
+npm ci
+npm test
+```
