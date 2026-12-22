@@ -20,18 +20,18 @@
   <!-- Supabase JS Client CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <!-- 화면 모양 코드는 assets/css 로 나눔 (?v= 는 파일 내용 표시, 바뀌면 새로 받게) -->
-  <link rel="stylesheet" href="/assets/css/office.css?v=6582627d">
+  <link rel="stylesheet" href="/assets/css/office.css?v=0dd82e19">
 <link id="mIosStyle" rel="stylesheet" href="/assets/css/mobile-ios.css?v=a880f89e">
 <link rel="preload" href="/assets/js/pallet.js?v=34fbb27a" as="script">
 <link rel="preload" href="/assets/js/contacts.js?v=350af789" as="script">
-<link rel="preload" href="/assets/js/cost.js?v=98fae1fb" as="script">
+<link rel="preload" href="/assets/js/cost.js?v=0c6f8e1f" as="script">
 <link rel="preload" href="/assets/js/upload-history.js?v=fb09f57b" as="script">
-<link rel="preload" href="/assets/js/upload-manage.js?v=b5ef5081" as="script">
+<link rel="preload" href="/assets/js/upload-manage.js?v=23586883" as="script">
 <link rel="preload" href="/assets/js/dispatch.js?v=3176f2c9" as="script">
 <link rel="preload" href="/assets/js/sms.js?v=dc627874" as="script">
 <link rel="preload" href="/assets/js/ttae.js?v=3f154eec" as="script">
 <link rel="preload" href="/assets/js/issue-chat.js?v=d456f8f6" as="script">
-<link rel="preload" href="/assets/js/issue-sheet.js?v=4efd02b3" as="script">
+<link rel="preload" href="/assets/js/issue-sheet.js?v=7253ed83" as="script">
 <link rel="preload" href="/assets/js/safety.js?v=cadf4513" as="script">
 </head>
 <body class="flex justify-center items-center m-ios">
@@ -336,7 +336,7 @@
           <button type="button" onclick="startDispatchUploadProcess()" class="ios-btn-tap py-3 bg-[#34C759] active:bg-[#28A745] text-white font-semibold rounded-xl text-[14px] shadow-md shadow-emerald-500/25 flex items-center justify-center space-x-1.5"><i class="ph-bold ph-floppy-disk text-base"></i><span>저장</span></button>
         </div>
       </div>
-      <div id="paneUploadStore" class="hidden flex-1 min-h-0 flex flex-col bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
+      <div id="paneUploadStore" class="hidden flex-1 min-h-0 flex flex-col overflow-y-auto bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
         <div class="flex items-center space-x-2.5 pb-3 mb-3 border-b border-gray-100 min-w-0">
           <div class="w-8 h-8 rounded-xl bg-amber-50 text-[#FF9500] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-storefront text-lg"></i></div>
           <div class="min-w-0"><h3 class="text-[15px] font-bold text-gray-900 tracking-tight">매장정보 업로드</h3><p id="muStoreMeta" class="text-[12px] text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis">불러오는 중…</p></div>
@@ -344,6 +344,12 @@
         <div class="mb-3 p-3 bg-gray-50 border border-gray-200/80 rounded-2xl text-[12px] text-gray-700 leading-relaxed">
           <div class="flex flex-wrap gap-1.5 mb-1.5"><span class="px-2 py-0.5 rounded-md bg-white border border-gray-200 font-mono text-[12px]"><b class="text-[#007AFF]">A</b> 고객사코드</span><span class="px-2 py-0.5 rounded-md bg-white border border-gray-200 font-mono text-[12px]"><b class="text-[#007AFF]">B</b> 고객사명</span><span class="px-2 py-0.5 rounded-md bg-white border border-gray-200 font-mono text-[12px]"><b class="text-[#007AFF]">C</b> 거래처코드</span><span class="px-2 py-0.5 rounded-md bg-white border border-gray-200 font-mono text-[12px]"><b class="text-[#007AFF]">D</b> 거래처명</span><span class="px-2 py-0.5 rounded-md bg-white border border-gray-200 font-mono text-[12px]"><b class="text-[#007AFF]">E</b> 주소</span></div>
           <span class="block text-[12px] text-gray-500">고객사코드 + 거래처코드가 같으면 덮어쓰고, 다르면 새로 쌓입니다. 첫 줄이 제목이면 자동으로 건너뜁니다. 행이 많으면 엑셀/CSV 파일을 바로 선택하는 것이 빠릅니다.</span>
+        </div>
+        <div id="msSearchBox" class="mb-3 p-3 bg-white border border-gray-200 rounded-2xl">
+          <div class="flex items-center gap-1.5 mb-2"><i class="ph-bold ph-magnifying-glass text-[#FF9500]"></i><span class="text-[13px] font-bold text-gray-900">등록된 매장 검색</span></div>
+          <input id="msQ" oninput="msSearchSoon()" placeholder="매장코드 · 매장명" autocomplete="off" style="display:block;width:100%" class="min-w-0 px-3 py-2 rounded-xl bg-gray-50 border border-gray-200 text-[13px]">
+          <div id="msInfo" class="mt-1.5 text-[12px] text-gray-400">매장코드나 매장명을 입력하세요. 이름이 비슷한 매장도 추천해요.</div>
+          <div id="msList" class="mt-1.5 max-h-[260px] overflow-y-auto"></div>
         </div>
         <div class="flex-1 flex flex-col min-h-[220px] mb-3">
           <div class="flex justify-between items-center text-[12px] text-gray-500 mb-1 px-1 gap-2"><span>엑셀에서 복사해 붙여넣거나 파일을 선택하세요</span><span id="uploadStoreStats" class="font-mono text-gray-400 whitespace-nowrap">0행 (0자)</span></div>
@@ -398,12 +404,12 @@
           <button type="button" id="uhxRefreshBtn" onclick="uhxLoad(true)" class="ios-btn-tap px-3 py-2 rounded-xl bg-gray-100 text-gray-700 text-[13px] font-bold flex items-center gap-1 flex-shrink-0"><i class="ph-bold ph-arrow-counter-clockwise"></i><span>새로고침</span></button>
         </div>
         <div id="uhxWrap" class="flex-1 min-h-0 overflow-auto rounded-2xl border border-gray-200/80">
-          <table class="w-full pallet-table min-w-[420px]">
-            <thead><tr><th>배송일</th><th>배차</th><th>주문</th></tr></thead>
-            <tbody id="uhxBody"><tr><td colspan="3" class="p-6 text-center text-gray-400">불러오는 중…</td></tr></tbody>
+          <table class="w-full pallet-table min-w-[560px]">
+            <thead><tr><th>배송일</th><th>배차</th><th>주문</th><th>비고</th></tr></thead>
+            <tbody id="uhxBody"><tr><td colspan="4" class="p-6 text-center text-gray-400">불러오는 중…</td></tr></tbody>
           </table>
         </div>
-        <p class="pt-2 text-[12px] text-gray-400">건수를 누르면 그 날짜의 배차 · 주문 내역을 크게 보고 엑셀로 받을 수 있어요.</p>
+        <p class="pt-2 text-[12px] text-gray-400">건수를 누르면 그 날짜의 배차 · 주문 내역을 크게 보고 엑셀로 받을 수 있어요. 비고에는 경고를 넘기고 올린 미등록 매장 · 제품이 남고, 등록하면 해결로 바뀌어요.</p>
       </div>
       <div id="paneUploadOrder" class="hidden flex-1 min-h-0 flex flex-col bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
         <div class="flex items-center space-x-2.5 pb-3 mb-3 border-b border-gray-100 min-w-0">
@@ -1587,6 +1593,7 @@
             <span class="text-[15px] font-bold text-gray-900 truncate">비용 정산 목록</span>
           </div>
           <div class="flex items-center space-x-2 flex-shrink-0">
+            <button type="button" onclick="openPurchaseModal('items')" title="물품 구매 관리" class="ios-btn-tap px-3 py-1.5 bg-[#F2F2F7] active:bg-gray-200 text-gray-800 border border-gray-200 font-semibold rounded-xl text-xs flex items-center space-x-1.5"><i class="ph-bold ph-package text-sm text-[#AF52DE]"></i><span class="hidden sm:inline">물품 구매 관리</span></button>
             <button type="button" onclick="openCostDlModal()" class="ios-btn-tap px-3 py-1.5 bg-[#007AFF] active:bg-[#0062CC] text-white font-semibold rounded-xl text-xs flex items-center space-x-1.5 shadow-sm shadow-blue-500/25"><i class="ph-bold ph-download-simple text-sm"></i><span>다운로드</span></button>
             <button type="button" onclick="openCostDelModal('del')" class="ios-btn-tap px-3 py-1.5 bg-red-50 active:bg-red-100 text-[#FF3B30] border border-red-100 font-semibold rounded-xl text-xs flex items-center space-x-1.5"><i class="ph-bold ph-trash text-sm"></i><span>삭제</span></button>
             <button type="button" id="costTrashChip" onclick="openCostDelModal('trash')" class="hidden ios-btn-tap text-[12px] font-bold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full whitespace-nowrap">삭제 내역 0</button>
@@ -1975,6 +1982,255 @@
       </div>
     </div>
 
+    <!-- [비용 정산 목록: 물품 구매 관리 창 (assets/js/purchase.js)] -->
+    <div id="pmModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
+      <div id="pmModalBox" class="bg-white/95 backdrop-blur-2xl rounded-[28px] w-full max-w-4xl p-5 ios-modal-shadow transform scale-95 transition-all duration-200 border border-gray-100 flex flex-col h-[88vh] max-h-[880px]">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100 flex-shrink-0">
+          <div class="flex items-center space-x-2 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-purple-50 text-[#AF52DE] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-package text-base"></i></div>
+            <h3 class="text-[15px] font-bold text-gray-900 tracking-tight truncate">물품 구매 관리</h3>
+            <span class="hidden sm:inline text-[12px] text-gray-400 truncate">자주 사는 물품 · 구매 링크 · 구매 이력을 한곳에서</span>
+          </div>
+          <button type="button" data-pm-close="pmModal" class="w-7 h-7 rounded-full bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-500 flex-shrink-0" title="닫기 (ESC)"><i class="ph-bold ph-x text-sm"></i></button>
+        </div>
+
+        <div id="pmTabs" class="flex bg-gray-200/80 p-1 rounded-2xl mt-3 flex-shrink-0">
+          <button type="button" data-pmtab="items" class="segment-tab active flex-1 py-1.5 text-[13px] font-semibold text-gray-600 rounded-xl">물품 목록 <span id="pmTabItemsN" class="text-gray-400 font-mono">0</span></button>
+          <button type="button" data-pmtab="history" class="segment-tab flex-1 py-1.5 text-[13px] font-semibold text-gray-600 rounded-xl">구매 이력</button>
+          <button type="button" data-pmtab="vendors" class="segment-tab flex-1 py-1.5 text-[13px] font-semibold text-gray-600 rounded-xl">구매처 · 메일 양식</button>
+        </div>
+
+        <!-- 물품 목록 -->
+        <div id="pmPaneItems" class="flex flex-col min-h-0 flex-1 pt-3">
+          <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+            <div class="flex-1 min-w-[180px] bg-gray-100 rounded-xl px-3 py-2 flex items-center space-x-2">
+              <i class="ph-bold ph-magnifying-glass text-gray-400 text-sm"></i>
+              <input type="search" id="pmSearch" placeholder="물품명 · 규격 · 구매처 검색" autocomplete="off" class="flex-1 min-w-0 bg-transparent outline-none text-[13px] font-medium">
+            </div>
+            <div id="pmFilter" class="flex items-center gap-1.5 flex-wrap"></div>
+            <button type="button" id="pmAddItemBtn" class="ios-btn-tap px-3 py-1.5 bg-[#007AFF] active:bg-[#0062CC] text-white font-semibold rounded-xl text-xs flex items-center space-x-1.5 shadow-sm shadow-blue-500/25"><i class="ph-bold ph-plus text-sm"></i><span>물품 추가</span></button>
+          </div>
+          <div class="hidden md:grid grid-cols-[48px_minmax(0,1.7fr)_minmax(0,1.1fr)_120px_196px] gap-3 px-3 pt-3 pb-1.5 text-[12px] font-semibold text-gray-400 flex-shrink-0">
+            <span>사진</span><span>물품 · 규격</span><span>구매처</span><span class="text-right">최근 단가</span><span class="text-right pr-1">구매</span>
+          </div>
+          <div id="pmItemList" class="overflow-y-auto no-scrollbar min-h-0 flex-1 rounded-2xl border border-gray-200/80 bg-white divide-y divide-gray-100 mt-1 md:mt-0"></div>
+          <p class="text-[12px] text-gray-400 pt-2 flex-shrink-0"><i class="ph-bold ph-info text-[12px]"></i> 사진을 누르면 크게 보여요 · 구매처 이름을 누르면 상품 페이지가 새 탭으로 열려요 · 최근 단가 옆 숫자는 지난 구매 대비 차이예요</p>
+        </div>
+
+        <!-- 구매 이력 -->
+        <div id="pmPaneHistory" class="hidden flex-col min-h-0 flex-1 pt-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+            <div id="pmHistPeriod" class="flex items-center gap-1.5 flex-wrap"></div>
+            <div class="flex items-center gap-2">
+              <span id="pmHistTotal" class="text-[12px] font-bold font-mono text-[#007AFF] bg-blue-50 px-2.5 py-1 rounded-full whitespace-nowrap">합계 0원</span>
+              <span id="pmHistCount" class="text-[12px] font-bold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full whitespace-nowrap">총 0건</span>
+              <button type="button" id="pmAddBuyBtn" class="ios-btn-tap px-3 py-1.5 bg-[#007AFF] active:bg-[#0062CC] text-white font-semibold rounded-xl text-xs flex items-center space-x-1.5 shadow-sm shadow-blue-500/25"><i class="ph-bold ph-plus text-sm"></i><span>구매 기록</span></button>
+            </div>
+          </div>
+          <div id="pmHistList" class="overflow-y-auto no-scrollbar min-h-0 flex-1 space-y-2.5 pt-3"></div>
+        </div>
+
+        <!-- 구매처 · 메일 양식 -->
+        <div id="pmPaneVendors" class="hidden flex-col min-h-0 flex-1 pt-3">
+          <div class="flex items-center justify-between gap-2 flex-shrink-0">
+            <p class="text-[12px] text-gray-500">구매처마다 사는 방법을 정해 두면, 물품 · 구매 기록 · 메일 발주에서 그대로 써요.</p>
+            <button type="button" id="pmAddVendorBtn" class="ios-btn-tap px-3 py-1.5 bg-[#007AFF] active:bg-[#0062CC] text-white font-semibold rounded-xl text-xs flex items-center space-x-1.5 shadow-sm shadow-blue-500/25 flex-shrink-0"><i class="ph-bold ph-plus text-sm"></i><span>구매처 추가</span></button>
+          </div>
+          <div id="pmVendorList" class="overflow-y-auto no-scrollbar min-h-0 flex-1 grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-3 content-start"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- [물품 구매 관리: 물품 추가 · 수정] -->
+    <div id="pmItemModal" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
+      <div id="pmItemModalBox" class="bg-white/95 backdrop-blur-2xl rounded-[28px] w-full max-w-md p-5 ios-modal-shadow transform scale-95 transition-all duration-200 border border-gray-100 flex flex-col max-h-[92vh]">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100 flex-shrink-0">
+          <div class="flex items-center space-x-2"><div class="w-7 h-7 rounded-lg bg-purple-50 text-[#AF52DE] flex items-center justify-center"><i id="pmItIcon" class="ph-bold ph-plus text-base"></i></div><h3 id="pmItTitle" class="text-[15px] font-bold text-gray-900 tracking-tight">물품 추가</h3></div>
+          <button type="button" data-pm-close="pmItemModal" class="w-7 h-7 rounded-full bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-500"><i class="ph-bold ph-x text-sm"></i></button>
+        </div>
+        <div class="overflow-y-auto no-scrollbar min-h-0 pt-3 space-y-2.5">
+          <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">물품명</span><input type="text" id="pmItName" maxlength="60" autocomplete="off" placeholder="예: A4 복사용지" class="flex-1 min-w-0 text-[14px] font-medium bg-transparent outline-none"></div>
+          <div class="grid grid-cols-[minmax(0,1fr)_96px] gap-2">
+            <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">규격</span><input type="text" id="pmItSpec" maxlength="60" autocomplete="off" placeholder="예: 80g · 2,500매" class="flex-1 min-w-0 text-[14px] font-medium bg-transparent outline-none"></div>
+            <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0">단위</span><input type="text" id="pmItUnitIn" maxlength="10" autocomplete="off" placeholder="개" class="flex-1 min-w-0 text-[14px] font-medium bg-transparent outline-none"></div>
+          </div>
+          <div>
+            <div class="text-[12px] font-semibold text-gray-500 px-1 mb-1">구매 방법</div>
+            <div id="pmItMethod" class="flex bg-gray-200/80 p-1 rounded-2xl">
+              <button type="button" data-m="shop" class="segment-tab active flex-1 py-1.5 text-[13px] font-semibold text-gray-600 rounded-xl">쇼핑몰 링크</button>
+              <button type="button" data-m="mro" class="segment-tab flex-1 py-1.5 text-[13px] font-semibold text-gray-600 rounded-xl">MRO (계약)</button>
+              <button type="button" data-m="mail" class="segment-tab flex-1 py-1.5 text-[13px] font-semibold text-gray-600 rounded-xl">메일 발주</button>
+            </div>
+          </div>
+          <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">구매처</span><select id="pmItVendor" class="flex-1 text-[14px] font-medium bg-transparent min-w-0"></select></div>
+          <div id="pmItLinkRow">
+            <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">구매 링크</span><input type="url" id="pmItLink" autocomplete="off" placeholder="상품 페이지 주소를 붙여 넣으세요" class="flex-1 min-w-0 text-[13px] font-medium font-mono bg-transparent outline-none"></div>
+            <div id="pmItShopHint" class="text-[12px] text-gray-500 px-2 pt-1"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0" id="pmItPriceRow"><span class="text-[13px] text-gray-500 flex-shrink-0">최근 단가</span><input type="text" id="pmItPrice" inputmode="numeric" autocomplete="off" class="flex-1 min-w-0 text-[14px] font-bold font-mono text-right bg-transparent outline-none"><span class="text-[13px] text-gray-500">원</span></div>
+            <div id="pmItQtyRow" class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0" title="메일 발주 때 기본으로 들어가는 수량"><span class="text-[13px] text-gray-500 flex-shrink-0">발주 수량</span><input type="text" id="pmItQty" inputmode="numeric" autocomplete="off" class="flex-1 min-w-0 text-[14px] font-bold font-mono text-right bg-transparent outline-none"><span id="pmItUnit" class="text-[13px] text-gray-500">개</span></div>
+          </div>
+          <p id="pmItPriceHint" class="hidden text-[12px] text-gray-400 px-1">구매 기록이 있어서 최근 단가는 마지막 구매 기록에서 자동으로 바뀌어요.</p>
+          <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">비용 계정</span><select id="pmItAccount" class="flex-1 text-[14px] font-medium bg-transparent min-w-0"></select></div>
+          <div>
+            <div class="flex items-center justify-between px-1 mb-1"><span class="text-[12px] font-semibold text-gray-500">사진</span><span class="flex items-center gap-2"><button type="button" id="pmItPickBtn" class="text-[12px] font-semibold text-[#007AFF]">사진 고르기</button><span id="pmItPhCount" class="text-[12px] text-gray-400">0 / 5</span></span></div>
+            <input type="file" id="pmItFile" accept="image/*" multiple class="hidden">
+            <div id="pmItGrid" class="ph-ed-grid mb-2 hidden"></div>
+            <div id="pmItPaste" class="ph-ed-paste" tabindex="0"><i class="ph-bold ph-clipboard-text text-[22px]"></i><div><b>사진을 복사한 뒤 Ctrl+V</b> 로 붙여 넣어 주세요.</div><div class="text-[12px] text-gray-500">상품 페이지 사진 위에서 우클릭 → 이미지 복사</div></div>
+          </div>
+          <div id="pmItHistBox" class="hidden">
+            <div class="text-[12px] font-semibold text-gray-500 px-1 mb-1">단가 변화</div>
+            <div id="pmItHist" class="rounded-xl border border-gray-100 divide-y divide-gray-100 text-[12px]"></div>
+          </div>
+          <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">비고</span><input type="text" id="pmItMemo" maxlength="100" autocomplete="off" class="flex-1 min-w-0 text-[14px] font-medium bg-transparent outline-none"></div>
+        </div>
+        <div class="flex gap-2.5 pt-3 mt-3 border-t border-gray-100 flex-shrink-0">
+          <button type="button" id="pmItDelBtn" class="hidden ios-btn-tap w-11 py-2.5 bg-red-50 active:bg-red-100 text-[#FF3B30] rounded-xl flex items-center justify-center" title="물품 삭제"><i class="ph-bold ph-trash text-base"></i></button>
+          <button type="button" data-pm-close="pmItemModal" class="ios-btn-tap flex-1 py-2.5 bg-gray-100 active:bg-gray-200 text-gray-700 font-semibold rounded-xl text-[14px]">취소</button>
+          <button type="button" id="pmItSaveBtn" class="ios-btn-tap flex-1 py-2.5 bg-[#007AFF] active:bg-[#0062CC] text-white font-semibold rounded-xl text-[14px] shadow-md shadow-blue-500/25">저장</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- [물품 구매 관리: 구매 기록 (한 번 구매 = 한 건 · MRO 는 한 링크에 여러 물품 줄)] -->
+    <div id="pmBuyModal" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
+      <div id="pmBuyModalBox" class="bg-white/95 backdrop-blur-2xl rounded-[28px] w-full max-w-xl p-5 ios-modal-shadow transform scale-95 transition-all duration-200 border border-gray-100 flex flex-col max-h-[92vh]">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100 flex-shrink-0">
+          <div class="flex items-center space-x-2"><div class="w-7 h-7 rounded-lg bg-blue-50 text-[#007AFF] flex items-center justify-center"><i class="ph-bold ph-receipt text-base"></i></div><h3 id="pmBuyTitle" class="text-[15px] font-bold text-gray-900 tracking-tight">구매 기록</h3></div>
+          <button type="button" data-pm-close="pmBuyModal" class="w-7 h-7 rounded-full bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-500"><i class="ph-bold ph-x text-sm"></i></button>
+        </div>
+        <div class="overflow-y-auto no-scrollbar min-h-0 pt-3 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">구매일</span><input type="date" id="pmBuyDate" class="flex-1 min-w-0 text-[14px] font-medium font-mono bg-transparent"></div>
+            <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">구매자</span><select id="pmBuyBuyer" class="flex-1 text-[14px] font-medium bg-transparent min-w-0"></select></div>
+          </div>
+          <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">구매처</span><select id="pmBuyVendor" class="flex-1 text-[14px] font-medium bg-transparent min-w-0"></select><span id="pmBuyMethod" class="text-[12px] font-bold px-1.5 py-0.5 rounded flex-shrink-0"></span></div>
+          <div id="pmBuyLinkRow" class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">주문 링크</span><input type="url" id="pmBuyLink" autocomplete="off" placeholder="주문서 · 장바구니 주소 (한 링크)" class="flex-1 min-w-0 text-[13px] font-medium font-mono bg-transparent outline-none"></div>
+          <div class="rounded-2xl border border-gray-200/80 overflow-hidden">
+            <div class="grid grid-cols-[minmax(0,1fr)_64px_92px_92px_28px] gap-2 px-3 py-2 bg-gray-50 text-[12px] font-semibold text-gray-500"><span>물품</span><span class="text-right">수량</span><span class="text-right">단가</span><span class="text-right">금액</span><span></span></div>
+            <div id="pmBuyLines" class="divide-y divide-gray-100"></div>
+            <div class="flex items-center justify-between px-3 py-2 border-t border-gray-100 bg-white">
+              <button type="button" id="pmBuyAddLine" class="ios-btn-tap text-[13px] font-semibold text-[#007AFF] flex items-center space-x-1"><i class="ph-bold ph-plus text-sm"></i><span>물품 줄 추가</span></button>
+              <span class="text-[13px] text-gray-500">합계 <b id="pmBuyTotal" class="text-[16px] font-bold font-mono text-[#007AFF]">0</b>원</span>
+            </div>
+          </div>
+          <p id="pmBuyHint" class="text-[12px] text-gray-500 px-1"></p>
+          <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">정산 연결</span><select id="pmBuyLinkRc" class="flex-1 text-[14px] font-medium bg-transparent min-w-0"></select></div>
+          <p class="text-[12px] text-gray-400 px-1">금액이 같은 비용 정산 건을 맨 위에 보여 드려요. 정산 목록에서도 이 구매 기록을 바로 열 수 있어요.</p>
+          <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">비고</span><input type="text" id="pmBuyMemo" maxlength="100" autocomplete="off" class="flex-1 min-w-0 text-[14px] font-medium bg-transparent outline-none"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-3 mt-3 border-t border-gray-100 flex-shrink-0">
+          <button type="button" data-pm-close="pmBuyModal" class="ios-btn-tap py-2.5 bg-gray-100 active:bg-gray-200 text-gray-700 font-semibold rounded-xl text-[14px]">취소</button>
+          <button type="button" id="pmBuySaveBtn" class="ios-btn-tap py-2.5 bg-[#007AFF] active:bg-[#0062CC] text-white font-semibold rounded-xl text-[14px] shadow-md shadow-blue-500/25">저장</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- [물품 구매 관리: 메일 발주 (웰스토리 메일과 같은 방식 → 발주서 엑셀(.xlsm) → 엑셀의 '✉ 메일' 버튼으로 Outlook 발송)] -->
+    <div id="pmMailModal" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
+      <div id="pmMailModalBox" class="bg-white/95 backdrop-blur-2xl rounded-[28px] w-full max-w-2xl p-5 ios-modal-shadow transform scale-95 transition-all duration-200 border border-gray-100 flex flex-col max-h-[92vh]">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100 flex-shrink-0">
+          <div class="flex items-center space-x-2 min-w-0"><div class="w-7 h-7 rounded-lg bg-orange-50 text-[#FF9500] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-envelope-simple text-base"></i></div><h3 class="text-[15px] font-bold text-gray-900 tracking-tight truncate">메일 발주 · <span id="pmMailVendorName"></span></h3></div>
+          <button type="button" data-pm-close="pmMailModal" class="w-7 h-7 rounded-full bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-500"><i class="ph-bold ph-x text-sm"></i></button>
+        </div>
+        <div class="overflow-y-auto no-scrollbar min-h-0 pt-3 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">받는 사람</span><span id="pmMailTo" class="flex-1 min-w-0 text-[13px] font-medium font-mono truncate"></span></div>
+            <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">참조</span><span id="pmMailCc" class="flex-1 min-w-0 text-[13px] font-medium font-mono truncate"></span></div>
+          </div>
+          <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">제목</span><span id="pmMailSubject" class="flex-1 min-w-0 text-[14px] font-medium truncate"></span><button type="button" id="pmMailTplBtn" class="text-[12px] font-semibold text-[#007AFF] flex-shrink-0">양식 수정</button></div>
+          <div class="rounded-2xl border border-gray-200/80 overflow-hidden">
+            <div class="grid grid-cols-[28px_minmax(0,1fr)_96px] gap-2 px-3 py-2 bg-gray-50 text-[12px] font-semibold text-gray-500"><span></span><span>발주할 물품 (수량은 등록 수량이 먼저 들어가요)</span><span class="text-right">수량</span></div>
+            <div id="pmMailLines" class="divide-y divide-gray-100"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between px-1 mb-1.5"><span class="text-[12px] font-semibold text-gray-500">내려받는 발주서 엑셀 미리보기</span><span id="pmMailFileName" class="text-[12px] text-gray-400 truncate"></span></div>
+            <div class="rounded-xl border border-gray-200 overflow-hidden bg-white">
+              <div class="pm-xl-bar"><span class="pm-xl-tab is-on">발주서</span><span class="pm-xl-tab is-hide" title="숨긴 시트 : 받는 사람 · 참조 · 제목 · 내용">메일발송 (숨김)</span></div>
+              <div class="overflow-x-auto"><div id="pmMailSheet" class="pm-xl-sheet"></div></div>
+            </div>
+          </div>
+          <ol class="rounded-2xl bg-gray-50 border border-gray-100 px-4 py-3 space-y-1.5 text-[13px] text-gray-700 leading-relaxed">
+            <li><b class="text-gray-900">1.</b> '발주서 엑셀 받기'를 누르면 위 엑셀(.xlsm)이 내려받아져요. 받는 사람 · 제목 · 내용은 숨긴 '메일발송' 시트에 들어가요.</li>
+            <li><b class="text-gray-900">2.</b> 엑셀을 열고 <span class="pm-xl-btn-inline">✉ 메일</span> 을 누르면 첨부할 파일을 고르는 창이 떠요. 여러 개 고를 수 있고, 취소하면 첨부 없이 보낼지 물어봐요.</li>
+            <li><b class="text-gray-900">3.</b> Outlook이 받는 사람 · 참조 · 제목 · 내용을 채우고, 발주서 표를 본문의 #[자료사진] 자리에 그림으로 넣은 뒤 바로 보내요.</li>
+          </ol>
+          <p class="text-[12px] text-gray-400 px-1">'특이사항 기록관리 › 다운로드 › 웰스토리'의 메일 버튼과 같은 방식이에요. 처음 열 때 엑셀 위쪽의 '콘텐츠 사용'을 눌러야 버튼이 동작해요.</p>
+          <label class="flex items-center gap-2 px-1 text-[13px] text-gray-700"><input type="checkbox" id="pmMailLog" checked class="w-4 h-4 accent-[#007AFF]"> 내려받을 때 구매 이력에 '메일 발주'로 남기기</label>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-3 mt-3 border-t border-gray-100 flex-shrink-0">
+          <button type="button" data-pm-close="pmMailModal" class="ios-btn-tap py-2.5 bg-gray-100 active:bg-gray-200 text-gray-700 font-semibold rounded-xl text-[14px]">취소</button>
+          <button type="button" id="pmMailOpen" class="ios-btn-tap py-2.5 bg-[#34C759] active:bg-[#28A745] text-white font-semibold rounded-xl text-[14px] shadow-sm shadow-emerald-500/20 flex items-center justify-center space-x-1.5"><i class="ph-bold ph-microsoft-excel-logo text-base"></i><span>발주서 엑셀 받기</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- [물품 구매 관리: 구매처 추가 · 수정] -->
+    <div id="pmVendorModal" class="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
+      <div id="pmVendorModalBox" class="bg-white/95 backdrop-blur-2xl rounded-[28px] w-full max-w-md p-5 ios-modal-shadow transform scale-95 transition-all duration-200 border border-gray-100 flex flex-col max-h-[92vh]">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100 flex-shrink-0">
+          <div class="flex items-center space-x-2"><div class="w-7 h-7 rounded-lg bg-purple-50 text-[#AF52DE] flex items-center justify-center"><i class="ph-bold ph-storefront text-base"></i></div><h3 id="pmVdTitle" class="text-[15px] font-bold text-gray-900 tracking-tight">구매처 추가</h3></div>
+          <button type="button" data-pm-close="pmVendorModal" class="w-7 h-7 rounded-full bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-500"><i class="ph-bold ph-x text-sm"></i></button>
+        </div>
+        <div class="overflow-y-auto no-scrollbar min-h-0 pt-3 space-y-2.5">
+          <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">구매처명</span><input type="text" id="pmVdName" maxlength="40" autocomplete="off" placeholder="예: 쿠팡 · 계약 MRO · ○○포장" class="flex-1 min-w-0 text-[14px] font-medium bg-transparent outline-none"></div>
+          <div>
+            <div class="text-[12px] font-semibold text-gray-500 px-1 mb-1">구매 방법</div>
+            <div id="pmVdMethod" class="flex bg-gray-200/80 p-1 rounded-2xl">
+              <button type="button" data-m="shop" class="segment-tab active flex-1 py-1.5 text-[13px] font-semibold text-gray-600 rounded-xl">쇼핑몰</button>
+              <button type="button" data-m="mro" class="segment-tab flex-1 py-1.5 text-[13px] font-semibold text-gray-600 rounded-xl">MRO (계약)</button>
+              <button type="button" data-m="mail" class="segment-tab flex-1 py-1.5 text-[13px] font-semibold text-gray-600 rounded-xl">메일 발주</button>
+            </div>
+          </div>
+          <div id="pmVdDomainRow" class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">사이트 주소</span><input type="text" id="pmVdDomain" autocomplete="off" placeholder="예: coupang.com (링크를 붙여도 돼요)" class="flex-1 min-w-0 text-[13px] font-medium font-mono bg-transparent outline-none"></div>
+          <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">메모</span><input type="text" id="pmVdNote" maxlength="100" autocomplete="off" placeholder="예: 한 주문 링크에서 여러 물품을 계약 단가로 사요" class="flex-1 min-w-0 text-[14px] font-medium bg-transparent outline-none"></div>
+          <p id="pmVdMailHint" class="hidden text-[12px] text-gray-500 px-1">메일 발주 구매처는 저장한 뒤 '메일 양식'에서 받는 사람 · 제목 · 내용을 정해요.</p>
+        </div>
+        <div class="flex gap-2.5 pt-3 mt-3 border-t border-gray-100 flex-shrink-0">
+          <button type="button" id="pmVdDelBtn" class="hidden ios-btn-tap w-11 py-2.5 bg-red-50 active:bg-red-100 text-[#FF3B30] rounded-xl flex items-center justify-center" title="구매처 삭제"><i class="ph-bold ph-trash text-base"></i></button>
+          <button type="button" data-pm-close="pmVendorModal" class="ios-btn-tap flex-1 py-2.5 bg-gray-100 active:bg-gray-200 text-gray-700 font-semibold rounded-xl text-[14px]">취소</button>
+          <button type="button" id="pmVdSaveBtn" class="ios-btn-tap flex-1 py-2.5 bg-[#007AFF] active:bg-[#0062CC] text-white font-semibold rounded-xl text-[14px] shadow-md shadow-blue-500/25">저장</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- [물품 구매 관리: 메일 양식 (웰스토리 '메일 주소 관리' · '메일 설정'과 같은 칸, 구매처마다 따로)] -->
+    <div id="pmTplModal" class="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
+      <div id="pmTplModalBox" class="bg-white/95 backdrop-blur-2xl rounded-[28px] w-full max-w-xl p-5 ios-modal-shadow transform scale-95 transition-all duration-200 border border-gray-100 flex flex-col max-h-[92vh]">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100 flex-shrink-0">
+          <div class="flex items-center space-x-2 min-w-0"><div class="w-7 h-7 rounded-lg bg-amber-50 text-[#FF9500] flex items-center justify-center"><i class="ph-bold ph-gear-six text-base"></i></div><h3 class="text-[15px] font-bold text-gray-900 tracking-tight truncate">메일 양식 · <span id="pmTplVendorName"></span></h3></div>
+          <button type="button" data-pm-close="pmTplModal" class="w-7 h-7 rounded-full bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-500"><i class="ph-bold ph-x text-sm"></i></button>
+        </div>
+        <div class="overflow-y-auto no-scrollbar min-h-0 pt-3 space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-1"><span class="text-[13px] font-bold text-gray-600">받는 사람 · 참조</span><span id="pmTplCount" class="text-[12px] text-gray-400"></span></div>
+            <div class="overflow-x-auto rounded-xl border border-gray-200">
+              <table class="w-full text-[13px]" style="min-width:460px">
+                <thead><tr class="bg-gray-50 text-gray-500 text-[12px]"><th class="px-2 py-2 text-left w-[100px]">구분</th><th class="px-2 py-2 text-left w-[130px]">이름</th><th class="px-2 py-2 text-left">메일주소</th><th class="px-2 py-2 w-[56px]"></th></tr></thead>
+                <tbody id="pmTplRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <label class="block"><span class="text-[13px] font-bold text-gray-600">메일 제목</span>
+            <div class="mt-1 flex items-center gap-1.5"><span class="flex-none px-2 py-2 rounded-xl bg-gray-100 text-[12px] text-gray-500 font-mono" title="보내는 날의 날짜가 자동으로 붙어요">yymmdd</span><input id="pmTplSubject" maxlength="120" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-gray-200 text-[13px]"></div>
+            <span class="block mt-1 text-[12px] text-gray-400">제목 앞에 보내는 날의 날짜(예: 261222)가 자동으로 붙어요.</span></label>
+          <label class="block"><span class="text-[13px] font-bold text-gray-600">메일 내용</span>
+            <textarea id="pmTplBody" rows="8" class="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-[13px] leading-relaxed" style="white-space:pre-wrap"></textarea>
+            <span class="block mt-1 text-[12px] text-gray-500 leading-relaxed"><b class="text-[#007AFF]">#[자료사진]</b> : 이 자리에 발주서 표(물품 · 규격 · 수량)가 그림으로 들어가요. 없으면 내용 맨 아래에 들어가요.<br>[[B]]굵게[[/B]] · [[C:#FF0000]]빨간 글씨[[/C]] 도 쓸 수 있어요.</span></label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block"><span class="text-[13px] font-bold text-gray-600">표 간격 (px)</span><input id="pmTplGap" type="number" min="0" max="200" value="10" class="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-[13px]"><span class="block mt-1 text-[12px] text-gray-400">표 위쪽 빈 칸</span></label>
+            <label class="block"><span class="text-[13px] font-bold text-gray-600">표 아래 간격 (px)</span><input id="pmTplGapB" type="number" min="0" max="200" value="0" class="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-gray-200 text-[13px]"><span class="block mt-1 text-[12px] text-gray-400">표 아래쪽 빈 칸</span></label>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-3 mt-3 border-t border-gray-100 flex-shrink-0">
+          <button type="button" id="pmTplReset" class="px-3 py-2.5 rounded-xl bg-white border border-gray-200 text-gray-600 text-[13px] font-bold">기본값</button>
+          <button type="button" data-pm-close="pmTplModal" class="flex-1 py-2.5 rounded-xl bg-gray-100 text-gray-700 text-[14px] font-bold">취소</button>
+          <button type="button" id="pmTplSave" class="flex-[2] py-2.5 rounded-xl bg-[#007AFF] text-white text-[14px] font-bold">저장</button>
+        </div>
+      </div>
+    </div>
+
     <!-- [비용 정산 목록: 다운로드 모달 - 파렛트 입고현황 다운로드와 동일 레이아웃] -->
     <div id="costDlModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
       <div id="costDlModalBox" class="bg-white/95 backdrop-blur-2xl rounded-[28px] w-full max-w-sm p-5 ios-modal-shadow transform scale-95 transition-all duration-200 border border-gray-100 flex flex-col max-h-[92vh] overflow-y-auto no-scrollbar">
@@ -2196,7 +2452,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.057</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.064</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -4855,10 +5111,11 @@
   <script src="/assets/js/upload-history.js?v=fb09f57b"></script>
   <script src="/assets/js/pallet.js?v=34fbb27a"></script>
   <script src="/assets/js/contacts.js?v=350af789"></script>
-  <script src="/assets/js/upload-manage.js?v=b5ef5081"></script>
+  <script src="/assets/js/upload-manage.js?v=23586883"></script>
   <script src="/assets/js/dispatch.js?v=3176f2c9"></script>
-  <script src="/assets/js/cost.js?v=98fae1fb"></script>
-  <script src="/assets/js/issue-sheet.js?v=4efd02b3"></script>
+  <script src="/assets/js/cost.js?v=0c6f8e1f"></script>
+  <script src="/assets/js/purchase.js?v=215b30ca"></script>
+  <script src="/assets/js/issue-sheet.js?v=7253ed83"></script>
   <script src="/assets/js/issue-photos.js?v=a638eae4"></script>
   <script src="/assets/js/issue-chat.js?v=d456f8f6"></script>
   <script src="/assets/js/ttae.js?v=3f154eec"></script>
@@ -6111,7 +6368,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.057';
+    const APP_VER = 'v2.26.12.064';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6230,7 +6487,14 @@
       ['2026-12-21','054','안전관리 코드 분배 (화면 변화 없음)'],
       ['2026-12-21','055','업로드 전 확인 창: 저장 전에 매장 · 제품 · 건수 · 교체 경고를 보여줌 (경고는 저장을 막지 않음)'],
       ['2026-12-22','056','특이사항 사진: 사진 있는 건은 상세내용에 파란 삼각형, 우클릭 메뉴(사진 보기 · 등록 · 수정), 사무실 건은 Ctrl+V 로 붙여 넣기(최대 5장)'],
-      ['2026-12-22','057','실시간 연결이 끊길 때 생기던 반복 오류(Maximum call stack size exceeded) 수정'],
+      ['2026-12-22','057','업로드 이력관리 비고 칸: 경고를 넘기고 올린 미등록 매장 · 제품을 남기고, 누르면 목록(행 · 코드 · 이름) · 엑셀 받기, 등록하면 해결로 바뀜'],
+      ['2026-12-22','058','업로드 이력관리 비고 칸을 한 줄로 (매장은 배차 · 주문 합쳐 한 번, 제품은 따로), 매장정보 업로드에 매장코드 · 매장명 검색'],
+      ['2026-12-22','059','비용 정산 목록에 물품 구매 관리 추가: 물품 사진 · 규격 · 구매 링크 · 최근 단가, 구매 이력(MRO 한 주문에 여러 물품), 정산 건 연결'],
+      ['2026-12-22','060','업로드 이력관리 비고 칸의 매장 · 제품 버튼을 칸 가운데로'],
+      ['2026-12-22','061','물품 구매 관리 메일 발주: 구매처 메일 양식으로 발주서 엑셀(.xlsm)을 받아 \'✉ 메일\'로 Outlook 발송 (웰스토리 메일과 같은 방식), 구매 이력에 남김'],
+      ['2026-12-22','062','업로드 이력관리 비고: 모두 등록된 매장 · 제품 버튼은 감추고, 둘 다 없으면 - 로 표시'],
+      ['2026-12-22','063','업로드 이력관리 미등록 제품 엑셀에 고객사코드 · 고객사명 칸 추가 (고객사가 여럿이면 고객사마다 한 줄)'],
+      ['2026-12-22','064','실시간 연결이 끊길 때 생기던 반복 오류(Maximum call stack size exceeded) 수정'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');

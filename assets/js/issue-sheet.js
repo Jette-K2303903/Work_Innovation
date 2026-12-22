@@ -3044,7 +3044,7 @@
       const sheets = [...wbx0.matchAll(/<sheet\b[^>]*\/?>/g)].map(m => ({ name: (xlXmlAttr(m[0], 'name') || '').replace(/&amp;/g, '&'), path: xlPathJoin('xl/workbook.xml', relTarget(wbr0, xlXmlAttr(m[0], 'r:id')) || '') }));
       if (sheets.length !== mac.nsheets) throw new Error(`시트 수가 달라요 (${sheets.length})`);
       // VBA 프로젝트 · 형식
-      zip.file('xl/vbaProject.bin', xlB64(mac.nsheets === 2 ? XL_VBA_2 : XL_VBA_1));
+      zip.file('xl/vbaProject.bin', xlB64(mac.vba || (mac.nsheets === 2 ? XL_VBA_2 : XL_VBA_1)));   // mac.vba : 다른 매크로 (물품 구매 관리 발주서 : purchase.js PM_VBA_ORDER)
       let ct = await rd('[Content_Types].xml');
       ct = ct.replace('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml', 'application/vnd.ms-excel.sheet.macroEnabled.main+xml');
       if (!/Extension="bin"/i.test(ct)) ct = ct.replace(/(<Types\b[^>]*>)/, '$1<Default Extension="bin" ContentType="application/vnd.ms-office.vbaProject"/>');

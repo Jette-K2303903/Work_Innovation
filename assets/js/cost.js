@@ -425,6 +425,7 @@
                   ${r.taxFree ? '<span class="text-[12px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">면세</span>' : ''}
                   ${r.excluded ? '<span class="text-[12px] font-bold text-red-700 bg-red-50 px-1.5 py-0.5 rounded">처리제외</span>' : ''}
                   ${r.budgetOff ? '<span class="text-[12px] font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded" title="사용 현황 예산 사용금액에 반영하지 않습니다">예산 미적용</span>' : ''}
+                  ${typeof pmReceiptChip === 'function' ? pmReceiptChip(r.id) : ''}
                 </div>
                 <div class="text-[12px] text-gray-500 font-mono mt-1.5">공급가액 ${costFmt(supply)} · 부가세 ${costFmt(vat)}</div>
                 ${r.memo ? `<div class="text-[12px] text-gray-600 mt-1 break-all"><strong class="text-gray-500 font-semibold">비고:</strong> ${svEsc(r.memo)}</div>` : ''}
@@ -448,7 +449,7 @@
     async function costReloadAll() {
       costReceiptsState = { status: 'loading', message: '' };
       costRenderList();
-      const [okB] = await Promise.all([costBudgetLoad(), costReceiptsLoad()]);
+      const [okB] = await Promise.all([costBudgetLoad(), costReceiptsLoad(), typeof pmLoadAll === 'function' ? pmLoadAll() : null]);   // 물품 구매 기록 (정산 카드의 '구매 기록' 칩)
       costRenderHome(); costRenderList();
       if (!okB) showToastNotification('예산 불러오기 실패', costBudgetState.message, 'warning');
     }

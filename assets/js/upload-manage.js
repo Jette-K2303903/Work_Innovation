@@ -289,7 +289,8 @@
       const table = UPLOAD_TABLES[kind];
       const codeKey = kind === 'order' ? 'store_code' : 'business_code';
       const nameKey = kind === 'order' ? 'store_name' : 'business_name';
-      const pick = (key, nm, list) => { const seen = new Map(); rows.forEach(r => { const c = r[key]; if (c != null && list.has(String(c)) && !seen.has(String(c))) seen.set(String(c), { row: r.row_no, code: String(c), name: r[nm] || '' }); }); return [...seen.values()]; };
+      // 코드마다 첫 행 번호 · 이름 · 나오는 배송일(업로드 이력관리 비고 칸에서 날짜별로 나눠 보여줄 때 씀)
+      const pick = (key, nm, list) => { const seen = new Map(); rows.forEach(r => { const c = r[key]; if (c == null || !list.has(String(c))) return; let x = seen.get(String(c)); if (!x) { x = { row: r.row_no, code: String(c), name: r[nm] || '', dates: [] }; seen.set(String(c), x); } if (r.delivery_date && !x.dates.includes(r.delivery_date)) x.dates.push(r.delivery_date); }); return [...seen.values()]; };
       // 1) 매장정보에 없는 거래처
       try {
         const codes = [...new Set(rows.map(r => r[codeKey]).filter(Boolean).map(String))];
@@ -369,6 +370,15 @@
       });
     }
 
+    // 확인 창에서 '그대로 올리기'를 누른 경우, 매장 · 제품 경고 목록을 업로드 기록(upload_batches.missing)에 같이 남김
+    function uploadMissingRecord(chk) {
+      if (!chk) return null;
+      const get = k => { const w = chk.warnings.find(x => x.key === k); return w ? w.items.map(x => ({ row: x.row, code: x.code, name: x.name, dates: x.dates || [] })) : []; };
+      const store = get('store'), product = get('product');
+      return store.length || product.length ? { store, product } : null;
+    }
+    function uploadMissingColGone(e) { const m = String((e && (e.message || e.details)) || ''); return (e && e.code === 'PGRST204') || /missing/.test(m) && /column/i.test(m); }
+
     async function runUpload(kind) {
       if (uploadInProgress) return;
       const isOrder = kind === 'order';
@@ -388,6 +398,7 @@
       if (parsed.rows.length === 0) { showModal('입력 확인', '업로드할 데이터 행이 없습니다.'); return; }
       const rows = parsed.rows;
       const addrAdjusted = parsed.adjusted || 0;
+      let missing = null;                 // 경고를 넘기고 올린 미등록 매장 · 제품 (업로드 이력관리 비고 칸)
       if (supabaseClient) {
         uploadInProgress = true;          // 확인하는 동안 두 번 눌러도 다시 시작하지 않게
         let chk = null;
@@ -396,6 +407,7 @@
         hideBusy();
         uploadInProgress = false;
         if (chk && chk.warnings.length && !(await uploadConfirmModal(label, chk))) return;
+        missing = uploadMissingRecord(chk);
       }
       uploadInProgress = true;
       startUploadProgressAnim();
@@ -407,7 +419,11 @@
         let simulate = !supabaseClient;
         let replacedCount = 0, replaceWarn = '';
         if (supabaseClient) try {
-          const { error: bErr } = await supabaseClient.from('upload_batches').insert({ id: batchId, kind, row_count: rows.length });
+          let { error: bErr } = await supabaseClient.from('upload_batches').insert(missing ? { id: batchId, kind, row_count: rows.length, missing } : { id: batchId, kind, row_count: rows.length });
+          if (bErr && missing && uploadMissingColGone(bErr)) {   // 서버에 missing 칸이 아직 없으면 기록 없이 그대로 올림
+            console.warn('미등록 목록 저장 건너뜀', bErr);
+            ({ error: bErr } = await supabaseClient.from('upload_batches').insert({ id: batchId, kind, row_count: rows.length }));
+          }
           if (bErr) throw bErr;
           try {
             for (let i = 0; i < rows.length; i += UPLOAD_CHUNK_SIZE) {
@@ -521,9 +537,9 @@
       const body = document.getElementById('uhxBody');
       if (!body || uhx.busy) return;
       if (!force && uhx.at && Date.now() - uhx.at < 60000) { uhxRender(); return; }
-      if (!supabaseClient) { body.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-gray-400">서버에 연결되지 않았어요.</td></tr>'; return; }
+      if (!supabaseClient) { body.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400">서버에 연결되지 않았어요.</td></tr>'; return; }
       uhx.busy = true;
-      body.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-gray-400">불러오는 중…</td></tr>';
+      body.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400">불러오는 중…</td></tr>';
       try {
         const [dd, od] = await Promise.all([uhxDates('dispatch'), uhxDates('order')]);
         const map = new Map();
@@ -542,9 +558,17 @@
         await uhxPool(jobs, 4);
         const ids = [...new Set(uhx.rows.flatMap(r => [r.dispatch, r.order].filter(Boolean).map(c => c.batch)).filter(Boolean))];
         if (ids.length) {
-          const { data } = await supabaseClient.from('upload_batches').select('id,created_at').in('id', ids);
-          const at = new Map((data || []).map(b => [b.id, b.created_at]));
-          uhx.rows.forEach(r => [r.dispatch, r.order].forEach(c => { if (c && c.batch) c.at = at.get(c.batch) || null; }));
+          let { data, error } = await supabaseClient.from('upload_batches').select('id,created_at,missing').in('id', ids);
+          if (error) ({ data } = await supabaseClient.from('upload_batches').select('id,created_at').in('id', ids));   // missing 칸이 없을 때
+          const bm = new Map((data || []).map(b => [b.id, b]));
+          uhx.rows.forEach(r => [r.dispatch, r.order].forEach(c => {
+            if (!c || !c.batch) return;
+            const b = bm.get(c.batch);
+            c.at = b ? b.created_at : null;
+            c.miss = b ? uhxMissFor(b.missing, r.date) : null;
+          }));
+          uhxRender();
+          await uhxCheckResolved(true);
         }
         uhx.at = Date.now();
       } catch (e) {
@@ -554,12 +578,166 @@
         uhxRender();
       }
     }
+    // ----- 비고 칸 : 경고를 넘기고 올린 미등록 매장 · 제품 (그 배송일에 나온 것만) -----
+    // 해결 = 지금 매장정보(store_master) · 제품정보(product_master)에 그 코드가 있음 (업로드 전 확인과 같은 기준)
+    uhx.have = { store: new Set(), product: new Set() };
+    uhx.checked = { store: new Set(), product: new Set() };
+    function uhxMissFor(m, date) {
+      if (!m || typeof m !== 'object') return null;
+      const f = list => (Array.isArray(list) ? list : []).filter(x => x && x.code != null && (!Array.isArray(x.dates) || !x.dates.length || x.dates.includes(date)));
+      const store = f(m.store), product = f(m.product);
+      return store.length || product.length ? { store, product } : null;
+    }
+    function uhxMissCodes(type, only) {
+      const out = new Set();
+      uhx.rows.forEach(r => [r.dispatch, r.order].forEach(c => { if (c && c.miss) c.miss[type].forEach(x => out.add(String(x.code))); }));
+      return only ? [...out].filter(c => !uhx.checked[type].has(c)) : [...out];
+    }
+    async function uhxCheckResolved(all) {
+      if (!supabaseClient) return;
+      for (const [type, table] of [['store', 'store_master'], ['product', 'product_master']]) {
+        const codes = uhxMissCodes(type, !all);
+        if (!codes.length) continue;
+        try {
+          const miss = new Set(await ucMissing(table, type === 'store' ? 'store_code' : 'product_code', codes));
+          codes.forEach(c => { uhx.checked[type].add(c); if (miss.has(c)) uhx.have[type].delete(c); else uhx.have[type].add(c); });
+        } catch (e) { console.warn('미등록 해결 확인 건너뜀', e); }
+      }
+    }
+    function uhxMissCount(miss) {
+      const n = type => miss[type].filter(x => !uhx.have[type].has(String(x.code))).length;
+      return { store: n('store'), product: n('product'), all: miss.store.length + miss.product.length };
+    }
+    // 비고 칸은 한 줄 : 매장(배차 · 주문에서 같은 코드는 한 번만) · 제품(주문) 두 개
+    function uhxMissCell(r) {
+      const out = [];
+      ['store', 'product'].forEach(type => {
+        const items = uhxMissItems(type, r.date);
+        if (!items.length) return;
+        const open = items.filter(x => !x.done).length, name = type === 'store' ? '매장' : '제품';
+        if (!open) return;                                             // 모두 등록되면 버튼을 감춤 (둘 다면 '-')
+        out.push(`<button type="button" onclick="uhxMissOpen('${type}', '${r.date}')" title="누르면 미등록 ${name} 목록을 보고 엑셀로 받을 수 있어요" class="ios-btn-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-bold whitespace-nowrap bg-orange-50 text-[#C93400]">${name} ${open.toLocaleString()}건<i class="ph-bold ph-caret-right text-[11px]"></i></button>`);
+      });
+      return out.length ? `<div class="flex flex-nowrap items-center justify-center gap-1.5">${out.join('')}</div>` : '<span class="text-gray-300">-</span>';
+    }
+    // 한 날짜의 미등록 목록 (type: store | product). 같은 코드는 한 번만 (배차 행 우선), 주문에만 있는 매장도 함께
+    function uhxMissItems(type, date) {
+      const r = uhx.rows.find(x => x.date === date);
+      if (!r) return [];
+      const seen = new Map();
+      ['dispatch', 'order'].forEach(kind => {
+        const c = r[kind];
+        if (!c || !c.miss) return;
+        c.miss[type].forEach(x => {
+          const code = String(x.code), up = kind === 'order' ? '주문' : '배차';
+          const had = seen.get(code);
+          if (had) { if (!had.ups.includes(up)) had.ups.push(up); if (!had.name && x.name) had.name = x.name; return; }
+          seen.set(code, { type, up, ups: [up], row: x.row, code, name: x.name || '', done: uhx.have[type].has(code) });
+        });
+      });
+      return [...seen.values()].sort((a, b) => (a.done - b.done) || (a.up === b.up ? 0 : a.up === '배차' ? -1 : 1) || ((+a.row || 0) - (+b.row || 0)));
+    }
+    async function uhxMissOpen(type, date) {
+      document.getElementById('uhxMissModal')?.remove();
+      const label = type === 'product' ? '제품' : '매장', reup = type === 'product' ? '주문' : '배차 · 주문';
+      const wrap = document.createElement('div');
+      wrap.id = 'uhxMissModal';
+      wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.4)';
+      const paint = (checking) => {
+        const items = uhxMissItems(type, date), open = items.filter(x => !x.done).length;
+        wrap.innerHTML = `
+          <div style="background:#fff;border-radius:22px;width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:800;color:#111">미등록 ${svEsc(label)} 목록 · ${svEsc(date)}</div>
+              <div style="font-size:12px;color:#6B7280;margin-top:2px">${checking ? '등록 여부 확인 중…' : `다시 올릴 것 ${open}건 · 해결 ${items.length - open}건`}</div></div>
+              <button type="button" data-mx-close aria-label="닫기" style="width:32px;height:32px;border-radius:50%;border:none;background:#F2F2F7;color:#4B5563;cursor:pointer;flex:none"><i class="ph-bold ph-x"></i></button>
+            </div>
+            <div style="font-size:12px;color:#6B7280;margin-top:8px;line-height:1.5">업로드할 때 경고를 넘기고 올린 코드예요. ${label}정보에 등록하면 '해결'로 바뀌어요. 등록한 뒤 이 날짜의 ${svEsc(reup)} 자료를 다시 올려 주세요.</div>
+            <div style="flex:1;min-height:0;overflow:auto;margin-top:10px;border:1px solid #E5E5EA;border-radius:14px">
+              <table style="width:100%;border-collapse:collapse;font-size:12px">
+                <thead><tr style="background:#F9FAFB;color:#6B7280;text-align:left">${['업로드', '행', '코드', '이름', '상태'].map(h => `<th style="padding:7px 8px;font-weight:700;position:sticky;top:0;background:#F9FAFB;white-space:nowrap">${h}</th>`).join('')}</tr></thead>
+                <tbody>${items.length ? items.map(x => `<tr style="border-top:1px solid #F2F2F7;${x.done ? 'color:#9CA3AF' : 'color:#111'}"><td style="padding:6px 8px;white-space:nowrap">${svEsc(x.ups.join(' · '))}</td><td style="padding:6px 8px;white-space:nowrap">${svEsc(String(x.row ?? ''))}행</td><td style="padding:6px 8px;font-family:ui-monospace,monospace;white-space:nowrap">${svEsc(x.code)}</td><td style="padding:6px 8px;word-break:break-all">${svEsc(x.name)}</td><td style="padding:6px 8px;white-space:nowrap;font-weight:700;color:${x.done ? '#248A3D' : '#C93400'}">${checking ? '…' : x.done ? '해결' : '미등록'}</td></tr>`).join('') : '<tr><td colspan="5" style="padding:20px;text-align:center;color:#9CA3AF">목록이 없어요.</td></tr>'}</tbody>
+              </table>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button type="button" data-mx-close style="flex:1;padding:11px 0;border-radius:14px;border:none;background:#F2F2F7;color:#111;font-size:14px;font-weight:700;cursor:pointer">닫기</button>
+              <button type="button" data-mx-xlsx ${items.length ? '' : 'disabled'} style="flex:1;padding:11px 0;border-radius:14px;border:none;background:#34C759;color:#fff;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><i class="ph-bold ph-file-xls"></i>엑셀 받기</button>
+            </div>
+          </div>`;
+      };
+      const done = () => { document.removeEventListener('keydown', onKey, true); wrap.remove(); };
+      const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); done(); } };
+      wrap.addEventListener('click', e => {
+        if (e.target === wrap || e.target.closest('[data-mx-close]')) return done();
+        if (e.target.closest('[data-mx-xlsx]')) uhxMissExcel(type, date);
+      });
+      document.addEventListener('keydown', onKey, true);
+      paint(true);
+      document.body.appendChild(wrap);
+      await uhxCheckResolved(true);          // 창을 열 때마다 지금 등록 상태로 다시 확인
+      if (document.body.contains(wrap)) paint(false);
+      uhxRender();
+    }
+    // 제품 목록 엑셀 : 고객사 코드 · 고객사명을 D · E 칸에 넣음 (그 날 주문 자료에서 찾음).
+    // 한 제품이 여러 고객사에서 나왔으면 고객사마다 한 줄 (행 = 그 고객사의 첫 행)
+    async function uhxMissClients(date, codes) {
+      const r = uhx.rows.find(x => x.date === date), batch = r && r.order && r.order.batch;
+      const out = new Map();
+      if (!supabaseClient || !codes.length) return out;
+      for (let i = 0; i < codes.length; i += 150) {
+        const part = codes.slice(i, i + 150);
+        for (let from = 0; ; from += 1000) {
+          let q = supabaseClient.from('order_data').select('product_code,client_code,client_name,row_no').eq('delivery_date', date).in('product_code', part);
+          if (batch) q = q.eq('batch_id', batch);
+          const { data, error } = await q.order('row_no').range(from, from + 999);
+          if (error) throw error;
+          (data || []).forEach(x => {
+            const code = String(x.product_code), key = String(x.client_code || '') + '|' + String(x.client_name || '');
+            if (!out.has(code)) out.set(code, new Map());
+            const m = out.get(code);
+            if (!m.has(key)) m.set(key, { code: x.client_code || '', name: x.client_name || '', row: x.row_no });
+          });
+          if (!data || data.length < 1000) break;
+        }
+      }
+      return out;
+    }
+    async function uhxMissExcel(type, date) {
+      const items = uhxMissItems(type, date);
+      if (!items.length) return;
+      if (typeof XLSX === 'undefined') { showModal('엑셀 받기', '엑셀 도구를 불러오지 못했어요. 새로고침 뒤 다시 눌러 주세요.'); return; }
+      const label = type === 'product' ? '제품' : '매장';
+      const state = x => x.done ? '해결' : '미등록';
+      let aoa, cols;
+      if (type === 'product') {
+        let cl = new Map();
+        showBusy('고객사 찾는 중...');
+        try { cl = await uhxMissClients(date, items.map(x => x.code)); } catch (e) { console.warn('고객사 찾기 건너뜀', e); showToastNotification('엑셀 받기', '고객사를 찾지 못해 고객사 칸은 비워 둘게요.', 'warning'); }
+        hideBusy();
+        aoa = [['배송일', '구분', '업로드', '고객사코드', '고객사명', '행', '코드', '이름', '상태']];
+        items.forEach(x => {
+          const cs = cl.get(x.code) ? [...cl.get(x.code).values()] : [];
+          if (!cs.length) aoa.push([date, label, x.ups.join(' · '), '', '', x.row ?? '', x.code, x.name, state(x)]);
+          else cs.forEach(c => aoa.push([date, label, x.ups.join(' · '), c.code, c.name, c.row ?? x.row ?? '', x.code, x.name, state(x)]));
+        });
+        cols = [{ wch: 11 }, { wch: 6 }, { wch: 10 }, { wch: 12 }, { wch: 20 }, { wch: 6 }, { wch: 14 }, { wch: 36 }, { wch: 8 }];
+      } else {
+        aoa = [['배송일', '구분', '업로드', '행', '코드', '이름', '상태']].concat(items.map(x => [date, label, x.ups.join(' · '), x.row ?? '', x.code, x.name, state(x)]));
+        cols = [{ wch: 11 }, { wch: 6 }, { wch: 10 }, { wch: 6 }, { wch: 14 }, { wch: 36 }, { wch: 8 }];
+      }
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = cols;
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '미등록 목록');
+      XLSX.writeFile(wb, `미등록_${label}_${date}.xlsx`);
+    }
     function uhxRender() {
       const body = document.getElementById('uhxBody');
       if (!body) return;
       const meta = document.getElementById('uhxMeta');
       if (meta) meta.textContent = uhx.rows.length ? `보관 중인 배송일 ${uhx.rows.length}일 · 최근 날짜가 맨 위` : '배송일별 배차 · 주문 업로드 내역 (최근 날짜가 맨 위)';
-      if (!uhx.rows.length) { if (!uhx.busy) body.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-gray-400">업로드된 배차 · 주문 자료가 없어요.</td></tr>'; return; }
+      if (!uhx.rows.length) { if (!uhx.busy) body.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-400">업로드된 배차 · 주문 자료가 없어요.</td></tr>'; return; }
       const wd = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return m ? `${m[1].slice(2)}.${m[2]}.${m[3]}(${'일월화수목금토'[new Date(+m[1], +m[2] - 1, +m[3]).getDay()]})` : svEsc(d); };
       const at = (t) => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} 올림` : ''; };
       const cell = (kind, r) => {
@@ -569,7 +747,7 @@
         return `<button type="button" onclick="uhxOpen('${kind}', '${r.date}')" class="ios-btn-tap inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-blue-50 text-[#0A63D6] text-[13px] font-bold">${c.n == null ? '…' : c.n.toLocaleString() + '건'}<i class="ph-bold ph-caret-right text-xs"></i></button>`
           + (c.at ? `<div class="text-[12px] text-gray-400 mt-0.5">${at(c.at)}</div>` : '');
       };
-      body.innerHTML = uhx.rows.map(r => `<tr><td class="font-bold text-gray-900 whitespace-nowrap">${wd(r.date)}</td><td>${cell('dispatch', r)}</td><td>${cell('order', r)}</td></tr>`).join('');
+      body.innerHTML = uhx.rows.map(r => `<tr><td class="font-bold text-gray-900 whitespace-nowrap">${wd(r.date)}</td><td>${cell('dispatch', r)}</td><td>${cell('order', r)}</td><td>${uhxMissCell(r)}</td></tr>`).join('');
     }
     function uhxOpen(kind, date) {
       const m = document.getElementById('svHistModal');
@@ -691,6 +869,37 @@
       muRefreshMeta(key);
       try { isState.cache.store.clear(); isState.cache.product.clear(); } catch (e) {}
       showModal('저장 완료', { html: `${svEsc(spec.label)} <b>${rows.length.toLocaleString()}건</b>을 반영했습니다.<div style="margin-top:8px;font-size:13px;text-align:left;line-height:1.7">· 신규 등록 <b>${added.toLocaleString()}건</b><br>· 기존 정보 덮어쓰기 <b>${(rows.length - added).toLocaleString()}건</b>${errors.length ? `<br>· 코드가 비어 제외 <b>${errors.length}건</b>` : ''}${grid.length - errors.length > rows.length ? `<br>· 같은 파일 안 중복 정리 <b>${(grid.length - errors.length - rows.length).toLocaleString()}건</b>` : ''}</div>` });
+    }
+    // ===== 매장정보 검색 (store_master) : 매장코드 · 매장명 (제품정보 검색과 같은 방식, 비슷한 이름 추천) =====
+    const msSt = { seq: 0, timer: null };
+    function msSearchSoon() { clearTimeout(msSt.timer); msSt.timer = setTimeout(msSearch, 250); }
+    async function msSearch() {
+      const list = isEl('msList'), info = isEl('msInfo'); if (!list || !info || !supabaseClient) return;
+      const kw = mpClean(isEl('msQ').value);
+      const seq = ++msSt.seq;
+      if (!kw) { list.innerHTML = ''; info.textContent = '매장코드나 매장명을 입력하세요. 이름이 비슷한 매장도 추천해요.'; return; }
+      const COLS = 'id,client_code,client_name,store_code,store_name,address';
+      let rows = [], similar = false;
+      try {
+        const words = kw.split(' ').filter(Boolean), pat = '%' + words.join('%') + '%';
+        const r = await supabaseClient.from('store_master').select(COLS).or(`store_code.ilike.%${kw}%,store_name.ilike.${pat}`).order('store_name').limit(100);
+        rows = r.data || [];
+        if (!rows.length) {                                            // 비슷한 이름 추천 : 낱말 하나씩 · 두 글자씩 나눠 찾고 많이 겹치는 순으로
+          const parts = [...new Set(words.flatMap(w => w.length > 2 ? [w, ...Array.from({ length: w.length - 1 }, (_, i) => w.slice(i, i + 2))] : [w]))].filter(x => x.length >= 2 || /\d/.test(x)).slice(0, 12);
+          if (parts.length) {
+            const r2 = await supabaseClient.from('store_master').select(COLS).or(parts.map(x => `store_name.ilike.%${x}%`).join(',')).limit(300);
+            const score = (n) => parts.reduce((a, x) => a + (String(n || '').includes(x) ? x.length : 0), 0);
+            rows = (r2.data || []).map(x => [x, score(x.store_name)]).sort((a, b) => b[1] - a[1]).slice(0, 50).map(a => a[0]);
+            similar = rows.length > 0;
+          }
+        }
+      } catch (e) { rows = []; }
+      if (seq !== msSt.seq) return;
+      info.textContent = rows.length ? `${similar ? '딱 맞는 매장이 없어 비슷한 매장을 추천해요 · ' : ''}${rows.length >= 100 ? '100건 이상 · 검색어를 더 입력해 주세요' : rows.length + '건'}` : '찾는 매장이 없어요.';
+      list.innerHTML = rows.map(r => `<div class="flex items-center gap-2 px-2 py-1.5 border-t border-gray-100 text-[12px]">
+          <span class="flex-none font-mono text-[12px] text-[#007AFF]">${svEsc(r.store_code || '')}</span>
+          <span class="flex-1 min-w-0 truncate font-semibold text-gray-900">${svEsc(r.store_name || '')}</span>
+          <span class="flex-none text-[12px] text-gray-500 truncate max-w-[45%]" title="${svEsc([r.client_name, r.address].filter(Boolean).join(' · '))}">${svEsc([r.client_name, r.address].filter(Boolean).join(' · '))}</span></div>`).join('');
     }
     // ===== 제품정보 검색 · 추천 · 수정 (product_master) =====
     const mpSt = { seq: 0, timer: null, rows: [] };

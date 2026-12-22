@@ -18,6 +18,22 @@ alter policy "test anon select" on public.expense_receipts to anon, authenticate
 alter policy "test anon insert" on public.expense_receipts to anon, authenticated with check (true);
 alter policy "test anon update" on public.expense_receipts to anon, authenticated using (true) with check (true);
 alter policy "test anon delete" on public.expense_receipts to anon, authenticated using (true);
+-- 물품 구매 관리 (12월 22일 추가, purchase_items.sql)
+alter policy "purchase_vendors_select" on public.purchase_vendors to anon, authenticated using (true);
+alter policy "purchase_vendors_insert" on public.purchase_vendors to anon, authenticated with check (true);
+alter policy "purchase_vendors_update" on public.purchase_vendors to anon, authenticated using (true) with check (true);
+alter policy "purchase_vendors_delete" on public.purchase_vendors to anon, authenticated using (true);
+alter policy "purchase_items_select" on public.purchase_items to anon, authenticated using (true);
+alter policy "purchase_items_insert" on public.purchase_items to anon, authenticated with check (true);
+alter policy "purchase_items_update" on public.purchase_items to anon, authenticated using (true) with check (true);
+alter policy "purchase_items_delete" on public.purchase_items to anon, authenticated using (true);
+alter policy "purchase_orders_select" on public.purchase_orders to anon, authenticated using (true);
+alter policy "purchase_orders_insert" on public.purchase_orders to anon, authenticated with check (true);
+alter policy "purchase_orders_update" on public.purchase_orders to anon, authenticated using (true) with check (true);
+alter policy "purchase_orders_delete" on public.purchase_orders to anon, authenticated using (true);
+alter policy "purchase items select" on storage.objects to anon, authenticated using (bucket_id = 'purchase-items');
+alter policy "purchase items insert" on storage.objects to anon, authenticated with check (bucket_id = 'purchase-items');
+alter policy "purchase items delete" on storage.objects to anon, authenticated using (bucket_id = 'purchase-items');
 alter policy "expense_photo_purge_select" on public.expense_photo_purge to anon, authenticated using (true);
 alter policy "expense_photo_purge_delete" on public.expense_photo_purge to anon, authenticated using (true);
 alter policy "hoi_select" on public.handover_items to anon, authenticated using (true);
