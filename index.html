@@ -20,7 +20,7 @@
   <!-- Supabase JS Client CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <!-- 화면 모양 코드는 assets/css 로 나눔 (?v= 는 파일 내용 표시, 바뀌면 새로 받게) -->
-  <link rel="stylesheet" href="/assets/css/office.css?v=2eaeccdb">
+  <link rel="stylesheet" href="/assets/css/office.css?v=6582627d">
 <link id="mIosStyle" rel="stylesheet" href="/assets/css/mobile-ios.css?v=a880f89e">
 <link rel="preload" href="/assets/js/pallet.js?v=34fbb27a" as="script">
 <link rel="preload" href="/assets/js/contacts.js?v=350af789" as="script">
@@ -31,7 +31,7 @@
 <link rel="preload" href="/assets/js/sms.js?v=dc627874" as="script">
 <link rel="preload" href="/assets/js/ttae.js?v=3f154eec" as="script">
 <link rel="preload" href="/assets/js/issue-chat.js?v=d456f8f6" as="script">
-<link rel="preload" href="/assets/js/issue-sheet.js?v=b7ecb11d" as="script">
+<link rel="preload" href="/assets/js/issue-sheet.js?v=4efd02b3" as="script">
 <link rel="preload" href="/assets/js/safety.js?v=cadf4513" as="script">
 </head>
 <body class="flex justify-center items-center m-ios">
@@ -2196,7 +2196,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.055</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.057</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -2267,15 +2267,15 @@
     </aside>
 
     <!-- [5. 사진 전체화면 뷰어 (라이트박스: 슬라이드/화살표 키/인덱스)] -->
-    <div id="photoViewerModal" class="fixed inset-0 z-[80] bg-black/95 backdrop-blur-md flex flex-col justify-between opacity-0 pointer-events-none transition-opacity duration-300">
-      <div class="px-5 pt-8 pb-3 flex items-center justify-between text-white z-10">
+    <div id="photoViewerModal" data-vw-bg class="fixed inset-0 z-[80] bg-black/95 backdrop-blur-md flex flex-col justify-between opacity-0 pointer-events-none transition-opacity duration-300">
+      <div data-vw-bg class="px-5 pt-8 pb-3 flex items-center justify-between text-white z-10">
         <span id="viewerCounterHeader" class="text-sm font-semibold tracking-wider text-white/80">사진 보기</span>
         <button id="viewerCloseBtn" type="button" class="w-9 h-9 rounded-full bg-white/20 active:bg-white/30 flex items-center justify-center transition-colors">
           <i class="ph-bold ph-x text-lg"></i>
         </button>
       </div>
 
-      <div id="viewerSwipeArea" class="flex-1 flex items-center justify-center relative px-3 overflow-hidden select-none">
+      <div id="viewerSwipeArea" data-vw-bg class="flex-1 flex items-center justify-center relative px-3 overflow-hidden select-none">
         <button id="viewerPrevBtn" type="button" class="absolute left-3 w-10 h-10 rounded-full bg-black/40 text-white/80 hover:text-white flex items-center justify-center backdrop-blur-sm z-10 transition-transform active:scale-90">
           <i class="ph-bold ph-caret-left text-2xl"></i>
         </button>
@@ -2285,7 +2285,8 @@
         <img id="viewerImage" src="" alt="확대 사진" class="max-h-[75vh] max-w-full object-contain rounded-lg shadow-2xl transition-transform duration-200">
       </div>
 
-      <div class="px-5 pt-2 pb-6 flex flex-col items-center justify-center text-white">
+      <div data-vw-bg class="px-5 pt-2 pb-6 flex flex-col items-center justify-center text-white">
+        <div id="viewerInfo" class="hidden text-center text-[14px] font-semibold leading-relaxed text-white/90 mb-1"></div>
         <div id="viewerPageNumber" class="text-base font-bold bg-white/15 px-4 py-1.5 rounded-full tracking-widest backdrop-blur-md">1 / 1</div>
         <p class="text-[12px] text-white/50 mt-2">좌우 화살표(←, →) 또는 쓸어넘기기로 전환 (ESC 닫기)</p>
         <button type="button" onclick="closePhotoViewer()" class="mt-3 min-w-[150px] px-7 py-3 rounded-2xl bg-white text-gray-900 text-[15px] font-bold shadow-lg active:scale-95 transition-transform">닫기</button>
@@ -3697,12 +3698,18 @@
 
     let currentViewerCaps = null;   // 사진마다 제목 · 번호 (안전관리 : 기사 · 날짜 · 그날 몇 번째)
     let currentViewerZoom = false;  // 휠 확대 · 끌어서 이동 (안전관리 기사 관리에서 연 사진만)
+    let currentViewerPv = null;     // 작은 사진 주소 바꾸기 (특이사항 사진 : 작은 사진을 먼저 → 원본)
+    let currentViewerLines = null;  // 사진 아래 여러 줄 설명 (특이사항 사진 : 매장 / 제품 / 등록일자)
+    let currentViewerOutside = false; // 사진 바깥을 누르면 닫기
     function openPhotoViewer(index, photoList = null, captions = null, opts = null) {
       currentViewerZoom = !!(opts && opts.zoom);
+      currentViewerPv = opts && typeof opts.pv === 'function' ? opts.pv : null;
+      currentViewerOutside = !!(opts && opts.outside);
       if (photoList && Array.isArray(photoList)) {
         currentViewerPhotos = photoList;
       }
       currentViewerCaps = Array.isArray(captions) && captions.length === currentViewerPhotos.length ? captions : null;
+      currentViewerLines = opts && Array.isArray(opts.lines) && opts.lines.length === currentViewerPhotos.length ? opts.lines : null;
       if (!currentViewerPhotos || currentViewerPhotos.length === 0) return;
       if (index < 0 || index >= currentViewerPhotos.length) index = 0;
 
@@ -3728,17 +3735,25 @@
       if (typeof vzReset === 'function') vzReset();
       // 안전관리 사진 : 가벼운 미리보기로 먼저 보여 주고 (← → 빠르게), 잠깐 머물거나 확대하면 원본으로 바꿈 · 앞뒤 사진은 미리 받아 둠
       clearTimeout(vzOrigT);
-      const pv = currentViewerZoom && typeof sfPv === 'function' ? sfPv(src) : src;
+      //  특이사항 사진(currentViewerPv) : 작은 사진을 바로 보여 주고 원본을 받는 대로 바로 바꿈
+      const pvFn = currentViewerPv || (currentViewerZoom && typeof sfPv === 'function' ? sfPv : null);
+      const ownPv = !!currentViewerPv;
+      const pv = pvFn ? pvFn(src) : src;
       if (pv !== src) {
         viewerImage.dataset.o = src;
-        viewerImage.onerror = () => { if (viewerImage.dataset.o === src && viewerImage.getAttribute('src') !== src) { viewerImage.src = src; sfPvMake(src); } };
+        viewerImage.onerror = () => { if (viewerImage.dataset.o === src && viewerImage.getAttribute('src') !== src) { viewerImage.src = src; if (!ownPv) sfPvMake(src); } };
         viewerImage.src = pv;
-        vzOrigT = setTimeout(vzOrig, 1200);
-        [1, 2, -1, 3].forEach(d => { const u = currentViewerPhotos[currentViewerIndex + d]; if (typeof u === 'string' && sfPv(u) !== u) { const im = new Image(); im.onerror = () => sfPvMake(u); im.src = sfPv(u); } });
+        vzOrigT = setTimeout(vzOrig, ownPv ? 0 : 1200);
+        [1, 2, -1, 3].forEach(d => { const u = currentViewerPhotos[currentViewerIndex + d]; if (typeof u === 'string' && pvFn(u) !== u) { const im = new Image(); if (!ownPv) im.onerror = () => sfPvMake(u); im.src = pvFn(u); } });
       } else { viewerImage.onerror = null; delete viewerImage.dataset.o; viewerImage.src = src; }
       const cap = currentViewerCaps && currentViewerCaps[currentViewerIndex];
-      viewerPageNumber.textContent = cap ? cap.sub : `${currentViewerIndex + 1} / ${currentViewerPhotos.length}`;
-      const hd = document.getElementById('viewerCounterHeader'); if (hd) hd.textContent = cap ? cap.title : '사진 보기';
+      const cnt = `${currentViewerIndex + 1} / ${currentViewerPhotos.length}`;
+      const lines = currentViewerLines && currentViewerLines[currentViewerIndex];
+      viewerPageNumber.textContent = cap ? cap.sub : cnt;
+      viewerPageNumber.classList.toggle('hidden', !!lines);          // 설명 줄이 있으면 번호는 위(제목 자리)에
+      const hd = document.getElementById('viewerCounterHeader'); if (hd) hd.textContent = cap ? cap.title : lines ? `사진 ${cnt}` : '사진 보기';
+      const info = document.getElementById('viewerInfo');
+      if (info) { info.textContent = ''; (lines || []).forEach(t => { const d = document.createElement('div'); d.textContent = t; info.appendChild(d); }); info.classList.toggle('hidden', !lines); }
 
       viewerPrevBtn.style.opacity = currentViewerIndex > 0 ? "1" : "0.3";
       viewerNextBtn.style.opacity = currentViewerIndex < currentViewerPhotos.length - 1 ? "1" : "0.3";
@@ -3759,6 +3774,17 @@
     }
 
     if (viewerCloseBtn) viewerCloseBtn.addEventListener('click', closePhotoViewer);
+    // 사진 바깥(검은 부분)을 누르면 닫기 : 특이사항 사진에서 연 창만 · 끌어서 옮긴 뒤 손을 뗀 것은 제외
+    let viewerDownAt = null;
+    if (photoViewerModal) {
+      photoViewerModal.addEventListener('pointerdown', (e) => { viewerDownAt = { x: e.clientX, y: e.clientY }; }, true);
+      photoViewerModal.addEventListener('click', (e) => {
+        if (!currentViewerOutside || !photoViewerModal.classList.contains('opacity-100')) return;
+        if (!e.target.hasAttribute || !e.target.hasAttribute('data-vw-bg')) return;
+        if (viewerDownAt && Math.hypot(e.clientX - viewerDownAt.x, e.clientY - viewerDownAt.y) > 5) return;
+        closePhotoViewer();
+      });
+    }
     if (viewerPrevBtn) viewerPrevBtn.addEventListener('click', (e) => { e.stopPropagation(); prevPhoto(); });
     if (viewerNextBtn) viewerNextBtn.addEventListener('click', (e) => { e.stopPropagation(); nextPhoto(); });
 
@@ -4832,7 +4858,8 @@
   <script src="/assets/js/upload-manage.js?v=b5ef5081"></script>
   <script src="/assets/js/dispatch.js?v=3176f2c9"></script>
   <script src="/assets/js/cost.js?v=98fae1fb"></script>
-  <script src="/assets/js/issue-sheet.js?v=b7ecb11d"></script>
+  <script src="/assets/js/issue-sheet.js?v=4efd02b3"></script>
+  <script src="/assets/js/issue-photos.js?v=a638eae4"></script>
   <script src="/assets/js/issue-chat.js?v=d456f8f6"></script>
   <script src="/assets/js/ttae.js?v=3f154eec"></script>
   <script src="/assets/js/sms.js?v=dc627874"></script>
@@ -6084,7 +6111,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.055';
+    const APP_VER = 'v2.26.12.057';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6202,6 +6229,7 @@
       ['2026-12-21','053','특이사항 관리 · 채팅 · 때때 도우미 코드 분배 (화면 변화 없음)'],
       ['2026-12-21','054','안전관리 코드 분배 (화면 변화 없음)'],
       ['2026-12-21','055','업로드 전 확인 창: 저장 전에 매장 · 제품 · 건수 · 교체 경고를 보여줌 (경고는 저장을 막지 않음)'],
+      ['2026-12-22','057','특이사항 사진: 사진 있는 건은 상세내용에 파란 삼각형, 우클릭 메뉴(사진 보기 · 등록 · 수정), 사무실 건은 Ctrl+V 로 붙여 넣기(최대 5장)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');

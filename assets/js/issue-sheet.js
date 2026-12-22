@@ -186,7 +186,7 @@
       if (!supabaseClient) return;
       try {
         const { data, error } = await supabaseClient.from(INCIDENT_TABLE)
-          .select('id,doc_date,delivery_date,author,reason,store_name,store_code,driver,main_center,product_name,product_code,unit_display,product_quantity,detail_content,client_code,client_name,temperature,item_designation,stock_type,created_at,submit_role,issue_status,status')
+          .select('id,doc_date,delivery_date,author,reason,store_name,store_code,driver,main_center,product_name,product_code,unit_display,product_quantity,detail_content,client_code,client_name,temperature,item_designation,stock_type,created_at,submit_role,issue_status,status,photos')
           .is('issue_status', null).order('created_at', { ascending: true }).limit(500);
         if (error) { isState.pend = []; return; }
         isState.pend = (data || []).filter(x => x.submit_role !== 'office').map((x, i) => isPendRow(x, i));
@@ -194,6 +194,7 @@
         const lk = await supabaseClient.from(INCIDENT_TABLE).select('id,issue_row_id,status').eq('status', 'delete_requested').limit(1000);
         isState.lockRows = new Set((lk.data || []).filter(x => x.issue_row_id && x.status === 'delete_requested').map(x => x.issue_row_id));
       } catch (e) { isState.pend = []; }
+      if (typeof isPhLoadSoon === 'function') isPhLoadSoon();     // 확정 · 취소로 현장 건이 바뀌면 사진 표시도 다시
       isRenderKeep(isAtBottom());
     }
     const IS_PEND_BASE = -9e14;                       // 대기 행 id (저장 전 새 행 id와 겹치지 않는 범위)
@@ -2083,17 +2084,18 @@
           const remTitle = r._rem ? `${r._rem.name} 님이 수정 중 (저장 전)` : '';
           if (r._pend) return `<tr data-id="${r.id}" class="is-pend ${r._del ? 'is-dellock' : ''} ${ln > 1 ? 'is-mlrow' : ''}"${ln > 1 ? ` style="height:${isRowH(r)}px"` : ''} title="현장 접수 · 눌러서 확정/취소/대기">
             <td class="is-gut"><span class="px-1 py-0.5 rounded-md bg-[#34C759] text-white text-[12px] font-extrabold">현장</span></td>
-            ${IS_COLS.map(c => `<td data-col="${c.k}" class="${c.ml && ln > 1 ? 'is-ml' : ''}">${svEsc(r[c.k] ?? '')}</td>`).join('')}</tr>`;
+            ${IS_COLS.map(c => { const tri = c.k === 'detail' && typeof isPhTri === 'function' ? isPhTri(r) : ''; return `<td data-col="${c.k}" class="${[c.ml && ln > 1 ? 'is-ml' : '', tri ? 'is-hasph' : ''].filter(Boolean).join(' ')}">${svEsc(r[c.k] ?? '')}${tri}</td>`; }).join('')}</tr>`;
           return `<tr data-id="${r.id}" class="${isState.checked.has(r.id) ? 'is-checked' : ''} ${r._new ? 'is-newrow' : ''} ${isLocked(r.id) ? 'is-dellock' : ''} ${ln > 1 ? 'is-mlrow' : ''}"${ln > 1 ? ` style="height:${isRowH(r)}px"` : ''}>
           <td class="is-gut"><label class="${r._new ? 'inline-flex mr-1' : 'flex'} items-center justify-center gap-1.5 cursor-pointer"><input type="checkbox" data-is-check="${r.id}" ${isState.checked.has(r.id) ? 'checked' : ''} class="w-3.5 h-3.5">${mineNew || r._new ? '' : `<span class="w-5 text-left">${label}</span>`}</label>${mineNew || r._new ? label : ''}</td>
           ${IS_COLS.map(c => {
             const mine = r._mine.has(c.k), rem = !mine && r._rem && (r._rem.keys.has(c.k) || r._rem.isNew);
             const nodata = c.ro && IS_NODATA_EDIT[c.k] && isNoDataNow(r, IS_NODATA_EDIT[c.k]);
             const fm = r[IS_COLOR_KEY] ? isFmtGet(r, c.k) : null;
-            const cls = [c.ml && ln > 1 ? 'is-ml' : '', fm && fm.c === 'red' ? 'is-red' : '', fm && fm.b ? 'is-bold' : '', fm && fm.a === 'c' ? 'is-center' : '', c.ro && !nodata ? 'is-ro' : '', nodata && r[c.k] === IS_NODATA ? 'is-miss' : '', mine ? 'is-dirty' : '', rem ? 'is-rdirty' : '', isState.miss.has(r.id + '|' + c.k) ? 'is-miss' : '', isState.sel && isState.sel.id === r.id && isState.sel.col === c.k ? 'is-sel' : '', isState.msel.size && isState.msel.has(r.id + '|' + c.k) ? 'is-msel' : ''].filter(Boolean).join(' ');
+            const tri = c.k === 'detail' && typeof isPhTri === 'function' ? isPhTri(r) : '';      // 사진이 있으면 파란 삼각형
+            const cls = [tri ? 'is-hasph' : '', c.ml && ln > 1 ? 'is-ml' : '', fm && fm.c === 'red' ? 'is-red' : '', fm && fm.b ? 'is-bold' : '', fm && fm.a === 'c' ? 'is-center' : '', c.ro && !nodata ? 'is-ro' : '', nodata && r[c.k] === IS_NODATA ? 'is-miss' : '', mine ? 'is-dirty' : '', rem ? 'is-rdirty' : '', isState.miss.has(r.id + '|' + c.k) ? 'is-miss' : '', isState.sel && isState.sel.id === r.id && isState.sel.col === c.k ? 'is-sel' : '', isState.msel.size && isState.msel.has(r.id + '|' + c.k) ? 'is-msel' : ''].filter(Boolean).join(' ');
             const v = r[c.k] ?? '';
             const tip = rem ? remTitle : nodata ? `${v || '(빈칸)'} · 데이터가 없어 직접 입력할 수 있습니다` : String(v);
-            return `<td data-col="${c.k}" class="${cls}" title="${svEsc(tip)}">${fm && fm.r.length ? isCellHtml(r, c.k, v) : svEsc(v)}</td>`;
+            return `<td data-col="${c.k}" class="${cls}" title="${svEsc(tip)}">${fm && fm.r.length ? isCellHtml(r, c.k, v) : svEsc(v)}${tri}</td>`;
           }).join('')}
         </tr>`;
         }).join('') + spacer(o[rows.length] - o[e]);
@@ -3811,6 +3813,7 @@
         .on('broadcast', { event: 'row' }, ({ payload }) => { if (payload && payload.row) isQueueDb({ eventType: 'UPDATE', new: payload.row }); })
         .on('broadcast', { event: 'reload' }, () => { isLoad(); })
         .on('broadcast', { event: 'pend' }, () => { isLoadPending(); })
+        .on('broadcast', { event: 'ph' }, () => { if (typeof isPhLoadSoon === 'function') isPhLoadSoon(); })
         .on('broadcast', { event: 'colw' }, () => { isLoadColW(); })
         .on('broadcast', { event: 'hodefaults' }, () => { hoDefLoaded = false; })
         .on('broadcast', { event: 'hodrivers' }, () => { hoDrivers = null; })
@@ -3872,6 +3875,7 @@
     let isLoadSeq = 0;
     async function isLoad() {
       if (!supabaseClient) { isState.loaded = true; isRender(); return; }
+      if (typeof isPhLoadSoon === 'function') isPhLoadSoon(600);   // 사진 표시 (issue-photos.js)
       const seq = ++isLoadSeq, PAGE = 1000, MAX = 300000, startIso = new Date(Date.now() - 5000).toISOString();
       const page = (from) => supabaseClient.from(IS_TABLE).select('*').order('delivery_date', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).range(from, from + PAGE - 1);
       const fresh = !isState.loaded || !isState.rows.length;
@@ -4073,7 +4077,7 @@
     isEl('isTabPane').addEventListener('scroll', isScrollTrack, { passive: true });
     isEl('isWrap').addEventListener('mousemove', isOnMouse);
     isEl('isWrap').addEventListener('mouseleave', () => { if (isState.ch && isState.me) isBroadcast('cursor', { cid: isState.cid, hide: true }); });
-    const isModalOpen = () => isEl('isUserModal').classList.contains('opacity-100') || isEl('isTabModal').classList.contains('opacity-100') || isEl('ibSetModal').classList.contains('opacity-100') || !isEl('isFilterPop').classList.contains('hidden');
+    const isModalOpen = () => isEl('isUserModal').classList.contains('opacity-100') || isEl('isTabModal').classList.contains('opacity-100') || isEl('ibSetModal').classList.contains('opacity-100') || !isEl('isFilterPop').classList.contains('hidden') || (typeof isPhModalOpen === 'function' && isPhModalOpen());
     const isTyping = () => { const a = document.activeElement; return a && a !== isEl('isWrap') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'isEditor' && a.id !== 'isImeCatch' && !a.hasAttribute('data-is-check') && a.id !== 'isCheckAll'; };
     document.addEventListener('keydown', (e) => {
       if (isVisible() && e.key === 'Escape' && !isState.edit && isEl('issueSheetViewArea').classList.contains('is-full') && !isModalOpen()) { isToggleFull(false); return; }
