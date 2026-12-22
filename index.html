@@ -31,7 +31,7 @@
 <link rel="preload" href="/assets/js/sms.js?v=dc627874" as="script">
 <link rel="preload" href="/assets/js/ttae.js?v=3f154eec" as="script">
 <link rel="preload" href="/assets/js/issue-chat.js?v=d456f8f6" as="script">
-<link rel="preload" href="/assets/js/issue-sheet.js?v=7253ed83" as="script">
+<link rel="preload" href="/assets/js/issue-sheet.js?v=c6850025" as="script">
 <link rel="preload" href="/assets/js/safety.js?v=cadf4513" as="script">
 </head>
 <body class="flex justify-center items-center m-ios">
@@ -2452,7 +2452,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.064</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.065</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -5115,7 +5115,7 @@
   <script src="/assets/js/dispatch.js?v=3176f2c9"></script>
   <script src="/assets/js/cost.js?v=0c6f8e1f"></script>
   <script src="/assets/js/purchase.js?v=215b30ca"></script>
-  <script src="/assets/js/issue-sheet.js?v=7253ed83"></script>
+  <script src="/assets/js/issue-sheet.js?v=c6850025"></script>
   <script src="/assets/js/issue-photos.js?v=a638eae4"></script>
   <script src="/assets/js/issue-chat.js?v=d456f8f6"></script>
   <script src="/assets/js/ttae.js?v=3f154eec"></script>
@@ -6368,7 +6368,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.064';
+    const APP_VER = 'v2.26.12.065';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6495,6 +6495,7 @@
       ['2026-12-22','062','업로드 이력관리 비고: 모두 등록된 매장 · 제품 버튼은 감추고, 둘 다 없으면 - 로 표시'],
       ['2026-12-22','063','업로드 이력관리 미등록 제품 엑셀에 고객사코드 · 고객사명 칸 추가 (고객사가 여럿이면 고객사마다 한 줄)'],
       ['2026-12-22','064','실시간 연결이 끊길 때 생기던 반복 오류(Maximum call stack size exceeded) 수정'],
+      ['2026-12-22','065','특이사항 행추가 후 저장할 때 가끔 같은 행이 두 줄로 보이고 체크가 두 개씩 되던 문제 수정 (저장은 한 번만 되고 있었음)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');

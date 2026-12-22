@@ -2669,7 +2669,14 @@
       return id;
     }
     // 저장 : 체크된 행 중 저장 전 내용이 있는 것만 서버에 반영
-    async function isSaveDrafts() {
+    // 저장이 끝나기 전에 또 눌러도(빠른 두 번 클릭 · 적용 버튼과 겹침) 한 번만 실행
+    let isSaving = null;
+    function isSaveDrafts() {
+      if (isSaving) return isSaving;
+      isSaving = isSaveDraftsRun().finally(() => { isSaving = null; });
+      return isSaving;
+    }
+    async function isSaveDraftsRun() {
       if (isNeedUser()) return;
       if (isState.edit) await isCommit(isState.edit.el.value, null);
       const ids = [...isState.drafts.keys()].filter(id => isState.checked.has(id));
@@ -2687,7 +2694,7 @@
           if (d.isNew) {
             const { data, error } = await supabaseClient.from(IS_TABLE).insert({ ...pick, created_by: isState.me, updated_by: isState.me }).select().single();
             if (error) { fail++; lastErr = error; continue; }
-            isState.rows.push(data);
+            isMerge(data);                                     // 실시간 알림(INSERT)이 응답보다 먼저 와서 이미 들어가 있으면 또 넣지 않음 (같은 행이 두 줄로 보이고 체크도 둘 다 되던 문제)
             isState.drafts.delete(id); isState.checked.delete(id);
             try { ibLinkPhotos(id, data.id); } catch (e) {}
             ['store_code', 'product_code'].forEach(k => { if (isState.miss.delete(id + '|' + k)) isState.miss.add(data.id + '|' + k); });
