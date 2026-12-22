@@ -615,7 +615,8 @@
         const items = uhxMissItems(type, r.date);
         if (!items.length) return;
         const open = items.filter(x => !x.done).length, name = type === 'store' ? '매장' : '제품';
-        out.push(`<button type="button" onclick="uhxMissOpen('${type}', '${r.date}')" title="누르면 미등록 ${name} 목록을 보고 엑셀로 받을 수 있어요" class="ios-btn-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-bold whitespace-nowrap ${open ? 'bg-orange-50 text-[#C93400]' : 'bg-green-50 text-[#248A3D]'}">${open ? `${name} ${open.toLocaleString()}건` : `${name} 모두 해결`}<i class="ph-bold ph-caret-right text-[11px]"></i></button>`);
+        if (!open) return;                                             // 모두 등록되면 버튼을 감춤 (둘 다면 '-')
+        out.push(`<button type="button" onclick="uhxMissOpen('${type}', '${r.date}')" title="누르면 미등록 ${name} 목록을 보고 엑셀로 받을 수 있어요" class="ios-btn-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-bold whitespace-nowrap bg-orange-50 text-[#C93400]">${name} ${open.toLocaleString()}건<i class="ph-bold ph-caret-right text-[11px]"></i></button>`);
       });
       return out.length ? `<div class="flex flex-nowrap items-center justify-center gap-1.5">${out.join('')}</div>` : '<span class="text-gray-300">-</span>';
     }
