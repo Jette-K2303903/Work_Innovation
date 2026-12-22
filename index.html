@@ -20,7 +20,7 @@
   <!-- Supabase JS Client CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <!-- 화면 모양 코드는 assets/css 로 나눔 (?v= 는 파일 내용 표시, 바뀌면 새로 받게) -->
-  <link rel="stylesheet" href="/assets/css/office.css?v=6582627d">
+  <link rel="stylesheet" href="/assets/css/office.css?v=0dd82e19">
 <link id="mIosStyle" rel="stylesheet" href="/assets/css/mobile-ios.css?v=a880f89e">
 <link rel="preload" href="/assets/js/pallet.js?v=34fbb27a" as="script">
 <link rel="preload" href="/assets/js/contacts.js?v=350af789" as="script">
@@ -31,7 +31,7 @@
 <link rel="preload" href="/assets/js/sms.js?v=dc627874" as="script">
 <link rel="preload" href="/assets/js/ttae.js?v=3f154eec" as="script">
 <link rel="preload" href="/assets/js/issue-chat.js?v=d456f8f6" as="script">
-<link rel="preload" href="/assets/js/issue-sheet.js?v=4efd02b3" as="script">
+<link rel="preload" href="/assets/js/issue-sheet.js?v=7253ed83" as="script">
 <link rel="preload" href="/assets/js/safety.js?v=cadf4513" as="script">
 </head>
 <body class="flex justify-center items-center m-ios">
@@ -2033,7 +2033,7 @@
         <!-- 구매처 · 메일 양식 -->
         <div id="pmPaneVendors" class="hidden flex-col min-h-0 flex-1 pt-3">
           <div class="flex items-center justify-between gap-2 flex-shrink-0">
-            <p class="text-[12px] text-gray-500">구매처마다 사는 방법을 정해 두면, 물품 · 구매 기록에서 그대로 써요.</p>
+            <p class="text-[12px] text-gray-500">구매처마다 사는 방법을 정해 두면, 물품 · 구매 기록 · 메일 발주에서 그대로 써요.</p>
             <button type="button" id="pmAddVendorBtn" class="ios-btn-tap px-3 py-1.5 bg-[#007AFF] active:bg-[#0062CC] text-white font-semibold rounded-xl text-xs flex items-center space-x-1.5 shadow-sm shadow-blue-500/25 flex-shrink-0"><i class="ph-bold ph-plus text-sm"></i><span>구매처 추가</span></button>
           </div>
           <div id="pmVendorList" class="overflow-y-auto no-scrollbar min-h-0 flex-1 grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-3 content-start"></div>
@@ -2123,6 +2123,45 @@
         <div class="grid grid-cols-2 gap-2.5 pt-3 mt-3 border-t border-gray-100 flex-shrink-0">
           <button type="button" data-pm-close="pmBuyModal" class="ios-btn-tap py-2.5 bg-gray-100 active:bg-gray-200 text-gray-700 font-semibold rounded-xl text-[14px]">취소</button>
           <button type="button" id="pmBuySaveBtn" class="ios-btn-tap py-2.5 bg-[#007AFF] active:bg-[#0062CC] text-white font-semibold rounded-xl text-[14px] shadow-md shadow-blue-500/25">저장</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- [물품 구매 관리: 메일 발주 (웰스토리 메일과 같은 방식 → 발주서 엑셀(.xlsm) → 엑셀의 '✉ 메일' 버튼으로 Outlook 발송)] -->
+    <div id="pmMailModal" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/45 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-200">
+      <div id="pmMailModalBox" class="bg-white/95 backdrop-blur-2xl rounded-[28px] w-full max-w-2xl p-5 ios-modal-shadow transform scale-95 transition-all duration-200 border border-gray-100 flex flex-col max-h-[92vh]">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100 flex-shrink-0">
+          <div class="flex items-center space-x-2 min-w-0"><div class="w-7 h-7 rounded-lg bg-orange-50 text-[#FF9500] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-envelope-simple text-base"></i></div><h3 class="text-[15px] font-bold text-gray-900 tracking-tight truncate">메일 발주 · <span id="pmMailVendorName"></span></h3></div>
+          <button type="button" data-pm-close="pmMailModal" class="w-7 h-7 rounded-full bg-gray-100 active:bg-gray-200 flex items-center justify-center text-gray-500"><i class="ph-bold ph-x text-sm"></i></button>
+        </div>
+        <div class="overflow-y-auto no-scrollbar min-h-0 pt-3 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">받는 사람</span><span id="pmMailTo" class="flex-1 min-w-0 text-[13px] font-medium font-mono truncate"></span></div>
+            <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">참조</span><span id="pmMailCc" class="flex-1 min-w-0 text-[13px] font-medium font-mono truncate"></span></div>
+          </div>
+          <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[56px]">제목</span><span id="pmMailSubject" class="flex-1 min-w-0 text-[14px] font-medium truncate"></span><button type="button" id="pmMailTplBtn" class="text-[12px] font-semibold text-[#007AFF] flex-shrink-0">양식 수정</button></div>
+          <div class="rounded-2xl border border-gray-200/80 overflow-hidden">
+            <div class="grid grid-cols-[28px_minmax(0,1fr)_96px] gap-2 px-3 py-2 bg-gray-50 text-[12px] font-semibold text-gray-500"><span></span><span>발주할 물품 (수량은 등록 수량이 먼저 들어가요)</span><span class="text-right">수량</span></div>
+            <div id="pmMailLines" class="divide-y divide-gray-100"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between px-1 mb-1.5"><span class="text-[12px] font-semibold text-gray-500">내려받는 발주서 엑셀 미리보기</span><span id="pmMailFileName" class="text-[12px] text-gray-400 truncate"></span></div>
+            <div class="rounded-xl border border-gray-200 overflow-hidden bg-white">
+              <div class="pm-xl-bar"><span class="pm-xl-tab is-on">발주서</span><span class="pm-xl-tab is-hide" title="숨긴 시트 : 받는 사람 · 참조 · 제목 · 내용">메일발송 (숨김)</span></div>
+              <div class="overflow-x-auto"><div id="pmMailSheet" class="pm-xl-sheet"></div></div>
+            </div>
+          </div>
+          <ol class="rounded-2xl bg-gray-50 border border-gray-100 px-4 py-3 space-y-1.5 text-[13px] text-gray-700 leading-relaxed">
+            <li><b class="text-gray-900">1.</b> '발주서 엑셀 받기'를 누르면 위 엑셀(.xlsm)이 내려받아져요. 받는 사람 · 제목 · 내용은 숨긴 '메일발송' 시트에 들어가요.</li>
+            <li><b class="text-gray-900">2.</b> 엑셀을 열고 <span class="pm-xl-btn-inline">✉ 메일</span> 을 누르면 첨부할 파일을 고르는 창이 떠요. 여러 개 고를 수 있고, 취소하면 첨부 없이 보낼지 물어봐요.</li>
+            <li><b class="text-gray-900">3.</b> Outlook이 받는 사람 · 참조 · 제목 · 내용을 채우고, 발주서 표를 본문의 #[자료사진] 자리에 그림으로 넣은 뒤 바로 보내요.</li>
+          </ol>
+          <p class="text-[12px] text-gray-400 px-1">'특이사항 기록관리 › 다운로드 › 웰스토리'의 메일 버튼과 같은 방식이에요. 처음 열 때 엑셀 위쪽의 '콘텐츠 사용'을 눌러야 버튼이 동작해요.</p>
+          <label class="flex items-center gap-2 px-1 text-[13px] text-gray-700"><input type="checkbox" id="pmMailLog" checked class="w-4 h-4 accent-[#007AFF]"> 내려받을 때 구매 이력에 '메일 발주'로 남기기</label>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-3 mt-3 border-t border-gray-100 flex-shrink-0">
+          <button type="button" data-pm-close="pmMailModal" class="ios-btn-tap py-2.5 bg-gray-100 active:bg-gray-200 text-gray-700 font-semibold rounded-xl text-[14px]">취소</button>
+          <button type="button" id="pmMailOpen" class="ios-btn-tap py-2.5 bg-[#34C759] active:bg-[#28A745] text-white font-semibold rounded-xl text-[14px] shadow-sm shadow-emerald-500/20 flex items-center justify-center space-x-1.5"><i class="ph-bold ph-microsoft-excel-logo text-base"></i><span>발주서 엑셀 받기</span></button>
         </div>
       </div>
     </div>
@@ -2413,7 +2452,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.060</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.061</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -5075,8 +5114,8 @@
   <script src="/assets/js/upload-manage.js?v=2a4b2609"></script>
   <script src="/assets/js/dispatch.js?v=3176f2c9"></script>
   <script src="/assets/js/cost.js?v=0c6f8e1f"></script>
-  <script src="/assets/js/purchase.js?v=ab5ba599"></script>
-  <script src="/assets/js/issue-sheet.js?v=4efd02b3"></script>
+  <script src="/assets/js/purchase.js?v=215b30ca"></script>
+  <script src="/assets/js/issue-sheet.js?v=7253ed83"></script>
   <script src="/assets/js/issue-photos.js?v=a638eae4"></script>
   <script src="/assets/js/issue-chat.js?v=d456f8f6"></script>
   <script src="/assets/js/ttae.js?v=3f154eec"></script>
@@ -6329,7 +6368,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.060';
+    const APP_VER = 'v2.26.12.061';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6452,6 +6491,7 @@
       ['2026-12-22','058','업로드 이력관리 비고 칸을 한 줄로 (매장은 배차 · 주문 합쳐 한 번, 제품은 따로), 매장정보 업로드에 매장코드 · 매장명 검색'],
       ['2026-12-22','059','비용 정산 목록에 물품 구매 관리 추가: 물품 사진 · 규격 · 구매 링크 · 최근 단가, 구매 이력(MRO 한 주문에 여러 물품), 정산 건 연결'],
       ['2026-12-22','060','업로드 이력관리 비고 칸의 매장 · 제품 버튼을 칸 가운데로'],
+      ['2026-12-22','061','물품 구매 관리 메일 발주: 구매처 메일 양식으로 발주서 엑셀(.xlsm)을 받아 \'✉ 메일\'로 Outlook 발송 (웰스토리 메일과 같은 방식), 구매 이력에 남김'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
