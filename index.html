@@ -26,7 +26,7 @@
 <link rel="preload" href="/assets/js/contacts.js?v=350af789" as="script">
 <link rel="preload" href="/assets/js/cost.js?v=98fae1fb" as="script">
 <link rel="preload" href="/assets/js/upload-history.js?v=405456e5" as="script">
-<link rel="preload" href="/assets/js/upload-manage.js?v=b5ef5081" as="script">
+<link rel="preload" href="/assets/js/upload-manage.js?v=1816a4e2" as="script">
 <link rel="preload" href="/assets/js/dispatch.js?v=3176f2c9" as="script">
 <link rel="preload" href="/assets/js/sms.js?v=dc627874" as="script">
 <link rel="preload" href="/assets/js/ttae.js?v=3f154eec" as="script">
@@ -398,12 +398,12 @@
           <button type="button" id="uhxRefreshBtn" onclick="uhxLoad(true)" class="ios-btn-tap px-3 py-2 rounded-xl bg-gray-100 text-gray-700 text-[13px] font-bold flex items-center gap-1 flex-shrink-0"><i class="ph-bold ph-arrow-counter-clockwise"></i><span>새로고침</span></button>
         </div>
         <div id="uhxWrap" class="flex-1 min-h-0 overflow-auto rounded-2xl border border-gray-200/80">
-          <table class="w-full pallet-table min-w-[420px]">
-            <thead><tr><th>배송일</th><th>배차</th><th>주문</th></tr></thead>
-            <tbody id="uhxBody"><tr><td colspan="3" class="p-6 text-center text-gray-400">불러오는 중…</td></tr></tbody>
+          <table class="w-full pallet-table min-w-[560px]">
+            <thead><tr><th>배송일</th><th>배차</th><th>주문</th><th>비고</th></tr></thead>
+            <tbody id="uhxBody"><tr><td colspan="4" class="p-6 text-center text-gray-400">불러오는 중…</td></tr></tbody>
           </table>
         </div>
-        <p class="pt-2 text-[12px] text-gray-400">건수를 누르면 그 날짜의 배차 · 주문 내역을 크게 보고 엑셀로 받을 수 있어요.</p>
+        <p class="pt-2 text-[12px] text-gray-400">건수를 누르면 그 날짜의 배차 · 주문 내역을 크게 보고 엑셀로 받을 수 있어요. 비고에는 경고를 넘기고 올린 미등록 매장 · 제품이 남고, 등록하면 해결로 바뀌어요.</p>
       </div>
       <div id="paneUploadOrder" class="hidden flex-1 min-h-0 flex flex-col bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
         <div class="flex items-center space-x-2.5 pb-3 mb-3 border-b border-gray-100 min-w-0">
@@ -2196,7 +2196,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.056</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.057</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -4855,7 +4855,7 @@
   <script src="/assets/js/upload-history.js?v=405456e5"></script>
   <script src="/assets/js/pallet.js?v=34fbb27a"></script>
   <script src="/assets/js/contacts.js?v=350af789"></script>
-  <script src="/assets/js/upload-manage.js?v=b5ef5081"></script>
+  <script src="/assets/js/upload-manage.js?v=1816a4e2"></script>
   <script src="/assets/js/dispatch.js?v=3176f2c9"></script>
   <script src="/assets/js/cost.js?v=98fae1fb"></script>
   <script src="/assets/js/issue-sheet.js?v=4efd02b3"></script>
@@ -6111,7 +6111,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.056';
+    const APP_VER = 'v2.26.12.057';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6230,6 +6230,7 @@
       ['2026-12-21','054','안전관리 코드 분배 (화면 변화 없음)'],
       ['2026-12-21','055','업로드 전 확인 창: 저장 전에 매장 · 제품 · 건수 · 교체 경고를 보여줌 (경고는 저장을 막지 않음)'],
       ['2026-12-22','056','특이사항 사진: 사진 있는 건은 상세내용에 파란 삼각형, 우클릭 메뉴(사진 보기 · 등록 · 수정), 사무실 건은 Ctrl+V 로 붙여 넣기(최대 5장)'],
+      ['2026-12-22','057','업로드 이력관리 비고 칸: 경고를 넘기고 올린 미등록 매장 · 제품을 남기고, 누르면 목록(행 · 코드 · 이름) · 엑셀 받기, 등록하면 해결로 바뀜'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
