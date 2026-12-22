@@ -912,3 +912,31 @@
       body.office-mode #sfCards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px !important; }
       body.office-mode #sfCards > button { border-radius: 24px !important; background: rgba(255,255,255,.86) !important; border: 1px solid rgba(255,255,255,.9) !important; box-shadow: 0 2px 12px rgba(30,40,80,.06) !important; }
     }
+    /* ===== 특이사항 사진 (issue-photos.js) ===== */
+    /* 상세내용 칸 오른쪽 위 파란 삼각형 : 엑셀 메모 표시와 같은 모양 */
+    .is-table td.is-hasph { position: relative; }
+    .is-ph-tri { position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 9px 9px 0; border-color: transparent #007AFF transparent transparent; cursor: pointer; z-index: 1; }
+    .is-ph-tri::after { content: ''; position: absolute; top: -2px; right: -11px; width: 16px; height: 16px; }
+    .ph-menu { position: fixed; z-index: 75; min-width: 168px; padding: 5px; background: rgba(255,255,255,.98); border: 1px solid rgba(60,60,67,.12); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.18); font-size: 13px; }
+    .ph-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 8px; text-align: left; color: #1C1C1E; font-weight: 600; }
+    .ph-menu button:hover:not([disabled]), .ph-menu button:focus-visible { background: #E8F1FF; color: #007AFF; outline: none; }
+    .ph-menu button[disabled] { color: rgba(60,60,67,.45); cursor: default; font-weight: 500; }
+    .ph-menu i { font-size: 16px; }
+    .ph-ed-wrap { position: fixed; inset: 0; z-index: 65; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .ph-ed { width: 100%; max-width: 560px; max-height: calc(100vh - 32px); overflow: auto; background: #fff; border-radius: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.25); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .ph-ed-hd { display: flex; align-items: flex-start; gap: 10px; }
+    .ph-ed-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+    .ph-ed-tile { position: relative; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; background: #F2F2F7; cursor: zoom-in; border: 1px solid rgba(60,60,67,.1); }
+    .ph-ed-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ph-ed-tile button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+    .ph-ed-tile.is-del img { opacity: .3; filter: grayscale(1); }
+    .ph-ed-new, .ph-ed-delmark { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; background: #007AFF; }
+    .ph-ed-delmark { background: #FF3B30; }
+    .ph-ed-paste { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 12px; border: 2px dashed #9CC3FF; border-radius: 14px; background: #F5F9FF; color: #1C1C1E; font-size: 13px; text-align: center; cursor: text; outline: none; }
+    .ph-ed-paste:focus { border-color: #007AFF; background: #EAF3FF; }
+    .ph-ed-paste.full { border-color: #D1D1D6; background: #F7F7F9; color: rgba(60,60,67,.6); }
+    .ph-ed-warn { padding: 9px 12px; border-radius: 10px; background: #FFF7E0; color: #92400E; font-size: 13px; font-weight: 600; }
+    .ph-ed-warn.danger { background: #FFECEB; color: #C4271D; }
+    .ph-ed-ft { display: flex; justify-content: flex-end; gap: 8px; }
+    #phEdSave.danger { background: #FF3B30; }
+    #phEdSave:disabled { opacity: .5; }
