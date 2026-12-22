@@ -679,14 +679,55 @@
       if (document.body.contains(wrap)) paint(false);
       uhxRender();
     }
-    function uhxMissExcel(type, date) {
+    // 제품 목록 엑셀 : 고객사 코드 · 고객사명을 D · E 칸에 넣음 (그 날 주문 자료에서 찾음).
+    // 한 제품이 여러 고객사에서 나왔으면 고객사마다 한 줄 (행 = 그 고객사의 첫 행)
+    async function uhxMissClients(date, codes) {
+      const r = uhx.rows.find(x => x.date === date), batch = r && r.order && r.order.batch;
+      const out = new Map();
+      if (!supabaseClient || !codes.length) return out;
+      for (let i = 0; i < codes.length; i += 150) {
+        const part = codes.slice(i, i + 150);
+        for (let from = 0; ; from += 1000) {
+          let q = supabaseClient.from('order_data').select('product_code,client_code,client_name,row_no').eq('delivery_date', date).in('product_code', part);
+          if (batch) q = q.eq('batch_id', batch);
+          const { data, error } = await q.order('row_no').range(from, from + 999);
+          if (error) throw error;
+          (data || []).forEach(x => {
+            const code = String(x.product_code), key = String(x.client_code || '') + '|' + String(x.client_name || '');
+            if (!out.has(code)) out.set(code, new Map());
+            const m = out.get(code);
+            if (!m.has(key)) m.set(key, { code: x.client_code || '', name: x.client_name || '', row: x.row_no });
+          });
+          if (!data || data.length < 1000) break;
+        }
+      }
+      return out;
+    }
+    async function uhxMissExcel(type, date) {
       const items = uhxMissItems(type, date);
       if (!items.length) return;
       if (typeof XLSX === 'undefined') { showModal('엑셀 받기', '엑셀 도구를 불러오지 못했어요. 새로고침 뒤 다시 눌러 주세요.'); return; }
       const label = type === 'product' ? '제품' : '매장';
-      const aoa = [['배송일', '구분', '업로드', '행', '코드', '이름', '상태']].concat(items.map(x => [date, label, x.ups.join(' · '), x.row ?? '', x.code, x.name, x.done ? '해결' : '미등록']));
+      const state = x => x.done ? '해결' : '미등록';
+      let aoa, cols;
+      if (type === 'product') {
+        let cl = new Map();
+        showBusy('고객사 찾는 중...');
+        try { cl = await uhxMissClients(date, items.map(x => x.code)); } catch (e) { console.warn('고객사 찾기 건너뜀', e); showToastNotification('엑셀 받기', '고객사를 찾지 못해 고객사 칸은 비워 둘게요.', 'warning'); }
+        hideBusy();
+        aoa = [['배송일', '구분', '업로드', '고객사코드', '고객사명', '행', '코드', '이름', '상태']];
+        items.forEach(x => {
+          const cs = cl.get(x.code) ? [...cl.get(x.code).values()] : [];
+          if (!cs.length) aoa.push([date, label, x.ups.join(' · '), '', '', x.row ?? '', x.code, x.name, state(x)]);
+          else cs.forEach(c => aoa.push([date, label, x.ups.join(' · '), c.code, c.name, c.row ?? x.row ?? '', x.code, x.name, state(x)]));
+        });
+        cols = [{ wch: 11 }, { wch: 6 }, { wch: 10 }, { wch: 12 }, { wch: 20 }, { wch: 6 }, { wch: 14 }, { wch: 36 }, { wch: 8 }];
+      } else {
+        aoa = [['배송일', '구분', '업로드', '행', '코드', '이름', '상태']].concat(items.map(x => [date, label, x.ups.join(' · '), x.row ?? '', x.code, x.name, state(x)]));
+        cols = [{ wch: 11 }, { wch: 6 }, { wch: 10 }, { wch: 6 }, { wch: 14 }, { wch: 36 }, { wch: 8 }];
+      }
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [{ wch: 11 }, { wch: 6 }, { wch: 10 }, { wch: 6 }, { wch: 14 }, { wch: 36 }, { wch: 8 }];
+      ws['!cols'] = cols;
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '미등록 목록');
       XLSX.writeFile(wb, `미등록_${label}_${date}.xlsx`);
