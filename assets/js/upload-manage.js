@@ -608,34 +608,43 @@
       const n = type => miss[type].filter(x => !uhx.have[type].has(String(x.code))).length;
       return { store: n('store'), product: n('product'), all: miss.store.length + miss.product.length };
     }
+    // 비고 칸은 한 줄 : 매장(배차 · 주문에서 같은 코드는 한 번만) · 제품(주문) 두 개
     function uhxMissCell(r) {
       const out = [];
+      ['store', 'product'].forEach(type => {
+        const items = uhxMissItems(type, r.date);
+        if (!items.length) return;
+        const open = items.filter(x => !x.done).length, name = type === 'store' ? '매장' : '제품';
+        out.push(`<button type="button" onclick="uhxMissOpen('${type}', '${r.date}')" title="누르면 미등록 ${name} 목록을 보고 엑셀로 받을 수 있어요" class="ios-btn-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-bold whitespace-nowrap ${open ? 'bg-orange-50 text-[#C93400]' : 'bg-green-50 text-[#248A3D]'}">${open ? `${name} ${open.toLocaleString()}건` : `${name} 모두 해결`}<i class="ph-bold ph-caret-right text-[11px]"></i></button>`);
+      });
+      return out.length ? `<div class="flex flex-nowrap items-center gap-1.5">${out.join('')}</div>` : '<span class="text-gray-300">-</span>';
+    }
+    // 한 날짜의 미등록 목록 (type: store | product). 같은 코드는 한 번만 (배차 행 우선), 주문에만 있는 매장도 함께
+    function uhxMissItems(type, date) {
+      const r = uhx.rows.find(x => x.date === date);
+      if (!r) return [];
+      const seen = new Map();
       ['dispatch', 'order'].forEach(kind => {
         const c = r[kind];
         if (!c || !c.miss) return;
-        const k = uhxMissCount(c.miss), open = k.store + k.product;
-        const parts = [k.store ? `매장 ${k.store}건` : '', k.product ? `제품 ${k.product}건` : ''].filter(Boolean).join(' · ');
-        out.push(`<button type="button" onclick="uhxMissOpen('${kind}', '${r.date}')" title="누르면 목록을 보고 엑셀로 받을 수 있어요" class="ios-btn-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-bold whitespace-nowrap ${open ? 'bg-orange-50 text-[#C93400]' : 'bg-green-50 text-[#248A3D]'}"><span class="text-gray-500 font-semibold">${kind === 'order' ? '주문' : '배차'}</span>${open ? svEsc(parts) : '모두 해결'}<i class="ph-bold ph-caret-right text-[11px]"></i></button>`);
+        c.miss[type].forEach(x => {
+          const code = String(x.code), up = kind === 'order' ? '주문' : '배차';
+          const had = seen.get(code);
+          if (had) { if (!had.ups.includes(up)) had.ups.push(up); if (!had.name && x.name) had.name = x.name; return; }
+          seen.set(code, { type, up, ups: [up], row: x.row, code, name: x.name || '', done: uhx.have[type].has(code) });
+        });
       });
-      return out.length ? `<div class="flex flex-col items-start gap-1">${out.join('')}</div>` : '<span class="text-gray-300">-</span>';
+      return [...seen.values()].sort((a, b) => (a.done - b.done) || (a.up === b.up ? 0 : a.up === '배차' ? -1 : 1) || ((+a.row || 0) - (+b.row || 0)));
     }
-    function uhxMissItems(kind, date) {
-      const r = uhx.rows.find(x => x.date === date), c = r && r[kind];
-      if (!c || !c.miss) return [];
-      const list = [];
-      ['store', 'product'].forEach(type => c.miss[type].forEach(x => list.push({ type, row: x.row, code: String(x.code), name: x.name || '', done: uhx.have[type].has(String(x.code)) })));
-      return list.sort((a, b) => (a.done - b.done) || (a.type === b.type ? 0 : a.type === 'store' ? -1 : 1) || ((+a.row || 0) - (+b.row || 0)));
-    }
-    async function uhxMissOpen(kind, date) {
+    async function uhxMissOpen(type, date) {
       document.getElementById('uhxMissModal')?.remove();
-      const label = kind === 'order' ? '주문' : '배차';
+      const label = type === 'product' ? '제품' : '매장', reup = type === 'product' ? '주문' : '배차 · 주문';
       const wrap = document.createElement('div');
       wrap.id = 'uhxMissModal';
       wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
       wrap.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.4)';
       const paint = (checking) => {
-        const items = uhxMissItems(kind, date), open = items.filter(x => !x.done).length;
-        const typeName = t => t === 'store' ? '매장' : '제품';
+        const items = uhxMissItems(type, date), open = items.filter(x => !x.done).length;
         wrap.innerHTML = `
           <div style="background:#fff;border-radius:22px;width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)">
             <div style="display:flex;align-items:center;gap:8px">
@@ -643,11 +652,11 @@
               <div style="font-size:12px;color:#6B7280;margin-top:2px">${checking ? '등록 여부 확인 중…' : `다시 올릴 것 ${open}건 · 해결 ${items.length - open}건`}</div></div>
               <button type="button" data-mx-close aria-label="닫기" style="width:32px;height:32px;border-radius:50%;border:none;background:#F2F2F7;color:#4B5563;cursor:pointer;flex:none"><i class="ph-bold ph-x"></i></button>
             </div>
-            <div style="font-size:12px;color:#6B7280;margin-top:8px;line-height:1.5">업로드할 때 경고를 넘기고 올린 코드예요. 매장정보 · 제품정보에 등록하면 '해결'로 바뀌어요. 등록한 뒤 이 날짜의 ${svEsc(label)} 자료를 다시 올려 주세요.</div>
+            <div style="font-size:12px;color:#6B7280;margin-top:8px;line-height:1.5">업로드할 때 경고를 넘기고 올린 코드예요. ${label}정보에 등록하면 '해결'로 바뀌어요. 등록한 뒤 이 날짜의 ${svEsc(reup)} 자료를 다시 올려 주세요.</div>
             <div style="flex:1;min-height:0;overflow:auto;margin-top:10px;border:1px solid #E5E5EA;border-radius:14px">
               <table style="width:100%;border-collapse:collapse;font-size:12px">
-                <thead><tr style="background:#F9FAFB;color:#6B7280;text-align:left">${['구분', '행', '코드', '이름', '상태'].map(h => `<th style="padding:7px 8px;font-weight:700;position:sticky;top:0;background:#F9FAFB;white-space:nowrap">${h}</th>`).join('')}</tr></thead>
-                <tbody>${items.length ? items.map(x => `<tr style="border-top:1px solid #F2F2F7;${x.done ? 'color:#9CA3AF' : 'color:#111'}"><td style="padding:6px 8px;white-space:nowrap">${typeName(x.type)}</td><td style="padding:6px 8px;white-space:nowrap">${svEsc(String(x.row ?? ''))}행</td><td style="padding:6px 8px;font-family:ui-monospace,monospace;white-space:nowrap">${svEsc(x.code)}</td><td style="padding:6px 8px;word-break:break-all">${svEsc(x.name)}</td><td style="padding:6px 8px;white-space:nowrap;font-weight:700;color:${x.done ? '#248A3D' : '#C93400'}">${checking ? '…' : x.done ? '해결' : '미등록'}</td></tr>`).join('') : '<tr><td colspan="5" style="padding:20px;text-align:center;color:#9CA3AF">목록이 없어요.</td></tr>'}</tbody>
+                <thead><tr style="background:#F9FAFB;color:#6B7280;text-align:left">${['업로드', '행', '코드', '이름', '상태'].map(h => `<th style="padding:7px 8px;font-weight:700;position:sticky;top:0;background:#F9FAFB;white-space:nowrap">${h}</th>`).join('')}</tr></thead>
+                <tbody>${items.length ? items.map(x => `<tr style="border-top:1px solid #F2F2F7;${x.done ? 'color:#9CA3AF' : 'color:#111'}"><td style="padding:6px 8px;white-space:nowrap">${svEsc(x.ups.join(' · '))}</td><td style="padding:6px 8px;white-space:nowrap">${svEsc(String(x.row ?? ''))}행</td><td style="padding:6px 8px;font-family:ui-monospace,monospace;white-space:nowrap">${svEsc(x.code)}</td><td style="padding:6px 8px;word-break:break-all">${svEsc(x.name)}</td><td style="padding:6px 8px;white-space:nowrap;font-weight:700;color:${x.done ? '#248A3D' : '#C93400'}">${checking ? '…' : x.done ? '해결' : '미등록'}</td></tr>`).join('') : '<tr><td colspan="5" style="padding:20px;text-align:center;color:#9CA3AF">목록이 없어요.</td></tr>'}</tbody>
               </table>
             </div>
             <div style="display:flex;gap:8px;margin-top:12px">
@@ -660,7 +669,7 @@
       const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); done(); } };
       wrap.addEventListener('click', e => {
         if (e.target === wrap || e.target.closest('[data-mx-close]')) return done();
-        if (e.target.closest('[data-mx-xlsx]')) uhxMissExcel(kind, date);
+        if (e.target.closest('[data-mx-xlsx]')) uhxMissExcel(type, date);
       });
       document.addEventListener('keydown', onKey, true);
       paint(true);
@@ -669,14 +678,14 @@
       if (document.body.contains(wrap)) paint(false);
       uhxRender();
     }
-    function uhxMissExcel(kind, date) {
-      const items = uhxMissItems(kind, date);
+    function uhxMissExcel(type, date) {
+      const items = uhxMissItems(type, date);
       if (!items.length) return;
       if (typeof XLSX === 'undefined') { showModal('엑셀 받기', '엑셀 도구를 불러오지 못했어요. 새로고침 뒤 다시 눌러 주세요.'); return; }
-      const label = kind === 'order' ? '주문' : '배차';
-      const aoa = [['배송일', '업로드', '구분', '행', '코드', '이름', '상태']].concat(items.map(x => [date, label, x.type === 'store' ? '매장' : '제품', x.row ?? '', x.code, x.name, x.done ? '해결' : '미등록']));
+      const label = type === 'product' ? '제품' : '매장';
+      const aoa = [['배송일', '구분', '업로드', '행', '코드', '이름', '상태']].concat(items.map(x => [date, label, x.ups.join(' · '), x.row ?? '', x.code, x.name, x.done ? '해결' : '미등록']));
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [{ wch: 11 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 14 }, { wch: 36 }, { wch: 8 }];
+      ws['!cols'] = [{ wch: 11 }, { wch: 6 }, { wch: 10 }, { wch: 6 }, { wch: 14 }, { wch: 36 }, { wch: 8 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '미등록 목록');
       XLSX.writeFile(wb, `미등록_${label}_${date}.xlsx`);
@@ -818,6 +827,37 @@
       muRefreshMeta(key);
       try { isState.cache.store.clear(); isState.cache.product.clear(); } catch (e) {}
       showModal('저장 완료', { html: `${svEsc(spec.label)} <b>${rows.length.toLocaleString()}건</b>을 반영했습니다.<div style="margin-top:8px;font-size:13px;text-align:left;line-height:1.7">· 신규 등록 <b>${added.toLocaleString()}건</b><br>· 기존 정보 덮어쓰기 <b>${(rows.length - added).toLocaleString()}건</b>${errors.length ? `<br>· 코드가 비어 제외 <b>${errors.length}건</b>` : ''}${grid.length - errors.length > rows.length ? `<br>· 같은 파일 안 중복 정리 <b>${(grid.length - errors.length - rows.length).toLocaleString()}건</b>` : ''}</div>` });
+    }
+    // ===== 매장정보 검색 (store_master) : 매장코드 · 매장명 (제품정보 검색과 같은 방식, 비슷한 이름 추천) =====
+    const msSt = { seq: 0, timer: null };
+    function msSearchSoon() { clearTimeout(msSt.timer); msSt.timer = setTimeout(msSearch, 250); }
+    async function msSearch() {
+      const list = isEl('msList'), info = isEl('msInfo'); if (!list || !info || !supabaseClient) return;
+      const kw = mpClean(isEl('msQ').value);
+      const seq = ++msSt.seq;
+      if (!kw) { list.innerHTML = ''; info.textContent = '매장코드나 매장명을 입력하세요. 이름이 비슷한 매장도 추천해요.'; return; }
+      const COLS = 'id,client_code,client_name,store_code,store_name,address';
+      let rows = [], similar = false;
+      try {
+        const words = kw.split(' ').filter(Boolean), pat = '%' + words.join('%') + '%';
+        const r = await supabaseClient.from('store_master').select(COLS).or(`store_code.ilike.%${kw}%,store_name.ilike.${pat}`).order('store_name').limit(100);
+        rows = r.data || [];
+        if (!rows.length) {                                            // 비슷한 이름 추천 : 낱말 하나씩 · 두 글자씩 나눠 찾고 많이 겹치는 순으로
+          const parts = [...new Set(words.flatMap(w => w.length > 2 ? [w, ...Array.from({ length: w.length - 1 }, (_, i) => w.slice(i, i + 2))] : [w]))].filter(x => x.length >= 2 || /\d/.test(x)).slice(0, 12);
+          if (parts.length) {
+            const r2 = await supabaseClient.from('store_master').select(COLS).or(parts.map(x => `store_name.ilike.%${x}%`).join(',')).limit(300);
+            const score = (n) => parts.reduce((a, x) => a + (String(n || '').includes(x) ? x.length : 0), 0);
+            rows = (r2.data || []).map(x => [x, score(x.store_name)]).sort((a, b) => b[1] - a[1]).slice(0, 50).map(a => a[0]);
+            similar = rows.length > 0;
+          }
+        }
+      } catch (e) { rows = []; }
+      if (seq !== msSt.seq) return;
+      info.textContent = rows.length ? `${similar ? '딱 맞는 매장이 없어 비슷한 매장을 추천해요 · ' : ''}${rows.length >= 100 ? '100건 이상 · 검색어를 더 입력해 주세요' : rows.length + '건'}` : '찾는 매장이 없어요.';
+      list.innerHTML = rows.map(r => `<div class="flex items-center gap-2 px-2 py-1.5 border-t border-gray-100 text-[12px]">
+          <span class="flex-none font-mono text-[12px] text-[#007AFF]">${svEsc(r.store_code || '')}</span>
+          <span class="flex-1 min-w-0 truncate font-semibold text-gray-900">${svEsc(r.store_name || '')}</span>
+          <span class="flex-none text-[12px] text-gray-500 truncate max-w-[45%]" title="${svEsc([r.client_name, r.address].filter(Boolean).join(' · '))}">${svEsc([r.client_name, r.address].filter(Boolean).join(' · '))}</span></div>`).join('');
     }
     // ===== 제품정보 검색 · 추천 · 수정 (product_master) =====
     const mpSt = { seq: 0, timer: null, rows: [] };
