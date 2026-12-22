@@ -25,7 +25,7 @@
 <link rel="preload" href="/assets/js/pallet.js?v=34fbb27a" as="script">
 <link rel="preload" href="/assets/js/contacts.js?v=350af789" as="script">
 <link rel="preload" href="/assets/js/cost.js?v=0c6f8e1f" as="script">
-<link rel="preload" href="/assets/js/upload-history.js?v=405456e5" as="script">
+<link rel="preload" href="/assets/js/upload-history.js?v=fb09f57b" as="script">
 <link rel="preload" href="/assets/js/upload-manage.js?v=23586883" as="script">
 <link rel="preload" href="/assets/js/dispatch.js?v=3176f2c9" as="script">
 <link rel="preload" href="/assets/js/sms.js?v=dc627874" as="script">
@@ -2452,7 +2452,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.063</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.064</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -5108,7 +5108,7 @@
     }
 
   </script>
-  <script src="/assets/js/upload-history.js?v=405456e5"></script>
+  <script src="/assets/js/upload-history.js?v=fb09f57b"></script>
   <script src="/assets/js/pallet.js?v=34fbb27a"></script>
   <script src="/assets/js/contacts.js?v=350af789"></script>
   <script src="/assets/js/upload-manage.js?v=23586883"></script>
@@ -6368,7 +6368,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.063';
+    const APP_VER = 'v2.26.12.064';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6494,6 +6494,7 @@
       ['2026-12-22','061','물품 구매 관리 메일 발주: 구매처 메일 양식으로 발주서 엑셀(.xlsm)을 받아 \'✉ 메일\'로 Outlook 발송 (웰스토리 메일과 같은 방식), 구매 이력에 남김'],
       ['2026-12-22','062','업로드 이력관리 비고: 모두 등록된 매장 · 제품 버튼은 감추고, 둘 다 없으면 - 로 표시'],
       ['2026-12-22','063','업로드 이력관리 미등록 제품 엑셀에 고객사코드 · 고객사명 칸 추가 (고객사가 여럿이면 고객사마다 한 줄)'],
+      ['2026-12-22','064','실시간 연결이 끊길 때 생기던 반복 오류(Maximum call stack size exceeded) 수정'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
@@ -6519,8 +6520,9 @@
     function upListen() {
       if (upSt.ch || !supabaseClient || !supabaseClient.channel) return;
       try {
-        upSt.ch = supabaseClient.channel('app-version').on('broadcast', { event: 'release' }, (msg) => { const p = (msg && msg.payload) || {}; upFound(p.ver, p.note); })
-          .subscribe((st) => { if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { try { supabaseClient.removeChannel(upSt.ch); } catch (e) {} upSt.ch = null; } });
+        const ch = upSt.ch = supabaseClient.channel('app-version').on('broadcast', { event: 'release' }, (msg) => { const p = (msg && msg.payload) || {}; upFound(p.ver, p.note); });
+        // 끊김 처리 : 이 채널에서 한 번만, 콜백 밖에서 지움 (콜백 안에서 removeChannel 하면 CLOSED 가 다시 불려 무한 반복 → 'Maximum call stack size exceeded')
+        ch.subscribe((st) => { if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && upSt.ch === ch) { upSt.ch = null; setTimeout(() => { try { Promise.resolve(supabaseClient.removeChannel(ch)).catch(() => {}); } catch (e) {} }, 0); } });
       } catch (e) { upSt.ch = null; }
     }
     function upEl() {
