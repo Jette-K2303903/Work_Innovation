@@ -2196,7 +2196,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.057</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.056</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -6111,7 +6111,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.057';
+    const APP_VER = 'v2.26.12.056';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6229,7 +6229,7 @@
       ['2026-12-21','053','특이사항 관리 · 채팅 · 때때 도우미 코드 분배 (화면 변화 없음)'],
       ['2026-12-21','054','안전관리 코드 분배 (화면 변화 없음)'],
       ['2026-12-21','055','업로드 전 확인 창: 저장 전에 매장 · 제품 · 건수 · 교체 경고를 보여줌 (경고는 저장을 막지 않음)'],
-      ['2026-12-22','057','특이사항 사진: 사진 있는 건은 상세내용에 파란 삼각형, 우클릭 메뉴(사진 보기 · 등록 · 수정), 사무실 건은 Ctrl+V 로 붙여 넣기(최대 5장)'],
+      ['2026-12-22','056','특이사항 사진: 사진 있는 건은 상세내용에 파란 삼각형, 우클릭 메뉴(사진 보기 · 등록 · 수정), 사무실 건은 Ctrl+V 로 붙여 넣기(최대 5장)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
