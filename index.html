@@ -26,7 +26,7 @@
 <link rel="preload" href="/assets/js/contacts.js?v=350af789" as="script">
 <link rel="preload" href="/assets/js/cost.js?v=0c6f8e1f" as="script">
 <link rel="preload" href="/assets/js/upload-history.js?v=405456e5" as="script">
-<link rel="preload" href="/assets/js/upload-manage.js?v=c78d9475" as="script">
+<link rel="preload" href="/assets/js/upload-manage.js?v=2a4b2609" as="script">
 <link rel="preload" href="/assets/js/dispatch.js?v=3176f2c9" as="script">
 <link rel="preload" href="/assets/js/sms.js?v=dc627874" as="script">
 <link rel="preload" href="/assets/js/ttae.js?v=3f154eec" as="script">
@@ -2413,7 +2413,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.059</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.060</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -5072,7 +5072,7 @@
   <script src="/assets/js/upload-history.js?v=405456e5"></script>
   <script src="/assets/js/pallet.js?v=34fbb27a"></script>
   <script src="/assets/js/contacts.js?v=350af789"></script>
-  <script src="/assets/js/upload-manage.js?v=c78d9475"></script>
+  <script src="/assets/js/upload-manage.js?v=2a4b2609"></script>
   <script src="/assets/js/dispatch.js?v=3176f2c9"></script>
   <script src="/assets/js/cost.js?v=0c6f8e1f"></script>
   <script src="/assets/js/purchase.js?v=ab5ba599"></script>
@@ -6329,7 +6329,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.059';
+    const APP_VER = 'v2.26.12.060';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6451,6 +6451,7 @@
       ['2026-12-22','057','업로드 이력관리 비고 칸: 경고를 넘기고 올린 미등록 매장 · 제품을 남기고, 누르면 목록(행 · 코드 · 이름) · 엑셀 받기, 등록하면 해결로 바뀜'],
       ['2026-12-22','058','업로드 이력관리 비고 칸을 한 줄로 (매장은 배차 · 주문 합쳐 한 번, 제품은 따로), 매장정보 업로드에 매장코드 · 매장명 검색'],
       ['2026-12-22','059','비용 정산 목록에 물품 구매 관리 추가: 물품 사진 · 규격 · 구매 링크 · 최근 단가, 구매 이력(MRO 한 주문에 여러 물품), 정산 건 연결'],
+      ['2026-12-22','060','업로드 이력관리 비고 칸의 매장 · 제품 버튼을 칸 가운데로'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
