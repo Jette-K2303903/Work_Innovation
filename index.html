@@ -26,7 +26,7 @@
 <link rel="preload" href="/assets/js/contacts.js?v=350af789" as="script">
 <link rel="preload" href="/assets/js/cost.js?v=98fae1fb" as="script">
 <link rel="preload" href="/assets/js/upload-history.js?v=405456e5" as="script">
-<link rel="preload" href="/assets/js/upload-manage.js?v=1816a4e2" as="script">
+<link rel="preload" href="/assets/js/upload-manage.js?v=c78d9475" as="script">
 <link rel="preload" href="/assets/js/dispatch.js?v=3176f2c9" as="script">
 <link rel="preload" href="/assets/js/sms.js?v=dc627874" as="script">
 <link rel="preload" href="/assets/js/ttae.js?v=3f154eec" as="script">
@@ -336,7 +336,7 @@
           <button type="button" onclick="startDispatchUploadProcess()" class="ios-btn-tap py-3 bg-[#34C759] active:bg-[#28A745] text-white font-semibold rounded-xl text-[14px] shadow-md shadow-emerald-500/25 flex items-center justify-center space-x-1.5"><i class="ph-bold ph-floppy-disk text-base"></i><span>저장</span></button>
         </div>
       </div>
-      <div id="paneUploadStore" class="hidden flex-1 min-h-0 flex flex-col bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
+      <div id="paneUploadStore" class="hidden flex-1 min-h-0 flex flex-col overflow-y-auto bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
         <div class="flex items-center space-x-2.5 pb-3 mb-3 border-b border-gray-100 min-w-0">
           <div class="w-8 h-8 rounded-xl bg-amber-50 text-[#FF9500] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-storefront text-lg"></i></div>
           <div class="min-w-0"><h3 class="text-[15px] font-bold text-gray-900 tracking-tight">매장정보 업로드</h3><p id="muStoreMeta" class="text-[12px] text-gray-500 whitespace-nowrap overflow-hidden text-ellipsis">불러오는 중…</p></div>
@@ -344,6 +344,12 @@
         <div class="mb-3 p-3 bg-gray-50 border border-gray-200/80 rounded-2xl text-[12px] text-gray-700 leading-relaxed">
           <div class="flex flex-wrap gap-1.5 mb-1.5"><span class="px-2 py-0.5 rounded-md bg-white border border-gray-200 font-mono text-[12px]"><b class="text-[#007AFF]">A</b> 고객사코드</span><span class="px-2 py-0.5 rounded-md bg-white border border-gray-200 font-mono text-[12px]"><b class="text-[#007AFF]">B</b> 고객사명</span><span class="px-2 py-0.5 rounded-md bg-white border border-gray-200 font-mono text-[12px]"><b class="text-[#007AFF]">C</b> 거래처코드</span><span class="px-2 py-0.5 rounded-md bg-white border border-gray-200 font-mono text-[12px]"><b class="text-[#007AFF]">D</b> 거래처명</span><span class="px-2 py-0.5 rounded-md bg-white border border-gray-200 font-mono text-[12px]"><b class="text-[#007AFF]">E</b> 주소</span></div>
           <span class="block text-[12px] text-gray-500">고객사코드 + 거래처코드가 같으면 덮어쓰고, 다르면 새로 쌓입니다. 첫 줄이 제목이면 자동으로 건너뜁니다. 행이 많으면 엑셀/CSV 파일을 바로 선택하는 것이 빠릅니다.</span>
+        </div>
+        <div id="msSearchBox" class="mb-3 p-3 bg-white border border-gray-200 rounded-2xl">
+          <div class="flex items-center gap-1.5 mb-2"><i class="ph-bold ph-magnifying-glass text-[#FF9500]"></i><span class="text-[13px] font-bold text-gray-900">등록된 매장 검색</span></div>
+          <input id="msQ" oninput="msSearchSoon()" placeholder="매장코드 · 매장명" autocomplete="off" style="display:block;width:100%" class="min-w-0 px-3 py-2 rounded-xl bg-gray-50 border border-gray-200 text-[13px]">
+          <div id="msInfo" class="mt-1.5 text-[12px] text-gray-400">매장코드나 매장명을 입력하세요. 이름이 비슷한 매장도 추천해요.</div>
+          <div id="msList" class="mt-1.5 max-h-[260px] overflow-y-auto"></div>
         </div>
         <div class="flex-1 flex flex-col min-h-[220px] mb-3">
           <div class="flex justify-between items-center text-[12px] text-gray-500 mb-1 px-1 gap-2"><span>엑셀에서 복사해 붙여넣거나 파일을 선택하세요</span><span id="uploadStoreStats" class="font-mono text-gray-400 whitespace-nowrap">0행 (0자)</span></div>
@@ -2196,7 +2202,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.057</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.058</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -4855,7 +4861,7 @@
   <script src="/assets/js/upload-history.js?v=405456e5"></script>
   <script src="/assets/js/pallet.js?v=34fbb27a"></script>
   <script src="/assets/js/contacts.js?v=350af789"></script>
-  <script src="/assets/js/upload-manage.js?v=1816a4e2"></script>
+  <script src="/assets/js/upload-manage.js?v=c78d9475"></script>
   <script src="/assets/js/dispatch.js?v=3176f2c9"></script>
   <script src="/assets/js/cost.js?v=98fae1fb"></script>
   <script src="/assets/js/issue-sheet.js?v=4efd02b3"></script>
@@ -6111,7 +6117,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.057';
+    const APP_VER = 'v2.26.12.058';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6231,6 +6237,7 @@
       ['2026-12-21','055','업로드 전 확인 창: 저장 전에 매장 · 제품 · 건수 · 교체 경고를 보여줌 (경고는 저장을 막지 않음)'],
       ['2026-12-22','056','특이사항 사진: 사진 있는 건은 상세내용에 파란 삼각형, 우클릭 메뉴(사진 보기 · 등록 · 수정), 사무실 건은 Ctrl+V 로 붙여 넣기(최대 5장)'],
       ['2026-12-22','057','업로드 이력관리 비고 칸: 경고를 넘기고 올린 미등록 매장 · 제품을 남기고, 누르면 목록(행 · 코드 · 이름) · 엑셀 받기, 등록하면 해결로 바뀜'],
+      ['2026-12-22','058','업로드 이력관리 비고 칸을 한 줄로 (매장은 배차 · 주문 합쳐 한 번, 제품은 따로), 매장정보 업로드에 매장코드 · 매장명 검색'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
