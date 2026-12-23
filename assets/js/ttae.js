@@ -1249,7 +1249,7 @@
     }
     // ---------- 등록 도우미 : 사진 → 때때 판단 → 유형 선택 → 설명 → 자동 등록 ----------
     //  때때 연결 정보(주소 · 봇 키)는 코드에 넣지 않고 Supabase app_settings('ttaettae_bot')에 저장
-    const IB_BRAIN_DEFAULT = 'https://ttaettae-brain.onrender.com';
+    const IB_BRAIN_DEFAULT = 'https://ttaettae-brain.jette-miryang.workers.dev';
     const IB_PHOTO_BUCKET = 'issue-photos';
     let ibConn = { url: IB_BRAIN_DEFAULT, key: '' }, ibConnLoaded = false;
     // 때때 유형 (때때 서버 /api/v1/labels 와 같은 이름 · 서버에서 다시 받아 최신으로 맞춤)
