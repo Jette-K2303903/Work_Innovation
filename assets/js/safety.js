@@ -21,11 +21,13 @@
       if (!SF.timer) SF.timer = setInterval(() => { const v = document.getElementById('safetyViewArea'); if (v && !v.classList.contains('hidden') && !document.hidden) sfLoad(false); }, 60000);
     }
     function sfSwitch(t) {
-      SF.tab = ['home', 'driver', 'center'].includes(t) ? t : 'home';
+      SF.tab = ['home', 'driver', 'sign', 'center'].includes(t) ? t : 'home';
       document.querySelectorAll('#sfTabs [data-sf-tab]').forEach(b => b.classList.toggle('active', b.dataset.sfTab === SF.tab));
       document.getElementById('sfHomePane').classList.toggle('hidden', SF.tab !== 'home');
       document.getElementById('sfDriverPane').classList.toggle('hidden', SF.tab !== 'driver');
       document.getElementById('sfCenterPane').classList.toggle('hidden', SF.tab !== 'center');
+      document.getElementById('sfSignPane').classList.toggle('hidden', SF.tab !== 'sign');
+      if (SF.tab === 'sign' && typeof edLoad === 'function') edLoad(false);                 // 서명관리 (assets/js/edu-sign.js)
       if (SF.tab === 'driver') { document.getElementById('sfDriverUrl').textContent = SF_PUBLIC_URL; sfRenderDriverList(); sfRenderPhotos(); sfRenderExc(); }
     }
     function sfMonth(k) {

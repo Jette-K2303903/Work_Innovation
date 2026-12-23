@@ -954,3 +954,8 @@
     .pm-xl-sheet .n { text-align: right; font-weight: 700; }
     .pm-xl-sheet .bt { padding: 2px 4px; }
     .pm-xl-sheet .bt span, .pm-xl-btn-inline { display: inline-block; padding: 0 7px; border-radius: 5px; background: #34C759; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; }
+
+/* 안전관리 > 서명관리 표 (assets/js/edu-sign.js) */
+.ed-t .ed-th { position: sticky; top: 0; z-index: 1; background: #F9F9FB; color: #6B6B70; font-weight: 700; text-align: left; padding: 9px 10px; border-bottom: 1px solid #E5E5EA; white-space: nowrap; }
+.ed-t .ed-td { padding: 8px 10px; border-bottom: 1px solid #F0F0F3; vertical-align: middle; }
+.ed-t tbody tr:last-child .ed-td { border-bottom: 0; }
