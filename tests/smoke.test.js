@@ -5,7 +5,7 @@ const { openSite } = require('./load-site.js');
 
 const MENUS = ['menu-home', 'menu-pallet', 'menu-contacts', 'menu-upload-history', 'menu-issue', 'menu-special-notes',
   'menu-section-vehicle', 'menu-up-dispatch', 'menu-up-order', 'menu-up-store', 'menu-up-product', 'menu-up-history',
-  'menu-cost-home', 'menu-cost-receipt', 'menu-cost-list', 'menu-safety-home', 'menu-safety-center', 'menu-safety-driver'];
+  'menu-cost-home', 'menu-cost-receipt', 'menu-cost-list', 'menu-safety-home', 'menu-safety-center', 'menu-safety-driver', 'menu-safety-sign'];
 const FIELD_MENUS = ['menu-home', 'menu-pallet', 'menu-contacts', 'menu-upload-history'];
 const SKIP = /삭제|저장|업로드|등록|전송|보내|delete|save|upload|submit|logout|로그아웃|초기화|reset|purge|remove|download|다운|엑셀|print|인쇄|확정|승인|revert|되돌/;
 const wait = ms => new Promise(r => setTimeout(r, ms));
