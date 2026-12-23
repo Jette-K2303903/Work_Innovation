@@ -101,7 +101,7 @@
       const cards = list.map(x => {
         const c = edStats(x), ph = edPhase(x.n), pct = c.target ? Math.round(c.signed / c.target * 100) : 0, on = x.n.id === ED.sel;
         return `<button type="button" onclick="edSelect(${x.n.id})" class="w-full text-left bg-white rounded-[18px] p-3.5 flex flex-col gap-2 ${on ? 'border-2 border-[#007AFF]' : 'border border-gray-200/80'}">
-          <div class="flex items-center gap-1.5">${phaseChip[ph]}<span class="text-[12px] font-semibold text-gray-500">${x.n.current_version}판 · ${edMd(x.n.start_date)} ~ ${edMd(x.n.end_date)}</span></div>
+          <div class="flex items-center gap-1.5">${phaseChip[ph]}<span class="text-[12px] font-semibold text-gray-500">${edMd(x.n.start_date)} ~ ${edMd(x.n.end_date)}</span></div>
           <div class="text-[14px] font-extrabold text-gray-900 leading-snug">${edEsc(x.v.title)}</div>
           ${ph === 'soon' ? '<div class="text-[12px] text-gray-500">아직 게시 전이에요.</div>' : `<div class="h-2 rounded bg-gray-100 overflow-hidden"><div class="h-full ${ph === 'closed' ? 'bg-gray-400' : 'bg-[#34C759]'}" style="width:${pct}%"></div></div>
           <div class="flex justify-between text-[12px] font-semibold text-gray-600"><span>서명 ${c.signed} / 대상 ${c.target}</span><span class="${c.request ? 'text-purple-700' : 'text-amber-700'}">${c.request ? `다시 요청 ${c.request} · ` : ''}미서명 ${c.none}</span></div>`}
@@ -137,7 +137,7 @@
         if (ED.filter === 'suspect' && !edSuspect(r.signature)) return false;
         return !q || r.name.includes(q);
       });
-      const chip = { signed: ['bg-green-50 text-green-700', '서명'], none: ['bg-amber-50 text-amber-800', '미서명'], old: ['bg-amber-50 text-amber-800', `미서명 (${cur - 1}판까지 서명)`], request: ['bg-purple-50 text-purple-700', '다시 요청 중'], excluded: ['bg-gray-100 text-gray-500', '대상 제외'] };
+      const chip = { signed: ['bg-green-50 text-green-700', '서명'], none: ['bg-amber-50 text-amber-800', '미서명'], old: ['bg-amber-50 text-amber-800', '미서명 (바뀌기 전 내용에 서명)'], request: ['bg-purple-50 text-purple-700', '다시 요청 중'], excluded: ['bg-gray-100 text-gray-500', '대상 제외'] };
       const suspectN = item.rows.filter(r => edRowState(r, cur) === 'signed' && edSuspect(r.signature)).length;
       const pill = (on) => `px-3 py-1.5 rounded-full text-[12px] font-bold border ${on ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200'}`;
       const nm = (s) => edEsc(s).replace(/'/g, '&#39;');
@@ -146,7 +146,7 @@
         const png = s && ED.png.get(s.id);
         const sigCell = s ? `<button type="button" onclick="edOpenZoom(${s.id})" aria-label="${nm(r.name)} 서명 크게 보기" class="inline-flex items-center justify-center w-[120px] h-[44px] rounded-[10px] bg-white overflow-hidden ${sus ? 'border-2 border-[#FF9500]' : 'border border-gray-200'} ${s.version < cur ? 'opacity-50' : ''}">${png ? `<img src="${png}" alt="" class="max-w-full max-h-full object-contain">` : '<span class="text-[12px] text-gray-400">불러오는 중</span>'}</button>` : '<span class="text-[12px] text-gray-300">없음</span>';
         const when = st === 'request' ? `<span class="text-gray-500">요청 ${edWhen(r.request.requested_at)}${r.request.due_date ? ` · ${edYmd(r.request.due_date)} 까지` : ''}</span>`
-          : s ? `${edWhen(s.signed_at)}${s.version < cur ? ` <span class="text-gray-400">(${s.version}판)</span>` : ''}` : '<span class="text-gray-300">-</span>';
+          : s ? `${edWhen(s.signed_at)}${s.version < cur ? ' <span class="text-gray-400">(바뀌기 전 내용)</span>' : ''}` : '<span class="text-gray-300">-</span>';
         const note = [
           sus && st === 'signed' ? '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[12px] font-extrabold">선만 그음?</span>' : '',
           s && s.by_request && st === 'signed' ? '<span class="text-[12px] text-purple-700">다시 요청 후 서명</span>' : '',
@@ -173,7 +173,7 @@
         <div class="flex justify-between gap-3 flex-wrap items-start">
           <div class="min-w-0">
             <h3 class="text-[18px] font-black text-gray-900 tracking-tight">${edEsc(v.title)}</h3>
-            <p class="text-[13px] text-gray-500 mt-1 leading-relaxed">게시 ${edYmd(n.start_date)} ~ ${edYmd(n.end_date)} · ${cur}판${cur > 1 ? `(${edWhen(v.created_at)} 수정)` : ''}${oldSigners ? ` · 이전 판에 서명한 ${oldSigners}명은 ${cur}판에 다시 서명해야 해요` : ''}</p>
+            <p class="text-[13px] text-gray-500 mt-1 leading-relaxed">게시 ${edYmd(n.start_date)} ~ ${edYmd(n.end_date)}${cur > 1 ? ` · ${edWhen(v.created_at)} 내용 수정` : ''}${oldSigners ? ` · 바뀌기 전 내용에 서명한 ${oldSigners}명은 다시 서명해야 해요` : ''}</p>
           </div>
           <div class="flex gap-1.5 flex-wrap">
             <button type="button" onclick="edOpenEdit(${n.id})" class="ios-btn-tap px-3 py-2 rounded-xl border border-gray-300 bg-white text-[13px] font-bold text-gray-800">공지 보기 · 수정</button>
@@ -283,9 +283,9 @@
       if (!list.length) { showToastNotification('서명관리', '다시 서명받을 기사를 먼저 골라 주세요.', 'info'); return; }
       ED.resign = list;
       const cur = item.n.current_version;
-      const tag = (name) => { const r = item.rows.find(x => x.name === name), st = edRowState(r, cur); return `${edEsc(name)} · ${{ signed: '서명함', none: '미서명', old: '이전 판만 서명', request: '이미 요청 중' }[st] || ''}`; };
+      const tag = (name) => { const r = item.rows.find(x => x.name === name), st = edRowState(r, cur); return `${edEsc(name)} · ${{ signed: '서명함', none: '미서명', old: '바뀌기 전 내용에만 서명', request: '이미 요청 중' }[st] || ''}`; };
       const inp = 'w-full px-3 py-2.5 rounded-xl bg-gray-100 text-[14px] font-semibold text-gray-900 outline-none';
-      edModal(edModalHead('다시 서명 요청', `${edEsc(item.v.title)} · ${cur}판`) + `
+      edModal(edModalHead('다시 서명 요청', edEsc(item.v.title)) + `
         <div class="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-3">
           <div class="bg-white rounded-[18px] p-3.5"><div class="text-[12px] font-extrabold text-gray-600 mb-2">요청할 기사 ${list.length}명</div>
             <div class="flex flex-wrap gap-1.5">${list.map(n => `<span class="px-2.5 py-1.5 rounded-full bg-purple-50 text-purple-700 text-[13px] font-extrabold">${tag(n)}</span>`).join('')}</div></div>
@@ -357,7 +357,7 @@
       const s = cur.sig, m = s.meta || {}, sus = edSuspect(s), png = ED.png.get(s.id);
       const titleOf = (nid) => { const x = ED.list.find(y => y.n.id === nid); return x ? x.v.title : '다른 교육'; };
       const row = (k, v, warn) => `<span class="text-gray-600">${k}</span><b class="${warn ? 'text-amber-700' : 'text-gray-900'}">${v}</b>`;
-      edModal(edModalHead(`${edEsc(cur.name)} 기사님 서명`, `${edEsc(item.v.title)} · ${s.version}판 · ${edWhen(s.signed_at)}${s.vehicle_no ? ' · ' + edEsc(s.vehicle_no) : ''}`) + `
+      edModal(edModalHead(`${edEsc(cur.name)} 기사님 서명`, `${edEsc(item.v.title)}${s.version < item.n.current_version ? ' (바뀌기 전 내용)' : ''} · ${edWhen(s.signed_at)}${s.vehicle_no ? ' · ' + edEsc(s.vehicle_no) : ''}`) + `
         <div class="flex-1 min-h-0 flex flex-wrap gap-3 p-4 overflow-y-auto">
           <div class="flex-1 min-w-[280px] flex flex-col gap-2">
             <div class="relative rounded-[18px] bg-white ${sus ? 'border-2 border-[#FF9500]' : 'border border-gray-200'} overflow-auto" style="height:min(52vh,420px);background-image:linear-gradient(#F2F2F7 1px,transparent 1px),linear-gradient(90deg,#F2F2F7 1px,transparent 1px);background-size:24px 24px"
@@ -428,10 +428,10 @@
       ED.edit = { draftKey: 'edu_draft_v1|' + (item ? `${n.id}|${n.current_version}` : 'new'), id: item ? n.id : null, photos: (Array.isArray(v.photos) ? v.photos : []).map(p => ({ id: p.path, path: p.path, thumbPath: p.thumb_path, dataUrl: p.url, thumb: p.thumb_url || p.url, name: p.name || '' })), pick: new Set(n.target_names || []), signedCur };
       const inp = 'w-full px-3 py-2.5 rounded-xl bg-gray-100 text-[14px] font-semibold text-gray-900 outline-none';
       const agree = [0, 1, 2].map(i => `<input type="text" id="edAgree${i}" maxlength="80" value="${edEsc((v.agree_items || [])[i] || '')}" placeholder="${i ? '동의 문구 (선택)' : '동의 문구 (필수)'}" class="${inp}">`).join('');
-      const hist = item && item.versions.length > 1 ? `<div class="text-[12px] text-gray-500">판 기록: ${item.versions.map(x => `${x.version}판 ${edMd(edWhen(x.created_at).replace(/\./g, '-'))}`).join(' · ')}</div>` : '';
+      const hist = item && item.versions.length > 1 ? `<div class="text-[12px] text-gray-500">내용 수정 기록: ${item.versions.map((x, i) => `${edMd(edWhen(x.created_at).replace(/\./g, '-'))} ${i ? '수정' : '처음 작성'}`).join(' · ')}</div>` : '';
       edModal(edModalHead(item ? '교육 공지 수정' : '새 교육 공지', '안전관리 › 서명관리 · 일반 공지와 업로드 설정은 따로 있어요') + `
         <div class="flex-1 overflow-y-auto p-4 sm:p-5 flex flex-col gap-3">
-          ${signedCur ? `<div class="flex gap-2.5 px-3.5 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-[13px] text-amber-900 leading-relaxed"><i class="ph-bold ph-lock-simple text-[18px] flex-none"></i><div><b>${n.current_version}판에 ${signedCur}명이 서명해서 내용이 잠겨 있어요.</b> 제목 · 내용 · 사진 · 동의 문구를 바꾸면 ${n.current_version + 1}판으로 저장되고, 대상 전원이 다시 서명해요. 이전 판 서명은 기록으로 남아요. 게시 기간 · 대상만 바꾸면 판이 그대로예요.</div></div>` : ''}
+          ${signedCur ? `<div class="flex gap-2.5 px-3.5 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-[13px] text-amber-900 leading-relaxed"><i class="ph-bold ph-lock-simple text-[18px] flex-none"></i><div><b>${signedCur}명이 서명해서 내용이 잠겨 있어요.</b> 제목 · 내용 · 사진 · 동의 문구를 바꾸면 새 내용으로 저장되고, 대상 전원이 다시 서명해요. 이전 서명은 기록으로 남아요. 게시 기간 · 대상만 바꾸면 다시 서명할 필요가 없어요.</div></div>` : ''}
           <div class="bg-white rounded-[18px] p-3.5 flex flex-col gap-2.5">
             <label class="flex flex-col gap-1 text-[12px] font-extrabold text-gray-600">교육 제목<input id="edTitle" type="text" maxlength="120" value="${edEsc(v.title)}" class="${inp}"></label>
             <div class="grid gap-2.5" style="grid-template-columns:repeat(2,minmax(0,1fr))">
@@ -549,7 +549,7 @@
               const r = await supabaseClient.from('edu_notice_versions').insert(Object.assign({ notice_id: nid, version: ver }, row)); if (r.error) throw r.error;
             } else {
               const r = await supabaseClient.from('edu_notice_versions').update(row).eq('notice_id', nid).eq('version', ver);
-              if (r.error) { if (/EDU_VERSION_LOCKED/.test(r.error.message || '')) throw new Error('방금 누군가 서명했어요. 창을 닫고 다시 열어 새 판으로 저장해 주세요.'); throw r.error; }
+              if (r.error) { if (/EDU_VERSION_LOCKED/.test(r.error.message || '')) throw new Error('방금 누군가 서명했어요. 창을 닫고 다시 열어 저장해 주세요.'); throw r.error; }
               const stale = (item.v.photos || []).flatMap(p => [p.path, p.thumb_path]).filter(x => x && !photos.some(q => q.path === x || q.thumb_path === x));
               if (stale.length) incidentRemoveFiles(stale);
             }
@@ -559,14 +559,14 @@
           }
           try { localStorage.removeItem(e.draftKey); } catch (x) { /* 무시 */ }
           e.saved = true; hideBusy(); edCloseModal();
-          showToastNotification('교육 공지', !item ? '교육 공지를 만들었어요. 게시 기간이 되면 기사님 화면에 떠요.' : (changed && e.signedCur) ? `${ver}판으로 저장했어요. 대상 전원이 다시 서명해요.` : '저장했어요.', 'success');
+          showToastNotification('교육 공지', !item ? '교육 공지를 만들었어요. 게시 기간이 되면 기사님 화면에 떠요.' : (changed && e.signedCur) ? '바뀐 내용으로 저장했어요. 대상 전원이 다시 서명해요.' : '저장했어요.', 'success');
           ED.sel = nid; edLoad(true);
         } catch (err) {
           hideBusy(); if (uploaded.length) incidentRemoveFiles(uploaded);
           showToastNotification('저장 실패', err && err.message && !err.code ? err.message : dbErrorMessage(err), 'warning');
         }
       };
-      if (item && changed && e.signedCur) showConfirmModal(go, `${item.n.current_version + 1}판으로 저장`, `이미 ${e.signedCur}명이 서명한 공지예요. 내용을 바꾸면 ${item.n.current_version + 1}판이 되고 대상 전원이 다시 서명해야 해요. 계속할까요?`);
+      if (item && changed && e.signedCur) showConfirmModal(go, '바뀐 내용으로 저장', `이미 ${e.signedCur}명이 서명한 공지예요. 내용을 바꾸면 대상 전원이 다시 서명해야 해요. 계속할까요?`);
       else go();
     }
     function edDelete(id) {
@@ -585,7 +585,7 @@
       const cur = item.n.current_version, carOf = (name) => { const d = (SF.drivers || []).find(x => x.name === name); return d ? d.car : ''; };
       return item.rows.slice().sort((a, b) => (a.excluded ? 1 : 0) - (b.excluded ? 1 : 0) || a.name.localeCompare(b.name, 'ko')).map(r => {
         const st = edRowState(r, cur), s = r.signature, ok = st === 'signed';
-        const note = r.excluded ? `대상 제외: ${r.excluded.reason || ''}` : st === 'request' ? `다시 요청 중${r.request.due_date ? ` (${edYmd(r.request.due_date)} 까지)` : ''}` : st === 'old' ? `${s.version}판만 서명` : ok && s.by_request ? '다시 요청 후 서명' : '';
+        const note = r.excluded ? `대상 제외: ${r.excluded.reason || ''}` : st === 'request' ? `다시 요청 중${r.request.due_date ? ` (${edYmd(r.request.due_date)} 까지)` : ''}` : st === 'old' ? '바뀌기 전 내용에만 서명' : ok && s.by_request ? '다시 요청 후 서명' : '';
         return { name: r.name, car: (s && s.vehicle_no) || carOf(r.name), when: ok ? edWhen(s.signed_at) : '', sigId: ok ? s.id : null, state: { signed: '서명', none: '미서명', old: '미서명', request: '다시 요청 중', excluded: '대상 제외' }[st], ver: s ? s.version : '', note };
       });
     }
@@ -598,7 +598,7 @@
       const total = pages.length + 1, printed = edWhen(new Date().toISOString());
       const head = (pi) => `<div class="hd"><h1>안전교육 서명부</h1><span>${edEsc(item.n.method || '서면 (모바일 공지)')}</span></div>
         <table class="info"><tbody>
-          <tr><th style="width:16%">교육명</th><td style="width:50%">${edEsc(item.v.title)} (${item.n.current_version}판)</td><th style="width:14%">교육 방법</th><td style="width:20%">${edEsc(item.n.method || '')}</td></tr>
+          <tr><th style="width:16%">교육명</th><td style="width:50%">${edEsc(item.v.title)}</td><th style="width:14%">교육 방법</th><td style="width:20%">${edEsc(item.n.method || '')}</td></tr>
           <tr><th>교육 기간</th><td>${edYmd(item.n.start_date)} ~ ${edYmd(item.n.end_date)}</td><th>교육 담당</th><td>${edEsc(item.n.trainer || '')}</td></tr>
           <tr><th>대상 / 서명</th><td>대상 ${c.target}명 · 서명 ${c.signed}명 · 미서명 ${c.none + c.request}명</td><th>출력</th><td>${printed}</td></tr>
         </tbody></table>
@@ -609,9 +609,9 @@
           const png = r.sigId && ED.png.get(r.sigId);
           return `<tr><td class="c">${no}</td><td>${edEsc(r.name)}</td><td>${edEsc(r.car)}</td><td>${edEsc(r.when)}</td><td class="c">${png ? `<img src="${png}" alt="">` : (r.state === '서명' ? '' : `<span class="g">${edEsc(r.state)}</span>`)}</td><td class="n">${edEsc(r.note)}</td></tr>`; }).join('')}
         </tbody></table>
-        <div class="ft"><span>서명은 본인이 휴대폰으로 직접 입력함 · 서명 일시는 서버 기준 · 공지 ${item.n.current_version}판 기준</span><span>${pi + 1} / ${total}쪽</span></div></section>`).join('')
+        <div class="ft"><span>서명은 본인이 휴대폰으로 직접 입력함 · 서명 일시는 서버 기준</span><span>${pi + 1} / ${total}쪽</span></div></section>`).join('')
         + `<section class="page full">${head(1)}<h2>교육 내용 전문</h2><div class="txt">${edEsc(item.v.content)}</div>
-        <div class="agree"><b>동의 문구</b>${(item.v.agree_items || []).map(t => `<div>☑ ${edEsc(t)}</div>`).join('')}</div><div class="ft"><span>공지 ${item.n.current_version}판 · 내용 확인값 ${edEsc((item.v.content_sha || '').slice(0, 12))}</span><span>${total} / ${total}쪽</span></div></section>`;
+        <div class="agree"><b>동의 문구</b>${(item.v.agree_items || []).map(t => `<div>☑ ${edEsc(t)}</div>`).join('')}</div><div class="ft"><span>내용 확인값 ${edEsc((item.v.content_sha || '').slice(0, 12))}</span><span>${total} / ${total}쪽</span></div></section>`;
       const w = window.open('', '_blank');
       if (!w) { showToastNotification('출력', '팝업이 막혀 있어요. 이 사이트의 팝업을 허용해 주세요.', 'warning'); return; }
       w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>안전교육 서명부 - ${edEsc(item.v.title)}</title><style>
@@ -633,7 +633,7 @@
     function edExcel() {
       const item = edCur(); if (!item) return;
       if (typeof XLSX === 'undefined') { showToastNotification('엑셀', '엑셀 도구를 불러오지 못했어요. 새로고침 후 다시 해 주세요.', 'warning'); return; }
-      const rows = edRowsForOut(item).map((r, i) => ({ 번호: i + 1, 성명: r.name, 차량번호: r.car, 상태: r.state, 서명일시: r.when, 서명한판: r.ver, 비고: r.note }));
+      const rows = edRowsForOut(item).map((r, i) => ({ 번호: i + 1, 성명: r.name, 차량번호: r.car, 상태: r.state, 서명일시: r.when, 비고: r.note }));
       const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '서명 현황');
       XLSX.writeFile(wb, `교육서명_${item.v.title.replace(/[\\/:*?"<>|]/g, '').slice(0, 30)}_${edKst()}.xlsx`);
