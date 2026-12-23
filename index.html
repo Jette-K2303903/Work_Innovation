@@ -2457,7 +2457,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.071</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.072</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -2702,7 +2702,7 @@
           <div id="paneDataMenu" class="space-y-2">
             <div class="p-2.5 bg-blue-50 border border-blue-100 rounded-xl text-[12px] text-blue-900 leading-snug flex items-start space-x-2 mb-2">
               <i class="ph-fill ph-info text-blue-600 text-base mt-0.5 flex-shrink-0"></i>
-              <span>드래그(≡)하여 같은 묶음 안에서 순서를 바꾸고, 스위치로 현장 로그인에 보일지 정하세요. 사무실 전용 메뉴는 사무실 로그인에만 보여요.</span>
+              <span>드래그(≡)하여 같은 묶음 안에서 순서를 바꾸고, 표시 ON/OFF 스위치로 현장 로그인 · 로그인 전 화면에 보일지 정하세요. 사무실 로그인에는 모든 메뉴가 보여요.</span>
             </div>
             <ul id="draggableMenuList" class="space-y-2 select-none"></ul>
           </div>
@@ -5163,7 +5163,8 @@
 
     // ===== 메뉴 구조 : 대분류(NAV_GROUPS) → 중분류(navigationMenus) → 소분류(subs) =====
     // navigationMenus 의 id · visible 은 설정 › 데이터 관리 › 메뉴 목록에 저장됨 (app_settings.navigation_menus).
-    // 현장 로그인(또는 로그인 전)에는 officeOnly 가 아니고 visible 이 켜진 메뉴만 보임. 사무실은 모두 보임.
+    // 현장 로그인(또는 로그인 전)에는 visible(표시 ON) 이 켜진 메뉴만 보임. 사무실은 모두 보임.
+    // officeScreen : 예전 '사무실 전용' 메뉴. 기본은 표시 OFF, 화면 자체는 지금처럼 사무실 로그인에서만 열림.
     // 현장 로그인 · 로그인 전에는 '물류센터 관리' 폴더 하나만 보이고, 그 폴더는 늘 펼쳐 둠 (연락처 같은 중분류만 접힘).
     const NAV_GROUPS = [
       { id: 'center', label: '물류센터 관리', color: '#34C759', bg: '#EAF9EE' },
@@ -5177,25 +5178,26 @@
       { id: 'menu-contacts', name: '연락처', icon: 'ph-address-book', color: 'amber', visible: true, group: 'center', keywords: '전화',
         subs: [{ key: 'office', name: '사무실 연락처' }, { key: 'field', name: '현장 연락처' }, { key: 'driver', name: '배송기사 연락처' }] },
       { id: 'menu-upload-history', name: '업로드 내역', icon: 'ph-clock-counter-clockwise', color: 'purple', visible: true, group: 'center', keywords: '삭제 요청 다운로드' },
-      { id: 'menu-issue', name: '특이사항 기록관리', icon: 'ph-warning-circle', color: 'rose', visible: true, officeOnly: true, group: 'center', keywords: '특이사항 관리 웰스토리 유통물류 원앤원 인수인계 채팅' },
-      { id: 'menu-section-vehicle', name: '차량 관리', icon: 'ph-truck', color: 'rose', visible: true, officeOnly: true, group: 'center', keywords: '배차 차량',
+      { id: 'menu-issue', name: '특이사항 기록관리', icon: 'ph-warning-circle', color: 'rose', visible: false, officeScreen: true, group: 'center', keywords: '특이사항 관리 웰스토리 유통물류 원앤원 인수인계 채팅' },
+      { id: 'menu-section-vehicle', name: '차량 관리', icon: 'ph-truck', color: 'rose', visible: false, officeScreen: true, group: 'center', keywords: '배차 차량',
         subs: [{ key: 'home', name: '구간차량 관리' }, { key: 'driver', name: '기사님 페이지' }, { key: 'dashboard', name: '실시간 대시보드' }, { key: 'sms', name: '도착 문자 관리', keywords: '도착안내 문자' }] },
-      { id: 'menu-special-notes', name: '매장 관리', icon: 'ph-storefront', color: 'amber', visible: true, officeOnly: true, group: 'center', keywords: '매장',
+      { id: 'menu-special-notes', name: '매장 관리', icon: 'ph-storefront', color: 'amber', visible: false, officeScreen: true, group: 'center', keywords: '매장',
         subs: [{ key: 'info', name: '매장 정보관리', keywords: '매장정보 검색 수정' }] },
-      { id: 'menu-up-dispatch', name: '배차 업로드', icon: 'ph-truck', color: 'blue', visible: true, officeOnly: true, group: 'upload', keywords: '업로드 관리 엑셀' },
-      { id: 'menu-up-order', name: '주문 업로드', icon: 'ph-file-text', color: 'blue', visible: true, officeOnly: true, group: 'upload', keywords: '업로드 관리 엑셀' },
-      { id: 'menu-up-store', name: '매장정보 업로드', icon: 'ph-storefront', color: 'blue', visible: true, officeOnly: true, group: 'upload', keywords: '업로드 관리 엑셀' },
-      { id: 'menu-up-product', name: '제품정보 업로드', icon: 'ph-package', color: 'blue', visible: true, officeOnly: true, group: 'upload', keywords: '업로드 관리 엑셀' },
-      { id: 'menu-up-history', name: '업로드 이력관리', icon: 'ph-clock-counter-clockwise', color: 'blue', visible: true, officeOnly: true, group: 'upload', keywords: '업로드 관리 내역 배차 주문 날짜별 확인' },
-      { id: 'menu-cost-home', name: '사용 현황', icon: 'ph-chart-bar', color: 'purple', visible: true, officeOnly: true, group: 'cost', keywords: '비용관리 예산 홈화면' },
-      { id: 'menu-cost-receipt', name: '영수증 업로드', icon: 'ph-receipt', color: 'purple', visible: true, officeOnly: true, group: 'cost', keywords: '비용관리' },
-      { id: 'menu-cost-list', name: '비용 정산 목록', icon: 'ph-coins', color: 'purple', visible: true, officeOnly: true, group: 'cost', keywords: '비용관리 정산' },
-      { id: 'menu-safety-home', name: '누계 현황', icon: 'ph-chart-bar', color: 'amber', visible: true, officeOnly: true, group: 'safety', keywords: '안전관리 홈화면 업로드 비율' },
-      { id: 'menu-safety-driver', name: '기사 관리', icon: 'ph-user', color: 'amber', visible: true, officeOnly: true, group: 'safety', keywords: '안전관리 차량 사진' },
-      { id: 'menu-safety-sign', name: '서명관리', icon: 'ph-pencil-simple-line', color: 'amber', visible: true, officeOnly: true, group: 'safety', keywords: '안전관리 교육 서명 공지 서면교육 서명부' },
-      { id: 'menu-safety-center', name: '센터 관리', icon: 'ph-buildings', color: 'amber', visible: true, officeOnly: true, group: 'safety', keywords: '안전관리' }
+      { id: 'menu-up-dispatch', name: '배차 업로드', icon: 'ph-truck', color: 'blue', visible: false, officeScreen: true, group: 'upload', keywords: '업로드 관리 엑셀' },
+      { id: 'menu-up-order', name: '주문 업로드', icon: 'ph-file-text', color: 'blue', visible: false, officeScreen: true, group: 'upload', keywords: '업로드 관리 엑셀' },
+      { id: 'menu-up-store', name: '매장정보 업로드', icon: 'ph-storefront', color: 'blue', visible: false, officeScreen: true, group: 'upload', keywords: '업로드 관리 엑셀' },
+      { id: 'menu-up-product', name: '제품정보 업로드', icon: 'ph-package', color: 'blue', visible: false, officeScreen: true, group: 'upload', keywords: '업로드 관리 엑셀' },
+      { id: 'menu-up-history', name: '업로드 이력관리', icon: 'ph-clock-counter-clockwise', color: 'blue', visible: false, officeScreen: true, group: 'upload', keywords: '업로드 관리 내역 배차 주문 날짜별 확인' },
+      { id: 'menu-cost-home', name: '사용 현황', icon: 'ph-chart-bar', color: 'purple', visible: false, officeScreen: true, group: 'cost', keywords: '비용관리 예산 홈화면' },
+      { id: 'menu-cost-receipt', name: '영수증 업로드', icon: 'ph-receipt', color: 'purple', visible: false, officeScreen: true, group: 'cost', keywords: '비용관리' },
+      { id: 'menu-cost-list', name: '비용 정산 목록', icon: 'ph-coins', color: 'purple', visible: false, officeScreen: true, group: 'cost', keywords: '비용관리 정산' },
+      { id: 'menu-safety-home', name: '누계 현황', icon: 'ph-chart-bar', color: 'amber', visible: false, officeScreen: true, group: 'safety', keywords: '안전관리 홈화면 업로드 비율' },
+      { id: 'menu-safety-driver', name: '기사 관리', icon: 'ph-user', color: 'amber', visible: false, officeScreen: true, group: 'safety', keywords: '안전관리 차량 사진' },
+      { id: 'menu-safety-sign', name: '서명관리', icon: 'ph-pencil-simple-line', color: 'amber', visible: false, officeScreen: true, group: 'safety', keywords: '안전관리 교육 서명 공지 서면교육 서명부' },
+      { id: 'menu-safety-center', name: '센터 관리', icon: 'ph-buildings', color: 'amber', visible: false, officeScreen: true, group: 'safety', keywords: '안전관리' }
     ];
     const NAV_NEW_IDS = ['menu-up-dispatch', 'menu-cost-home', 'menu-safety-home'];   // 새 구조로 저장된 설정인지 알아보는 표시
+    const NAV_SETTING_VER = 2;   // 메뉴마다 표시 ON/OFF 로 저장된 값(v:2). 없으면 예전 '사무실 전용' 메뉴를 OFF 로 읽음
 
     const dynamicNavMenuList = document.getElementById('dynamicNavMenuList');
     const draggableMenuList = document.getElementById('draggableMenuList');
@@ -5411,7 +5413,6 @@
       setTimeout(() => { try { isRefreshMentionBadge(); } catch (e) {} try { ibUpdateLauncher(); } catch (e) {} try { uhLiveStart(); uhPendRefresh(); } catch (e) {} }, 0);
 
       const filtered = navigationMenus.filter(m => {
-        if (m.officeOnly && !isOfficeUser) return false;
         if (isOfficeUser) return true;
         return m.visible;
       });
@@ -5559,10 +5560,8 @@
             ${item.subs && item.subs.length ? `<span class="text-[12px] text-gray-400 truncate">${item.subs.map(sb => sb.name).join(' · ')}</span>` : ''}
           </div>
           <div class="flex items-center space-x-2 flex-shrink-0">
-            ${item.officeOnly
-              ? `<span class="text-[12px] font-bold px-2 py-0.5 rounded-md bg-gray-100 text-gray-500">사무실 전용</span>`
-              : `<span class="text-xs ${item.visible ? 'text-blue-600 font-bold' : 'text-gray-400'}">${item.visible ? '표시 ON' : '숨김 OFF'}</span>
-            <input type="checkbox" ${item.visible ? 'checked' : ''} onchange="toggleMenuVisibility(${idx}, this.checked)" class="w-4 h-4 rounded text-blue-600 cursor-pointer accent-[#007AFF]">`}
+            <span class="text-xs ${item.visible ? 'text-blue-600 font-bold' : 'text-gray-400'}">${item.visible ? '표시 ON' : '표시 OFF'}</span>
+            <input type="checkbox" ${item.visible ? 'checked' : ''} onchange="toggleMenuVisibility(${idx}, this.checked)" class="w-4 h-4 rounded text-blue-600 cursor-pointer accent-[#007AFF]">
           </div>
         </li>`).join('');
       }).join('');
@@ -5813,12 +5812,15 @@
       const byId = new Map(DEFAULT_NAV_MENUS.map(m => [m.id, { ...m }]));
       const ordered = [];
       const isNew = list.some(x => x && NAV_NEW_IDS.includes(x.id));
+      // 표시 ON/OFF 로 바뀌기 전(v:2 표시 없음)에 저장된 값 : 예전 '사무실 전용' 메뉴는 표시 OFF 로 옮김
+      const isV2 = list.some(x => x && x.v === NAV_SETTING_VER);
+      const visOf = (m, saved) => (!isV2 && m.officeScreen) ? false : saved;
       if (!isNew) {   // 예전 구조(메뉴 7개)로 저장된 값 : 보임/숨김만 이어받고 순서는 새 구조 그대로
         const vis = new Map(list.filter(x => x && x.id).map(x => [x.id, x.visible !== false]));
-        navigationMenus = DEFAULT_NAV_MENUS.map(m => ({ ...m, visible: vis.has(m.id) ? vis.get(m.id) : m.visible }));
+        navigationMenus = DEFAULT_NAV_MENUS.map(m => ({ ...m, visible: visOf(m, vis.has(m.id) ? vis.get(m.id) : m.visible) }));
         return;
       }
-      list.forEach(x => { const m = byId.get(x.id); if (m) { m.visible = x.visible !== false; ordered.push(m); byId.delete(x.id); } });
+      list.forEach(x => { const m = byId.get(x.id); if (m) { m.visible = visOf(m, x.visible !== false); ordered.push(m); byId.delete(x.id); } });
       byId.forEach(m => {   // 새로 생긴 메뉴는 기본 목록에서 바로 앞 메뉴 뒤에 끼워 넣음
         const di = DEFAULT_NAV_MENUS.findIndex(x => x.id === m.id);
         const at = di > 0 ? ordered.findIndex(x => x.id === DEFAULT_NAV_MENUS[di - 1].id) : -1;
@@ -5946,7 +5948,7 @@
       const res = await dbRun('설정 저장', async () => {
         await settingsSave([
           { key: 'retention', value: { upload_history_days: up, realtime_dashboard_days: db, receipt_days: rc, issue_chat_log_days: ic, safety_photo_days: sfd, login_keep_office_min: koff, login_keep_field_min: kfld } },
-          { key: 'navigation_menus', value: navigationMenus.map(m => ({ id: m.id, visible: m.visible })) },
+          { key: 'navigation_menus', value: navigationMenus.map(m => ({ id: m.id, visible: m.visible, v: NAV_SETTING_VER })) },
           { key: 'managed_reasons', value: managedReasons }
         ]);
       });
@@ -6375,7 +6377,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.071';
+    const APP_VER = 'v2.26.12.072';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6509,6 +6511,7 @@
       ['2026-12-23','069','기사 화면 교육 서명: 동의 항목을 모두 체크해야 서명 칸이 열리고, 서명 창을 넓혀 공지 제목이 한 줄에 들어가게 함'],
       ['2026-12-23','070','교육 서명: 화면 · 서명부 출력 · 엑셀에서 판 번호(1판, 2판) 표시를 빼고 교육명은 공지 제목만 표시'],
       ['2026-12-23','071','때때 사진 판정 서버 주소를 새 주소로 변경'],
+      ['2026-12-23','072','설정 › 데이터 관리 › 메뉴 목록: 모든 메뉴를 표시 ON/OFF 로 관리 (예전 사무실 전용 메뉴는 표시 OFF)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
