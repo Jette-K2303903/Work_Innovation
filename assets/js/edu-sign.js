@@ -117,7 +117,7 @@
           <div class="flex flex-col gap-2">${cards}</div>
           <p class="text-[12px] text-gray-400 leading-relaxed">일반 기사 공지는 기사 관리 › 설정의 '기사 공지(안전) 설정'에서, 업로드 시간은 같은 설정 창에서 따로 관리해요.</p>
         </section>`;
-      pane.innerHTML = `<div class="flex flex-wrap gap-3 items-start">${left}${edDetailHtml()}</div><div id="edModalHost"></div>`;
+      pane.innerHTML = `<div class="flex flex-wrap gap-3 items-start">${left}${edDetailHtml()}</div>`;
       if (keepScroll && sc) { const b = document.getElementById('edTableBox'); if (b) b.scrollTop = sc; }
     }
 
@@ -253,12 +253,25 @@
     }
 
     // ---------- 다시 서명 요청 ----------
-    function edModal(html, maxW) {
-      const host = document.getElementById('edModalHost'); if (!host) return;
-      host.innerHTML = `<div class="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if (event.target === this) edCloseModal()">
+    // 창은 서명관리 화면 밖(body)에 따로 둠 → 목록을 다시 그려도 쓰던 창이 지워지지 않음
+    function edHost() {
+      let h = document.getElementById('edModalHost');
+      if (!h) {
+        h = document.createElement('div'); h.id = 'edModalHost'; document.body.appendChild(h);
+        // 바깥을 눌러 닫기는 누르기 시작한 곳과 뗀 곳이 모두 바깥일 때만 (글자를 드래그하다 바깥에서 떼면 닫히지 않게)
+        h.addEventListener('mousedown', (e) => { ED.downOnBack = !!(e.target && e.target.dataset && e.target.dataset.edBack); });
+        h.addEventListener('click', (e) => { if (e.target && e.target.dataset && e.target.dataset.edBack === '1' && ED.downOnBack) edCloseModal(); ED.downOnBack = false; });
+        h.addEventListener('input', edDraftQueue); h.addEventListener('change', edDraftQueue);
+      }
+      return h;
+    }
+    // backdrop : true 면 바깥을 눌러 닫힘 (크게 보기) · 글을 쓰는 창(공지 작성 · 다시 서명 요청)은 바깥을 눌러도 닫히지 않음
+    function edModal(html, maxW, backdrop) {
+      const host = edHost();
+      host.innerHTML = `<div data-ed-back="${backdrop ? '1' : '0'}" class="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
         <div class="bg-[#F2F2F7] rounded-[24px] shadow-2xl w-full max-h-[92vh] flex flex-col overflow-hidden" style="max-width:${maxW || 560}px" role="dialog" aria-modal="true">${html}</div></div>`;
     }
-    function edCloseModal() { const h = document.getElementById('edModalHost'); if (h) h.innerHTML = ''; ED.zoom = null; document.removeEventListener('keydown', edZoomKey, true); }
+    function edCloseModal() { edDraftFlush(); const h = document.getElementById('edModalHost'); if (h) h.innerHTML = ''; ED.zoom = null; ED.edit = null; document.removeEventListener('keydown', edZoomKey, true); }
     function edModalHead(title, sub) {
       return `<div class="flex items-center justify-between gap-3 px-5 py-3.5 bg-white border-b border-gray-200/80">
         <div class="min-w-0"><h3 class="text-[17px] font-black text-gray-900">${title}</h3>${sub ? `<div class="text-[12px] text-gray-500 font-semibold truncate">${sub}</div>` : ''}</div>
@@ -383,7 +396,7 @@
             <button type="button" onclick="edZoomResign()" class="h-11 rounded-[14px] bg-[#AF52DE] text-white text-[14px] font-extrabold">이 기사님께 다시 서명 요청</button>
             <button type="button" onclick="edReview(${s.id}, '${s.review === 'ok' ? 'suspect' : 'ok'}')" class="h-11 rounded-[14px] border border-gray-300 bg-white text-[14px] font-bold text-gray-900">${s.review === 'ok' ? '확인 표시 지우기 (다시 점검)' : '정상 서명으로 확인'}</button>
           </div>
-        </div>`, 980);
+        </div>`, 980, true);
       edZoomDrag();
     }
     // 크게 본 서명을 끌어서 옮기기 (마우스 · 손가락)
@@ -412,7 +425,7 @@
       const n = item ? item.n : { start_date: edKst(), end_date: edAddDays(edKst(), 7), target_mode: 'auto', target_names: [], trainer: '', method: '서면 (모바일 공지)' };
       const v = item ? item.v : { title: '', content: '', photos: [], agree_items: ['위 안전 교육 내용을 읽고 이해했습니다.', '교육 내용대로 안전수칙을 지키겠습니다.'] };
       const signedCur = item ? item.rows.filter(r => r.signature && r.signature.version === n.current_version).length : 0;
-      ED.edit = { id: item ? n.id : null, photos: (Array.isArray(v.photos) ? v.photos : []).map(p => ({ id: p.path, path: p.path, thumbPath: p.thumb_path, dataUrl: p.url, thumb: p.thumb_url || p.url, name: p.name || '' })), pick: new Set(n.target_names || []), signedCur };
+      ED.edit = { draftKey: 'edu_draft_v1|' + (item ? `${n.id}|${n.current_version}` : 'new'), id: item ? n.id : null, photos: (Array.isArray(v.photos) ? v.photos : []).map(p => ({ id: p.path, path: p.path, thumbPath: p.thumb_path, dataUrl: p.url, thumb: p.thumb_url || p.url, name: p.name || '' })), pick: new Set(n.target_names || []), signedCur };
       const inp = 'w-full px-3 py-2.5 rounded-xl bg-gray-100 text-[14px] font-semibold text-gray-900 outline-none';
       const agree = [0, 1, 2].map(i => `<input type="text" id="edAgree${i}" maxlength="80" value="${edEsc((v.agree_items || [])[i] || '')}" placeholder="${i ? '동의 문구 (선택)' : '동의 문구 (필수)'}" class="${inp}">`).join('');
       const hist = item && item.versions.length > 1 ? `<div class="text-[12px] text-gray-500">판 기록: ${item.versions.map(x => `${x.version}판 ${edMd(edWhen(x.created_at).replace(/\./g, '-'))}`).join(' · ')}</div>` : '';
@@ -449,6 +462,43 @@
           <button type="button" onclick="edSave()" class="px-4 py-2.5 rounded-xl bg-[#007AFF] text-white text-[13px] font-extrabold">저장</button></div>
         </div>`, 720);
       edThumbs();
+      edDraftRestore();
+    }
+    // ---------- 작성 중인 내용 임시 저장 (이 컴퓨터 브라우저에만 · 저장하면 지움) ----------
+    function edFormRead() {
+      const g = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+      if (!ED.edit || !document.getElementById('edTitle')) return null;
+      return { title: g('edTitle'), content: g('edContent'), start: g('edStart'), end: g('edEnd'), agree: [0, 1, 2].map(i => g('edAgree' + i)),
+        mode: (document.querySelector('input[name="edTg"]:checked') || {}).value || 'auto', pick: [...ED.edit.pick], trainer: g('edTrainer'), method: g('edMethod'),
+        photos: ED.edit.photos.filter(p => p.path).map(p => ({ id: p.id, path: p.path, thumbPath: p.thumbPath, dataUrl: p.dataUrl, thumb: p.thumb, name: p.name })), at: Date.now() };
+    }
+    function edDraftQueue() { if (!ED.edit) return; clearTimeout(ED.draftTimer); ED.draftTimer = setTimeout(edDraftFlush, 400); }
+    function edDraftFlush() {
+      clearTimeout(ED.draftTimer); if (!ED.edit || ED.edit.saved) return;
+      const f = edFormRead(); if (!f) return;
+      if (ED.edit.base && JSON.stringify({ ...f, at: 0 }) === JSON.stringify({ ...ED.edit.base, at: 0 })) { try { localStorage.removeItem(ED.edit.draftKey); } catch (e) { /* 무시 */ } return; }
+      try { localStorage.setItem(ED.edit.draftKey, JSON.stringify(f)); } catch (e) { /* 저장 공간 부족 등은 무시 */ }
+    }
+    function edDraftRestore() {
+      if (!ED.edit) return;
+      ED.edit.base = edFormRead();
+      let d = null; try { d = JSON.parse(localStorage.getItem(ED.edit.draftKey) || 'null'); } catch (e) { d = null; }
+      if (!d || !d.at) return;
+      const set = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.value = v; };
+      set('edTitle', d.title); set('edContent', d.content); set('edStart', d.start); set('edEnd', d.end); (d.agree || []).forEach((v, i) => set('edAgree' + i, v));
+      set('edTrainer', d.trainer); set('edMethod', d.method);
+      const r = document.querySelector(`input[name="edTg"][value="${d.mode === 'pick' ? 'pick' : 'auto'}"]`); if (r) r.checked = true;
+      ED.edit.pick = new Set(d.pick || []); document.querySelectorAll('#edPickBox input[type="checkbox"]').forEach(cb => { cb.checked = ED.edit.pick.has(cb.value); });
+      edTgMode();
+      if (Array.isArray(d.photos)) { const keepNew = ED.edit.photos.filter(p => !p.path); ED.edit.photos = d.photos.concat(keepNew).slice(0, 5); edThumbs(); }
+      const body = document.querySelector('#edModalHost .overflow-y-auto');
+      if (body) body.insertAdjacentHTML('afterbegin', `<div id="edDraftNote" class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-blue-50 border border-blue-100 text-[13px] text-blue-900"><span>작성 중이던 내용을 불러왔어요 (${edEsc(edWhen(new Date(d.at).toISOString()))}). 새로 추가했던 사진은 다시 넣어 주세요.</span><button type="button" onclick="edDraftDiscard()" class="flex-none px-2.5 py-1.5 rounded-lg bg-white border border-blue-200 text-[12px] font-bold">처음 내용으로</button></div>`);
+    }
+    function edDraftDiscard() {
+      if (!ED.edit) return; const id = ED.edit.id;
+      try { localStorage.removeItem(ED.edit.draftKey); } catch (e) { /* 무시 */ }
+      ED.edit.saved = true; const h = document.getElementById('edModalHost'); if (h) h.innerHTML = ''; ED.edit = null;
+      edOpenEdit(id || undefined);
     }
     function edTgMode() { const pick = (document.querySelector('input[name="edTg"]:checked') || {}).value === 'pick'; document.getElementById('edPickBox').classList.toggle('hidden', !pick); }
     function edPick(cb) { cb.checked ? ED.edit.pick.add(cb.value) : ED.edit.pick.delete(cb.value); }
@@ -507,7 +557,8 @@
           if (item) {
             const r = await supabaseClient.from('edu_notices').update(Object.assign({ current_version: ver }, meta)).eq('id', nid); if (r.error) throw r.error;
           }
-          hideBusy(); edCloseModal();
+          try { localStorage.removeItem(e.draftKey); } catch (x) { /* 무시 */ }
+          e.saved = true; hideBusy(); edCloseModal();
           showToastNotification('교육 공지', !item ? '교육 공지를 만들었어요. 게시 기간이 되면 기사님 화면에 떠요.' : (changed && e.signedCur) ? `${ver}판으로 저장했어요. 대상 전원이 다시 서명해요.` : '저장했어요.', 'success');
           ED.sel = nid; edLoad(true);
         } catch (err) {
