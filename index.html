@@ -2457,7 +2457,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.068</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.069</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -6375,7 +6375,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.068';
+    const APP_VER = 'v2.26.12.069';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6506,6 +6506,7 @@
       ['2026-12-23','066','안전관리 서명관리 추가: 교육 서명 공지(기간 안 서명 · 서명하면 내용 잠금, 고치면 새 판) · 기사별 서명 현황 · 서명 크게 보기(선만 그은 서명 표시) · 다시 서명 요청 · A4 서명부 출력 · 엑셀. 기사 화면은 교육 사진을 모두 봐야 확인, 동의 체크 + 서명'],
       ['2026-12-23','067','안전관리 서명관리 메뉴 · 탭 아이콘이 안 보이던 문제 수정'],
       ['2026-12-23','068','서명관리 교육 공지 작성 창: 글자를 드래그하다 창 밖에서 손을 떼면 창이 닫히던 문제 수정, 바깥을 눌러도 닫히지 않게 하고 쓰던 내용 자동 임시 저장 (다시 열면 이어 쓰기)'],
+      ['2026-12-23','069','기사 화면 교육 서명: 동의 항목을 모두 체크해야 서명 칸이 열리고, 서명 창을 넓혀 공지 제목이 한 줄에 들어가게 함'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');

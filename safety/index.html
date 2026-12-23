@@ -353,15 +353,16 @@
         .drv-nt-foot button { height: 50px; font-size: 13px; font-weight: 800; color: #4B5563; }
         .drv-nt-foot button + button { border-left: 1px solid #F3F4F6; color: var(--drv-primary); font-size: 15px; font-weight: 900; }
         /* 교육 서명 공지 : 확인 → 동의 체크 + 서명 → 완료 (서명 전에는 앱을 열 때마다 다시 뜸) */
-        .drv-edu-layer { position: fixed; inset: 0; z-index: 885; display: flex; align-items: center; justify-content: center; padding: calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal)); background: rgba(0,0,0,.5); opacity: 0; visibility: hidden; transition: opacity .28s var(--drv-ease), visibility 0s linear .28s; }
+        .drv-edu-layer { position: fixed; inset: 0; z-index: 885; display: flex; align-items: center; justify-content: center; padding: calc(16px + var(--sat)) calc(10px + var(--sar)) calc(16px + var(--sab)) calc(10px + var(--sal)); background: rgba(0,0,0,.5); opacity: 0; visibility: hidden; transition: opacity .28s var(--drv-ease), visibility 0s linear .28s; }
         .drv-edu-layer.is-open { opacity: 1; visibility: visible; transition: opacity .28s var(--drv-ease), visibility 0s; }
-        .drv-edu { width: 100%; max-width: 380px; height: min(700px, calc(var(--drv-vh) - 32px - var(--sat) - var(--sab))); background: #fff; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+        .drv-edu { width: 100%; max-width: 460px; height: min(700px, calc(var(--drv-vh) - 32px - var(--sat) - var(--sab))); background: #fff; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
         .drv-edu.is-done { height: auto; }
-        .drv-edu-head { flex: none; padding: 16px 18px 12px; background: #EEF4FF; border-bottom: 1px solid #E5E7EB; }
+        .drv-edu-head { flex: none; padding: 16px 14px 12px; background: #EEF4FF; border-bottom: 1px solid #E5E7EB; }
         .drv-edu-head.is-req { background: #F5EDFB; }
         .drv-edu-head small { display: block; font-size: 12px; font-weight: 900; color: #0057C2; }
         .drv-edu-head.is-req small { color: #7A2FB0; }
-        .drv-edu-head h3 { margin: 2px 0 0; font-size: 16px; font-weight: 900; color: var(--drv-text); line-height: 1.35; }
+        .drv-edu-head h3 { margin: 2px 0 0; font-size: 17px; font-weight: 900; color: var(--drv-text); line-height: 1.35; white-space: nowrap; overflow: hidden; word-break: keep-all; }
+        .drv-edu-head h3.is-wrap { white-space: normal; overflow: visible; font-size: 15px; }
         .drv-edu-head button { margin-top: 4px; padding: 0; font-size: 12px; font-weight: 800; color: var(--drv-primary); }
         .drv-edu-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
         .drv-edu-req { padding: 16px; border-radius: 18px; background: #FBF7FE; border: 1px solid #E9D7F7; }
@@ -390,6 +391,10 @@
         .drv-edu-pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
         .drv-edu-pad span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 14px; font-weight: 800; pointer-events: none; }
         .drv-edu-pad.has-ink span { display: none; }
+        .drv-edu-pad.is-locked { border-color: #E5E7EB; background: #F3F4F6; }
+        .drv-edu-pad.is-locked canvas { pointer-events: none; }
+        .drv-edu-pad.is-locked span { display: flex; flex-direction: column; gap: 4px; color: #6B7280; text-align: center; }
+        .drv-edu-sign-top button:disabled { color: #9CA3AF; }
         .drv-edu-foot { flex: none; display: grid; grid-template-columns: 1fr 2fr; border-top: 1px solid #F3F4F6; background: #F9FAFB; }
         .drv-edu-foot.is-one { grid-template-columns: 1fr; padding: 12px 16px 16px; }
         .drv-edu-foot button { min-height: 54px; font-size: 13px; font-weight: 800; color: #4B5563; }
@@ -773,7 +778,7 @@
 <!-- 토스트 -->
 <div id="drv-toast" class="drv-toast" role="status" aria-live="polite"></div>
 
-<script src="safety-module.js?v=2.26.12.066"></script>
+<script src="safety-module.js?v=2.26.12.069"></script>
 <script>
 (function () {
     'use strict';
@@ -988,7 +993,7 @@
     function loadModule() {
         if (window.DrvSafety) return Promise.resolve(true);
         return new Promise(res => {
-            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.066&r=' + Date.now();
+            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.069&r=' + Date.now();
             sc.onload = () => res(!!window.DrvSafety); sc.onerror = () => res(false); document.head.appendChild(sc);
         });
     }
@@ -1232,9 +1237,20 @@
         const label = req ? `다시 서명 요청 · ${esc(eduYmd(n.request.due_date) || '기한 없음')}${n.request.due_date ? ' 까지' : ''}`
                           : `안전 교육 · 서명 필요 · ${esc(eduYmd(n.end_date))} 까지`;
         const pager = EDU.list.length > 1 ? ` (${EDU.idx + 1}/${EDU.list.length})` : '';
-        return `<div class="drv-edu-head${req ? ' is-req' : ''}"><small>${sub || label}${pager}</small><h3 id="drv-edu-title">${esc(n.title)}${n.version > 1 ? ` <span style="font-size:12px;color:#6B7280">(${n.version}판)</span>` : ''}</h3>${EDU.step === 'sign' ? '<button type="button" data-edu="back">내용 다시 보기</button>' : ''}</div>`;
+        return `<div class="drv-edu-head${req ? ' is-req' : ''}"><small>${sub || label}${n.version > 1 ? ` · ${n.version}판` : ''}${pager}</small><h3 id="drv-edu-title" title="${esc(n.title)}">${esc(n.title)}</h3>${EDU.step === 'sign' ? '<button type="button" data-edu="back">내용 다시 보기</button>' : ''}</div>`;
     }
+    // 제목은 한 줄로 : 창 폭에 맞춰 글자 크기를 17px → 13px 까지 줄여 보고, 그래도 넘치면 15px 로 줄바꿈
+    function eduFitTitle() {
+        const h = eduBox.querySelector('.drv-edu-head h3'); if (!h) return;
+        h.classList.remove('is-wrap'); let size = 17; h.style.fontSize = size + 'px';
+        while (h.scrollWidth > h.clientWidth + 1 && size > 13) { size -= 0.5; h.style.fontSize = size + 'px'; }
+        if (h.scrollWidth > h.clientWidth + 1) { h.style.fontSize = ''; h.classList.add('is-wrap'); }
+    }
+    window.addEventListener('resize', () => { if (eduLayer.classList.contains('is-open')) eduFitTitle(); });
     function eduRender() {
+        eduRenderBody(); eduFitTitle();
+    }
+    function eduRenderBody() {
         const n = EDU.list[EDU.idx]; if (!n) return;
         const photos = (Array.isArray(n.photos) ? n.photos : []).filter(p => p && p.url);
         eduBox.classList.toggle('is-done', EDU.step === 'done');
@@ -1261,10 +1277,10 @@
             const ink = EDU.pad && EDU.pad.hasInk();
             eduBox.innerHTML = eduHead(n, '동의와 서명') + `<div class="drv-edu-body">
                 ${items.map((t, i) => `<label class="drv-edu-agree"><input type="checkbox" data-edu-agree="${i}" ${EDU.agree[i] ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
-                <div class="drv-edu-sign-top"><span>서명</span><button type="button" data-edu="clear">다시 쓰기</button></div>
-                <div class="drv-edu-pad" id="drv-edu-pad"><canvas aria-label="서명 입력란"></canvas><span>이곳에 서명해 주세요</span></div>
+                <div class="drv-edu-sign-top"><span>서명</span><button type="button" data-edu="clear" ${all ? '' : 'disabled'}>다시 쓰기</button></div>
+                <div class="drv-edu-pad${all ? '' : ' is-locked'}" id="drv-edu-pad"><canvas aria-label="서명 입력란"></canvas><span>${all ? '이곳에 서명해 주세요' : '🔒 위 동의 항목을 모두 체크하면<br>서명할 수 있어요'}</span></div>
                 </div><div class="drv-edu-foot is-one"><button type="button" class="is-go${n.request ? ' is-req' : ''}" data-edu="submit" aria-disabled="${all && ink ? 'false' : 'true'}">서명하고 제출</button></div>`;
-            const old = EDU.pad; EDU.pad = eduPad($('#drv-edu-pad'), () => eduSyncSubmit());
+            const old = EDU.pad; EDU.pad = eduPad($('#drv-edu-pad'), () => eduSyncSubmit(), () => !eduAgreeAll());
             if (old && old.hasInk()) EDU.pad.restore(old);
             return;
         }
@@ -1273,15 +1289,27 @@
             <dl><dt>교육</dt><dd>${esc(n.title)}${n.version > 1 ? ` (${n.version}판)` : ''}</dd><dt>서명자</dt><dd>${esc(S.session.name)}${S.session.carFull ? ' · ' + esc(S.session.carFull) : ''}</dd><dt>시각</dt><dd>${esc(eduWhen(r.signed_at || new Date().toISOString()))}</dd></dl></div>
             <div class="drv-edu-foot is-one"><button type="button" class="is-go" data-edu="next" style="background:#1C1C1E">닫기</button></div>`;
     }
+    function eduAgreeAll() {
+        const n = EDU.list[EDU.idx]; const items = n && Array.isArray(n.agree_items) ? n.agree_items : [];
+        return !!items.length && items.every((_, i) => EDU.agree[i]);
+    }
+    // 동의 항목을 모두 체크해야 서명 칸이 열림 (체크를 하나라도 풀면 다시 잠김 · 이미 쓴 서명은 그대로 둠)
     function eduSyncSubmit() {
         const n = EDU.list[EDU.idx], b = eduBox.querySelector('[data-edu="submit"]'); if (!n || !b) return;
-        const items = Array.isArray(n.agree_items) ? n.agree_items : [];
-        const ok = items.length && items.every((_, i) => EDU.agree[i]) && EDU.pad && EDU.pad.hasInk();
-        b.setAttribute('aria-disabled', ok ? 'false' : 'true');
-        $('#drv-edu-pad') && $('#drv-edu-pad').classList.toggle('has-ink', !!(EDU.pad && EDU.pad.hasInk()));
+        const all = eduAgreeAll(), ink = !!(EDU.pad && EDU.pad.hasInk());
+        b.setAttribute('aria-disabled', all && ink ? 'false' : 'true');
+        const pad = $('#drv-edu-pad');
+        if (pad) {
+            pad.classList.toggle('has-ink', ink);
+            if (pad.classList.contains('is-locked') === all) {
+                pad.classList.toggle('is-locked', !all);
+                pad.querySelector('span').innerHTML = all ? '이곳에 서명해 주세요' : '🔒 위 동의 항목을 모두 체크하면<br>서명할 수 있어요';
+            }
+        }
+        const c = eduBox.querySelector('[data-edu="clear"]'); if (c) c.disabled = !all;
     }
     // 서명 패드 : 손가락 · 펜 · 마우스 (Pointer Events) · 획 수 · 높이 · 그린 시간도 함께 기록 → 사무실에서 '선만 그음' 점검
-    function eduPad(wrap, onChange) {
+    function eduPad(wrap, onChange, isLocked) {
         const cv = wrap.querySelector('canvas'), ctx = cv.getContext('2d');
         const strokes = []; let cur = null, ms = 0, t0 = 0;
         const fit = () => { const r = wrap.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); };
@@ -1290,7 +1318,7 @@
             strokes.forEach(st => { ctx.beginPath(); st.forEach((p, i) => { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); if (st.length === 1) ctx.lineTo(st[0][0] + 0.1, st[0][1]); ctx.stroke(); });
         };
         const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-        cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} cur = [pt(e)]; strokes.push(cur); t0 = performance.now(); draw(); });
+        cv.addEventListener('pointerdown', e => { e.preventDefault(); if (isLocked && isLocked()) { vibrate(30); toast('동의 항목을 모두 체크한 뒤 서명해 주세요'); return; } try { cv.setPointerCapture(e.pointerId); } catch (x) {} cur = [pt(e)]; strokes.push(cur); t0 = performance.now(); draw(); });
         cv.addEventListener('pointermove', e => { if (!cur) return; e.preventDefault(); cur.push(pt(e)); draw(); });
         const up = () => { if (!cur) return; ms += performance.now() - t0; cur = null; onChange && onChange(); };
         cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
@@ -1383,10 +1411,11 @@
             EDU.step = 'sign'; eduRender();
         }
         else if (act === 'back') { EDU.step = 'read'; eduRender(); }
-        else if (act === 'clear') { EDU.pad && EDU.pad.clear(); }
-        else if (act === 'submit') { if (b.getAttribute('aria-disabled') === 'true') { if (!EDU.pad || !EDU.pad.hasInk()) toast('서명란에 서명해 주세요'); else toast('동의 항목을 모두 체크해 주세요'); return; } eduSubmit(); }
+        else if (act === 'clear') { if (eduAgreeAll()) EDU.pad && EDU.pad.clear(); }
+        else if (act === 'submit') { if (b.getAttribute('aria-disabled') === 'true') { if (!eduAgreeAll()) toast('동의 항목을 모두 체크해 주세요'); else toast('서명란에 서명해 주세요'); return; } eduSubmit(); }
         else if (act === 'next') eduNext();
     });
+    eduBox.addEventListener('pointerdown', e => { const p = e.target.closest('#drv-edu-pad.is-locked'); if (p) { vibrate(30); toast('동의 항목을 모두 체크한 뒤 서명해 주세요'); } });
     eduBox.addEventListener('change', e => { const c = e.target.closest('[data-edu-agree]'); if (c) { EDU.agree[+c.dataset.eduAgree] = c.checked; eduSyncSubmit(); } });
     async function logout() {
         const ok = await iosAlert({ icon: '👋', title: '나가시겠어요?', message: '다음에 들어올 때 다시 성함과 인증번호를 입력해야 합니다.', buttons: [{ text: '취소', value: false }, { text: '나가기', style: 'danger', value: true }] });
@@ -1399,7 +1428,7 @@
     $('#drv-exit').addEventListener('click', logout);
     /* ---------- 자동 업데이트 : 새 버전이 올라가 있으면 열어 둔 옛 화면도 알아서 새로 열기 ----------
        화면으로 돌아올 때 · 5분마다 · 사진 올리기 직전에 서버의 최신 페이지 버전을 확인 (로그인은 그대로 유지) */
-    const PAGE_VER = '2.26.12.066';
+    const PAGE_VER = '2.26.12.069';
     async function verCheck() {
         if (S.session && S.session.admin) return false;
         try {
