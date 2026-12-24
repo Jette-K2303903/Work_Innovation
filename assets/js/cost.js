@@ -166,6 +166,250 @@
     const COST_MAX_PHOTOS = 3;
     let costRcPhotos = [];        // { id, dataUrl, name }
     let costReceipts = [];        // 저장된 정산 내역 (TODO: Supabase 연동 시 테이블로 교체)
+    // ===== 영수증 자동 읽기 (때때 판독기 · 폰 안에서만 읽음, 사진은 밖으로 보내지 않음) =====
+    //  - 판독기 파일은 /assets/receipt-reader/ (onnxruntime-web + PaddleOCR, 라이선스는 같은 폴더 NOTICE.txt)
+    //  - 영수증 업로드 화면을 열면 판독기를 뒤에서 미리 켬 (처음 한 번 약 30MB 받고, 다음부터는 브라우저 저장소에서 꺼냄)
+    //  - 사진을 고르면 비어 있는(직원이 손대지 않은) 칸만 채우고 주황 테두리로 표시. 저장은 지금처럼 직원이 누름
+    //  - 비용 계정 · 결제카드는 채우지 않음. 사업자번호 · 승인번호 · 영수증 부가세는 저장 칸이 없어 화면에만 보여 줌
+    //  - 판독기를 켤 수 없거나, 시간 안에 결과가 없으면 직접 입력 안내 (입력은 언제든 가능)
+    //  - 폰 메모리를 많이 써서(최대 약 770MB) 읽기 전에 적던 내용을 이 기기에 잠시 보관, 화면이 새로 열리면 되살림
+    //  - 다른 탭으로 가거나 3분 동안 안 쓰면 판독기를 꺼서 메모리를 돌려줌
+    const COST_AI_MODULE = '/assets/receipt-reader/receipt-reader.js';
+    const COST_AI_PREPARE_MS = 60000;          // 판독기 켜기(처음 받기 포함) 기다리는 한도
+    const COST_AI_READ_MS = 30000;             // 사진 한 장 읽기 한도
+    const COST_AI_IDLE_MS = 180000;            // 안 쓰면 끄기
+    const COST_AI_FIELDS = { date: 'costRcDate', vendor: 'costRcVendor', total: 'costRcTotal' };
+    const costAi = { mod: null, failed: false, preloaded: false, gen: 0, busy: false, queue: [], filled: {}, touched: {}, extra: null, idle: null, waiting: false, proposed: {}, formId: '', threads: 0, logOff: false };
+    function costAiSupported() { return typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined' && typeof createImageBitmap === 'function'; }
+    function costAiMod() {
+      if (!costAiSupported()) return Promise.reject(new Error('unsupported'));
+      if (!costAi.mod) costAi.mod = Promise.resolve().then(() => import(COST_AI_MODULE)).catch(e => { costAi.mod = null; costAi.failed = true; throw e; });
+      return costAi.mod;
+    }
+    function costAiOnState(m) {
+      if (!costAi.waiting) return;
+      if (m.type === 'down') costAiStatus('busy', `판독기를 처음 한 번 받고 있어요 (${Math.round(m.mb)}MB / 약 30MB). 그동안 직접 입력해도 돼요.`);
+    }
+    function costAiPrepare() {
+      return costAiMod().then(m => m.prepare(costAiOnState)).then(info => { if (info && info.threads) costAi.threads = info.threads; return info; }).catch(e => { costAi.failed = true; throw e; });
+    }
+    function costAiPreload() {
+      if (costAi.failed || !costAiSupported()) return;
+      const c = navigator.connection;
+      if (c && c.saveData) return;                                  // 데이터 절약 모드: 사진을 고를 때 켬
+      setTimeout(() => {
+        const pane = document.getElementById('costReceiptPane');
+        if (!pane || pane.classList.contains('hidden')) return;     // 그 사이 다른 탭으로 갔으면 켜지 않음
+        costAiPrepare().then(() => costAiIdleLater()).catch(() => {});
+      }, 1500);
+    }
+    function costAiIdleLater() {
+      clearTimeout(costAi.idle);
+      costAi.idle = setTimeout(() => { if (!costAi.busy) costAiRelease(); }, COST_AI_IDLE_MS);
+    }
+    function costAiRelease() {
+      clearTimeout(costAi.idle);
+      if (costAi.busy || !costAi.mod) return;
+      costAi.mod.then(m => m.close()).catch(() => {});
+    }
+    function costAiStatus(kind, text) {
+      const el = document.getElementById('costAiStatus'); if (!el) return;
+      if (!kind) { el.className = 'hidden'; el.textContent = ''; return; }
+      const look = { busy: ['bg-blue-50 text-[#007AFF]', 'ph-spinner-gap animate-spin'], done: ['bg-orange-50 text-[#B25000]', 'ph-sparkle'], none: ['bg-gray-100 text-gray-600', 'ph-pencil-simple'] }[kind];
+      el.className = `flex items-center space-x-2 rounded-xl px-3 py-2 mb-3 text-[13px] font-medium ${look[0]}`;
+      const ic = document.createElement('i'); ic.className = `ph-bold ${look[1]} text-base flex-shrink-0`;
+      const sp = document.createElement('span'); sp.textContent = text;
+      el.replaceChildren(ic, sp);
+    }
+    function costAiMark(id, on, check, why) {
+      const inp = document.getElementById(id); if (!inp) return;
+      const box = inp.closest('.rounded-xl') || inp;
+      box.style.boxShadow = on ? '0 0 0 2px #FF9500' : '';
+      let tag = box.querySelector('.cost-ai-tag');
+      if (on && !tag) { tag = document.createElement('span'); tag.className = 'cost-ai-tag text-[11px] font-bold text-[#B25000] bg-orange-50 px-1.5 py-0.5 rounded-md flex-shrink-0'; box.appendChild(tag); }
+      if (tag) { if (on) { tag.textContent = check ? '확인 필요' : '자동'; tag.title = why || ''; } else tag.remove(); }
+    }
+    function costAiTouched(id) {
+      costAi.touched[id] = true;
+      if (costAi.filled[id]) { delete costAi.filled[id]; costAiMark(id, false); }
+    }
+    function costAiReset() {
+      costAi.gen++; costAi.queue = []; costAi.filled = {}; costAi.touched = {}; costAi.extra = null; costAi.waiting = false; costAi.proposed = {}; costAi.formId = '';
+      Object.values(COST_AI_FIELDS).forEach(id => costAiMark(id, false));
+      costAiStatus(null); costAiRenderExtra(); costAiDraftClear();
+    }
+    // 판독기 결과 fields: { date, total, tax, biz, appr, vendor } 각각 { value, status: ok|check|none, why }
+    function costAiGet(f, k) {
+      const x = f && f[k];
+      if (!x || x.status === 'none' || x.value == null || x.value === '') return null;
+      return { value: x.value, check: x.status !== 'ok', why: typeof x.why === 'string' ? x.why : '' };
+    }
+    function costAiDate(v) {
+      const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return null;
+      const y = +m[1], mo = +m[2], d = +m[3], dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d || y < 2000 || dt - new Date() > 86400000) return null;   // 내일 이후 날짜는 잘못 읽은 것으로 봄
+      return m[0];
+    }
+    function costAiMoney(v, allowZero) {
+      const n = typeof v === 'number' ? Math.round(v) : Number(String(v).replace(/[^\d]/g, ''));
+      return Number.isFinite(n) && (allowZero ? n >= 0 : n > 0) && n < 100000000 ? n : null;
+    }
+    function costAiEmpty(id) {
+      if (costAi.touched[id] || costAi.filled[id]) return false;
+      const v = document.getElementById(id).value;
+      return id === 'costRcDate' ? (!v || v === costToday()) : !v.trim();     // 거래일자는 처음 값(오늘)이면 빈 칸으로 봄
+    }
+    function costAiApply(f) {
+      const filled = [];
+      const date = costAiGet(f, 'date'), vendor = costAiGet(f, 'vendor'), total = costAiGet(f, 'total');
+      if (date && !('date' in costAi.proposed) && costAiDate(date.value)) costAi.proposed.date = costAiDate(date.value);
+      if (vendor && !('vendor' in costAi.proposed)) costAi.proposed.vendor = String(vendor.value).replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (total && !('total' in costAi.proposed) && costAiMoney(total.value)) costAi.proposed.total = costAiMoney(total.value);
+      if (date && costAiEmpty('costRcDate')) {
+        const v = costAiDate(date.value);
+        if (v) { document.getElementById('costRcDate').value = v; costAi.filled.costRcDate = true; costAiMark('costRcDate', true, date.check, date.why); filled.push('거래일자'); }
+      }
+      if (vendor && costAiEmpty('costRcVendor')) {
+        const v = String(vendor.value).replace(/\s+/g, ' ').trim().slice(0, 40);
+        if (v) { document.getElementById('costRcVendor').value = v; costAi.filled.costRcVendor = true; costAiMark('costRcVendor', true, vendor.check, vendor.why); filled.push('거래처명'); }
+      }
+      if (total && costAiEmpty('costRcTotal')) {
+        const v = costAiMoney(total.value);
+        if (v) { document.getElementById('costRcTotal').value = v.toLocaleString('ko-KR'); costRcCalc(); costAi.filled.costRcTotal = true; costAiMark('costRcTotal', true, total.check, total.why); filled.push('합계금액'); }
+      }
+      if (!costAi.extra) {
+        const ex = {}, biz = costAiGet(f, 'biz'), appr = costAiGet(f, 'appr'), tax = costAiGet(f, 'tax');
+        if (biz) { const d = String(biz.value).replace(/\D/g, ''); if (d.length === 10) ex.biz = { ...biz, value: `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` }; }
+        if (appr) { const v = String(appr.value).replace(/\s+/g, '').slice(0, 20); if (v) ex.appr = { ...appr, value: v }; }       // 앞의 0 이 있어 글자 그대로
+        if (tax) { const v = costAiMoney(tax.value, true); if (v != null) ex.tax = { ...tax, value: v }; }
+        if (Object.keys(ex).length) { costAi.extra = ex; costAiRenderExtra(); }
+      }
+      return filled;
+    }
+    function costAiRenderExtra() {
+      const box = document.getElementById('costAiExtra'); if (!box) return;
+      const ex = costAi.extra;
+      if (!ex) { box.classList.add('hidden'); box.replaceChildren(); return; }
+      const head = document.createElement('div'); head.className = 'text-[12px] font-bold text-[#B25000] mb-1.5'; head.textContent = '영수증에서 읽은 참고 정보 (저장되지 않음)';
+      const rows = [['사업자번호', ex.biz], ['승인번호', ex.appr], ['영수증 부가세', ex.tax, true]].filter(r => r[1]).map(([label, x, money]) => {
+        const r = document.createElement('div'); r.className = 'flex items-center justify-between gap-2';
+        const a = document.createElement('span'); a.className = 'text-gray-500'; a.textContent = label;
+        const b = document.createElement('span'); b.className = 'font-mono font-semibold text-gray-800 text-right'; b.textContent = money ? costFmt(x.value) + '원' : x.value;
+        if (x.check) { const t = document.createElement('span'); t.className = 'ml-1 text-[11px] font-bold text-[#B25000]'; t.textContent = '확인 필요'; b.append(t); }
+        if (money) {
+          const total = costRcTotalValue(), auto = total - Math.round(total / 1.1);
+          if (total && Math.abs(auto - x.value) > 1) { const t = document.createElement('div'); t.className = 'text-[11px] text-gray-500 font-sans font-normal'; t.textContent = `자동 계산 부가세 ${costFmt(auto)}원과 달라요`; b.append(t); }
+        }
+        r.append(a, b); return r;
+      });
+      box.replaceChildren(head, ...rows);
+      box.classList.remove('hidden');
+    }
+    function costAiQueue(file) {
+      if (costAi.failed || !costAiSupported()) return;
+      if (Object.values(COST_AI_FIELDS).every(id => costAi.filled[id] || costAi.touched[id]) && costAi.extra) return;   // 채울 칸이 없으면 읽지 않음
+      costAi.queue.push({ file, gen: costAi.gen });
+      costAiNext();
+    }
+    function costAiLimit(p, ms) {
+      let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout')), ms); })]).finally(() => clearTimeout(t));
+    }
+    async function costAiNext() {
+      if (costAi.busy) return;
+      const job = costAi.queue.shift(); if (!job) return;
+      if (job.gen !== costAi.gen) return costAiNext();
+      costAi.busy = true; costAi.waiting = true; clearTimeout(costAi.idle);
+      if (!costAi.formId) costAi.formId = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      let t0 = 0;
+      costAiStatus('busy', '영수증을 읽는 중이에요. 그동안 직접 입력해도 돼요.');
+      let mod = null;
+      try {
+        await costAiDraftSave();                                  // 읽다가 화면이 새로 열려도 적던 내용이 남게
+        mod = await costAiMod();
+        await costAiLimit(costAiPrepare(), COST_AI_PREPARE_MS);
+        if (job.gen !== costAi.gen) return;
+        costAiStatus('busy', '영수증을 읽는 중이에요. 그동안 직접 입력해도 돼요.');
+        t0 = performance.now();
+        const res = await costAiLimit(mod.read(job.file), COST_AI_READ_MS);
+        costAiLogRead(res, res && typeof res.sec === 'number' ? res.sec : Math.round((performance.now() - t0) / 100) / 10);
+        if (job.gen !== costAi.gen) return;
+        const filled = costAiApply(res && res.fields);
+        if (filled.length) costAiStatus('done', `${filled.join(' · ')} 칸을 채웠어요. 주황색 칸을 사진과 맞춰 보고 저장해 주세요.`);
+        else if (!Object.keys(costAi.filled).length) costAiStatus(costAi.extra ? 'done' : 'none', costAi.extra ? '참고 정보만 읽었어요. 빈 칸은 직접 입력해 주세요.' : '영수증을 자동으로 못 읽었어요. 직접 입력해 주세요.');
+      } catch (e) {
+        const timeout = e && e.message === 'timeout';
+        if (timeout && mod) mod.close();                          // 멈춘 읽기는 끄고 메모리를 돌려줌
+        costAiLogRead(null, t0 ? Math.round((performance.now() - t0) / 100) / 10 : null, timeout ? (t0 ? 'read-timeout' : 'prepare-timeout') : String(e && e.message || 'error').slice(0, 120));
+        if (job.gen !== costAi.gen) return;
+        if (!Object.keys(costAi.filled).length) costAiStatus('none', timeout ? '영수증 읽기가 오래 걸려 멈췄어요. 직접 입력해 주세요.' : costAi.failed ? '이 기기에서는 영수증 자동 읽기를 쓸 수 없어요. 직접 입력해 주세요.' : '영수증을 자동으로 못 읽었어요. 직접 입력해 주세요.');
+        if (!timeout) console.warn('[영수증 읽기]', e && e.message);
+      } finally {
+        costAi.busy = false; costAi.waiting = false;
+        if (costAi.queue.length) costAiNext(); else costAiIdleLater();
+      }
+    }
+    // 사용 기록 (사진 · 사진 속 글자 전체는 보내지 않음): 한 장 읽은 시간, 칸마다 확인됨/확인 필요/못 찾음, 저장 전에 직원이 고친 값
+    //  - 표 receipt_ai_log 가 없으면(아직 안 만든 사이트) 조용히 끔
+    const COST_AI_LOG_TABLE = 'receipt_ai_log';
+    function costAiDevice() { const u = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(u) ? 'android' : 'pc'; }
+    function costAiLog(row) {
+      if (costAi.logOff || typeof supabaseClient === 'undefined' || !supabaseClient) return;
+      const full = { form_id: costAi.formId, device: costAiDevice(), isolated: !!self.crossOriginIsolated, threads: costAi.threads || null, app_ver: typeof APP_VER !== 'undefined' ? APP_VER : null, ...row };
+      Promise.resolve().then(() => supabaseClient.from(COST_AI_LOG_TABLE).insert(full)).then(r => {
+        const e = r && r.error; if (!e) return;
+        if (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|schema cache/i.test(e.message || '')) costAi.logOff = true;   // 표 없음: 이번 접속 동안 끔
+        else console.warn('[영수증 읽기 기록]', e.message);
+      }).catch(() => {});
+    }
+    function costAiLogRead(res, sec, err) {
+      const f = res && res.fields, st = {}, ai = {};
+      if (f) for (const k of ['date', 'total', 'tax', 'biz', 'appr', 'vendor']) st[k] = f[k] && f[k].status || 'none';
+      if (f) for (const k of ['date', 'total', 'vendor']) { const x = costAiGet(f, k); if (x) ai[k] = x.value; }     // 저장 칸이 있는 세 칸만 값을 남김
+      costAiLog({ kind: err ? 'fail' : 'read', read_sec: sec, status: f ? st : null, ai: f ? ai : null, error: err || null });
+    }
+    // 저장할 때: 판독값과 저장값 비교 (판독기가 값을 낸 칸만)
+    function costAiLogSave(rec) {
+      const p = costAi.proposed; if (!p || !Object.keys(p).length) return;
+      const saved = { date: rec.date, vendor: rec.vendor, total: rec.total }, changed = {};
+      for (const k of Object.keys(p)) if (String(p[k]) !== String(saved[k])) changed[k] = { ai: p[k], saved: saved[k] };
+      costAiLog({ kind: 'save', receipt_id: rec.id, ai: p, saved, changed, changed_count: Object.keys(changed).length });
+    }
+    // 적던 내용 잠시 보관 (이 기기 IndexedDB, 30분). 저장 · 초기화하면 지움
+    const COST_AI_DRAFT_MIN = 30;
+    function costAiDb() {
+      return new Promise((ok, no) => {
+        if (typeof indexedDB === 'undefined') return no(new Error('no-idb'));
+        const rq = indexedDB.open('online-office-drafts', 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+        rq.onsuccess = () => ok(rq.result); rq.onerror = () => no(rq.error);
+      });
+    }
+    async function costAiDraftDo(fn) {
+      try { const db = await costAiDb(); return await new Promise((ok, no) => { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), rq = fn(st); tx.oncomplete = () => { db.close(); ok(rq && rq.result); }; tx.onerror = () => { db.close(); no(tx.error); }; }); }
+      catch (e) { return null; }
+    }
+    function costAiDraftSave() {
+      const v = id => document.getElementById(id).value;
+      const d = { at: Date.now(), date: v('costRcDate'), vendor: v('costRcVendor'), total: v('costRcTotal'), memo: v('costRcMemo'), card: v('costRcCard'), acc: v('costRcAccount'),
+        photos: costRcPhotos.map(p => ({ id: p.id, dataUrl: p.dataUrl, name: p.name })) };
+      return costAiDraftDo(st => st.put(d, 'receipt'));
+    }
+    function costAiDraftClear() { costAiDraftDo(st => st.delete('receipt')); }
+    async function costAiDraftRestore() {
+      if (costRcPhotos.length) return;
+      const d = await costAiDraftDo(st => st.get('receipt'));
+      if (!d || !Array.isArray(d.photos) || !d.photos.length || Date.now() - d.at > COST_AI_DRAFT_MIN * 60000) { if (d) costAiDraftClear(); return; }
+      if (costRcPhotos.length) return;
+      costRcPhotos = d.photos.slice(0, COST_MAX_PHOTOS);
+      costRenderRcPhotos();
+      const set = (id, x) => { if (x) document.getElementById(id).value = x; };
+      set('costRcDate', d.date); set('costRcVendor', d.vendor); set('costRcTotal', d.total); set('costRcMemo', d.memo);
+      if (d.card && [...document.getElementById('costRcCard').options].some(o => o.value === d.card)) document.getElementById('costRcCard').value = d.card;
+      if (d.acc && costItems.some(a => a.id === d.acc)) costRcAccPick(d.acc);
+      costRcCalc();
+      ['costRcDate', 'costRcVendor', 'costRcTotal'].forEach(id => { if (document.getElementById(id).value && id !== 'costRcDate') costAi.touched[id] = true; });
+      costAiStatus('none', '화면이 새로 열려서, 적던 영수증 내용을 되살렸어요. 확인하고 저장해 주세요.');
+    }
 
     function costToday() {
       const d = new Date();
@@ -189,6 +433,7 @@
           if (costRcPhotos.length >= COST_MAX_PHOTOS) return;
           costRcPhotos.push({ id: 'rp' + Date.now() + Math.random().toString(36).slice(2, 7), dataUrl: e.target.result, name: file.name });
           costRenderRcPhotos();
+          costAiQueue(file);                                         // 영수증 자동 읽기 (빈 칸만 채움)
         };
         reader.readAsDataURL(file);
       });
@@ -196,6 +441,11 @@
     ['costCameraInput', 'costAlbumInput'].forEach(id => {
       const el = document.getElementById(id);
       el.addEventListener('change', e => { if (e.target.files.length) { costAddFiles(e.target.files); el.value = ''; } });
+    });
+    // 직원이 손댄 칸은 자동 읽기가 덮어쓰지 않음 (주황 표시도 지움)
+    ['costRcDate', 'costRcVendor', 'costRcTotal'].forEach(id => {
+      const el = document.getElementById(id);
+      ['input', 'change'].forEach(t => el.addEventListener(t, e => { if (e.isTrusted) costAiTouched(id); }));
     });
     function costRenderRcPhotos() {
       document.getElementById('costReceiptPhotoBadge').textContent = `${costRcPhotos.length} / ${COST_MAX_PHOTOS}`;
@@ -292,12 +542,15 @@
       document.getElementById('costRcCard').value = '';
       costRcAccClear();
       costRcCalc();
+      costAiReset();
       if (withConfirmToast) showToastNotification('초기화', '입력한 내용이 초기화되었습니다.', 'info');
     }
     function costRcInit() {
       costRcRefreshOptions();
       if (!document.getElementById('costRcDate').value) document.getElementById('costRcDate').value = costToday();
       costRcCalc();
+      costAiDraftRestore().catch(() => {});
+      costAiPreload();
     }
     async function costRcSave() {
       const date = document.getElementById('costRcDate').value;
@@ -332,6 +585,7 @@
       hideBusy();
       if (!res.ok) return;
       costReceipts.unshift(rec);
+      costAiLogSave(rec);
       costRcReset(false);
       showToastNotification('저장 완료', "비용 정산 목록에 저장되었습니다.", 'success');
     }
@@ -1406,6 +1660,7 @@
       document.getElementById('costPlaceholderPane').classList.add('hidden');
       if (k === 'home') costRenderHome();
       else if (k === 'receipt') costRcInit();
+      if (k !== 'receipt') costAiRelease();                         // 영수증 탭을 떠나면 판독기 메모리를 돌려줌
       else if (k === 'list') costRenderList();
       else if (k === 'settings') costSetView('menu');
     }

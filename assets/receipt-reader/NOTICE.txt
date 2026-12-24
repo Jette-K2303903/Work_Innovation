@@ -1,0 +1,7 @@
+ONNX Runtime Web 1.31.1 (vendor/) - Copyright (c) Microsoft Corporation - MIT License
+  licenses/onnxruntime-MIT.txt, licenses/onnxruntime-ThirdPartyNotices.txt
+  https://github.com/microsoft/onnxruntime
+PaddleOCR PP-OCRv5 models (models/) - PaddlePaddle Authors - Apache License 2.0
+  PP-OCRv5_mobile_det, korean_PP-OCRv5_mobile_rec, en_PP-OCRv5_mobile_rec (files renamed, weights not modified)
+  licenses/PaddleOCR-Apache-2.0.txt
+  https://github.com/PaddlePaddle/PaddleOCR

@@ -87,7 +87,7 @@
 <link id="mIosStyle" rel="stylesheet" href="/assets/css/mobile-ios.css?v=a880f89e">
 <link rel="preload" href="/assets/js/pallet.js?v=34fbb27a" as="script">
 <link rel="preload" href="/assets/js/contacts.js?v=b4613b17" as="script">
-<link rel="preload" href="/assets/js/cost.js?v=bbe968ef" as="script">
+<link rel="preload" href="/assets/js/cost.js?v=4db63405" as="script">
 <link rel="preload" href="/assets/js/upload-history.js?v=fb09f57b" as="script">
 <link rel="preload" href="/assets/js/upload-manage.js?v=ebca35ff" as="script">
 <link rel="preload" href="/assets/js/dispatch.js?v=59d0bffc" as="script">
@@ -1631,6 +1631,7 @@
             <div class="w-8 h-8 rounded-xl bg-blue-50 text-[#007AFF] flex items-center justify-center flex-shrink-0"><i class="ph-bold ph-list-bullets text-lg"></i></div>
             <h3 class="text-[15px] font-bold text-gray-900 tracking-tight">정산 정보</h3>
           </div>
+          <div id="costAiStatus" class="hidden" role="status" aria-live="polite"></div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">거래일자</span><input type="date" id="costRcDate" class="flex-1 text-[14px] font-medium font-mono bg-transparent"></div>
             <div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">거래처명</span><input type="text" id="costRcVendor" maxlength="40" placeholder="예: ○○주유소" autocomplete="off" class="flex-1 text-[14px] font-medium"></div>
@@ -1645,6 +1646,7 @@
               <div id="costRcAccBox" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white/95 backdrop-blur-xl rounded-xl border border-gray-200/90 shadow-xl z-30 max-h-56 overflow-y-auto no-scrollbar divide-y divide-gray-100"></div></div>
             <div class="md:col-span-2"><div class="bg-gray-100 rounded-xl px-3 py-2.5 flex items-center space-x-2 min-w-0"><span class="text-[13px] text-gray-500 flex-shrink-0 w-[72px]">비고</span><input type="text" id="costRcMemo" maxlength="100" placeholder="비고 (선택)" autocomplete="off" class="flex-1 text-[14px] font-medium"></div></div>
           </div>
+          <div id="costAiExtra" class="hidden mt-2.5 bg-orange-50/60 border border-orange-200/70 rounded-xl px-3 py-2.5 text-[13px] space-y-1"></div>
           <p class="text-[12px] text-gray-400 mt-2 px-1">공급가액·부가세는 합계금액의 10% 부가세 기준으로 자동 계산됩니다. (공급가액 = 합계 ÷ 1.1)</p>
           <div class="grid grid-cols-2 gap-2.5 pt-3 mt-3 border-t border-gray-100">
             <button type="button" onclick="costRcReset(true)" class="ios-btn-tap py-3 bg-gray-100 active:bg-gray-200 text-gray-700 font-semibold rounded-xl text-[14px]">초기화</button>
@@ -2520,7 +2522,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.075</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.076</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -5193,7 +5195,7 @@
   <script src="/assets/js/contacts.js?v=b4613b17"></script>
   <script src="/assets/js/upload-manage.js?v=ebca35ff"></script>
   <script src="/assets/js/dispatch.js?v=59d0bffc"></script>
-  <script src="/assets/js/cost.js?v=bbe968ef"></script>
+  <script src="/assets/js/cost.js?v=4db63405"></script>
   <script src="/assets/js/purchase.js?v=215b30ca"></script>
   <script src="/assets/js/issue-sheet.js?v=bd7dba01"></script>
   <script src="/assets/js/issue-photos.js?v=a638eae4"></script>
@@ -6616,7 +6618,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.075';
+    const APP_VER = 'v2.26.12.076';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6754,6 +6756,7 @@
       ['2026-12-24','073','안전관리 › 서명관리: 기사님이 서명하면 새로고침(F5) 없이 바로 반영 (화면이 보이는 동안 5초마다 확인, 새 서명 알림)'],
       ['2026-12-24','074','메뉴 목록: 넓은 창, iOS 토글, 현장 수정 ON/OFF, 연락처 하위 폴더(사무실 · 현장 · 배송기사)별 표시 · 수정'],
       ['2026-12-24','075','보조 서버(Render) 자동 우회 · 복귀: 메인이 멈추면 보조로 안내, 메인이 정상이면 메인으로'],
+      ['2026-12-24','076','영수증 업로드: 사진을 고르면 폰 안에서 영수증을 읽어 빈 칸(거래일자 · 거래처명 · 합계금액)을 채움 (주황 칸은 확인 후 저장, 사진은 밖으로 안 보냄)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
