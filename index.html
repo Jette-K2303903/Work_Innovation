@@ -4,6 +4,69 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>제때 밀양센터 물류관리</title>
+  <!-- 비상 우회 : 메인은 Cloudflare, 보조는 Render (work-innovation.onrender.com)
+       - Render 주소로 들어오면 Cloudflare 가 살아 있는지 3초 안에 확인해 정상이면 Cloudflare 주소로 옮김
+       - Cloudflare 가 멈춰 보조로 넘어온 경우(?fb=cf-down)나 2분 안에 이미 한 번 옮긴 경우는 자동으로 옮기지 않고 위쪽 안내 줄만 보여 줌 (왔다 갔다 반복 막기)
+       - 보조에서 일하는 중에는 강제로 옮기지 않음 (입력 중인 내용 보호) : 3분마다 확인해 '메인으로 이동' 버튼을 보여 줌
+       - Cloudflare 주소에서는 sw-office.js 를 등록 : 다음부터 메인 화면이 안 열리면 보조로 안내 -->
+  <script>
+    (function () {
+      var MAIN = 'https://online-office.jette-miryang.workers.dev';
+      var BACKUP_HOST = 'work-innovation.onrender.com';
+      var host = location.hostname;
+      if (host === BACKUP_HOST) {
+        var qs = new URLSearchParams(location.search);
+        var fromFallback = qs.get('fb') === 'cf-down';
+        var HOP_KEY = 'ooFailoverHop';
+        var lastHop = 0;
+        try { lastHop = Number(sessionStorage.getItem(HOP_KEY) || 0); } catch (e) { /* 무시 */ }
+        var recentHop = Date.now() - lastHop < 120000;
+        var target = function () { var q = new URLSearchParams(location.search); q.delete('fb'); var s = q.toString(); return MAIN + location.pathname + (s ? '?' + s : '') + location.hash; };
+        var ping = function (cb) {
+          var img = new Image(), done = false;
+          var end = function (ok) { if (done) return; done = true; clearTimeout(timer); img.onload = img.onerror = null; cb(ok); };
+          var timer = setTimeout(function () { end(false); }, 3000);
+          img.onload = function () { end(true); };
+          img.onerror = function () { end(false); };
+          img.src = MAIN + '/assets/ping.gif?t=' + Date.now();
+        };
+        var banner = function (mainOk) {
+          var draw = function () {
+            var bar = document.getElementById('ooFailoverBar');
+            if (!bar) {
+              bar = document.createElement('div');
+              bar.id = 'ooFailoverBar';
+              bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483000;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));font:600 13px/1.4 -apple-system,system-ui,sans-serif;text-align:center;color:#fff;background:#FF9500';
+              document.body.appendChild(bar);
+            }
+            bar.style.background = mainOk ? '#34C759' : '#FF9500';
+            bar.innerHTML = mainOk
+              ? '메인 서버가 다시 정상이에요. 저장할 내용을 마친 뒤 <a href="' + target() + '" style="color:#fff;text-decoration:underline">메인으로 이동</a>'
+              : '지금 보조 서버로 접속 중이에요. 메인 서버가 돌아오면 여기에 알려 드릴게요.';
+          };
+          if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw);
+        };
+        var watch = function () {
+          banner(false);
+          setInterval(function () { if (!document.hidden) ping(function (ok) { if (ok) banner(true); }); }, 180000);
+        };
+        if (fromFallback) { try { qs.delete('fb'); var s0 = qs.toString(); history.replaceState(null, '', location.pathname + (s0 ? '?' + s0 : '') + location.hash); } catch (e) { /* 무시 */ } }
+        if (fromFallback || recentHop) { watch(); return; }
+        document.documentElement.style.visibility = 'hidden';
+        ping(function (ok) {
+          if (ok) {
+            try { sessionStorage.setItem(HOP_KEY, String(Date.now())); } catch (e) { /* 무시 */ }
+            location.replace(target());
+          } else {
+            document.documentElement.style.visibility = '';
+            watch();
+          }
+        });
+      } else if (host === 'online-office.jette-miryang.workers.dev' && 'serviceWorker' in navigator) {
+        window.addEventListener('load', function () { navigator.serviceWorker.register('/sw-office.js', { scope: '/' }).catch(function () { /* 파일이 아직 없으면 조용히 넘어감 */ }); });
+      }
+    })();
+  </script>
   <meta property="og:type" content="website">
   <meta property="og:title" content="물류센터 온라인 통합관리">
   <meta property="og:description" content="제때 김해운영1팀 밀양센터">
@@ -2457,7 +2520,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.074</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.075</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -6553,7 +6616,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.074';
+    const APP_VER = 'v2.26.12.075';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6690,6 +6753,7 @@
       ['2026-12-23','072','설정 › 데이터 관리 › 메뉴 목록: 모든 메뉴를 표시 ON/OFF 로 관리 (예전 사무실 전용 메뉴는 표시 OFF)'],
       ['2026-12-24','073','안전관리 › 서명관리: 기사님이 서명하면 새로고침(F5) 없이 바로 반영 (화면이 보이는 동안 5초마다 확인, 새 서명 알림)'],
       ['2026-12-24','074','메뉴 목록: 넓은 창, iOS 토글, 현장 수정 ON/OFF, 연락처 하위 폴더(사무실 · 현장 · 배송기사)별 표시 · 수정'],
+      ['2026-12-24','075','보조 서버(Render) 자동 우회 · 복귀: 메인이 멈추면 보조로 안내, 메인이 정상이면 메인으로'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
