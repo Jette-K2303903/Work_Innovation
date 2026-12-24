@@ -3,7 +3,7 @@
     // [특이사항 관리 뷰 (사무실 전용)] - 추후 기능 추가
     // ==========================================
     function showSpecialNotesView() {
-      if (!(isLoggedIn && currentRole === 'office')) {
+      if (!(typeof navCanAny === 'function' ? navCanAny('menu-special-notes') : (isLoggedIn && currentRole === 'office'))) {
         showToastNotification('접근 제한', '사무실 담당자 로그인 후 이용할 수 있습니다.', 'warning');
         return;
       }
@@ -4326,7 +4326,7 @@
     }
 
     function showIssueSheetView() {
-      if (!(isLoggedIn && currentRole === 'office')) {
+      if (!(typeof navCanAny === 'function' ? navCanAny('menu-issue') : (isLoggedIn && currentRole === 'office'))) {
         showToastNotification('접근 제한', '사무실 담당자 로그인 후 이용할 수 있습니다.', 'warning');
         return;
       }

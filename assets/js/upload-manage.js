@@ -758,7 +758,7 @@
     }
 
     function showUploadManageView() {
-      if (!(isLoggedIn && currentRole === 'office')) return;
+      if (!(typeof navCanAny === 'function' ? navCanAny('menu-up-') : (isLoggedIn && currentRole === 'office'))) return;
       mainScrollArea.classList.add('hidden');
       homeFooterBar.classList.add('hidden');
       palletViewArea.classList.add('hidden');
