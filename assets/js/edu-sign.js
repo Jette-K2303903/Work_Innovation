@@ -76,6 +76,7 @@
       } finally { ED.loading = false; }
       edRender();
       edLoadPng();
+      edLiveStart();
     }
     const edCur = () => ED.list.find(x => x.n.id === ED.sel) || null;
 
@@ -226,6 +227,77 @@
       const cur = item.n.current_version;
       ED.checked = new Set(on ? item.rows.filter(r => !r.excluded && (ED.filter === 'all' || edRowState(r, cur) !== 'signed' || ED.filter === 'signed' || ED.filter === 'suspect')).map(r => r.name) : []);
       edRender(true);
+    }
+    // ---------- 실시간 갱신 : 기사가 서명하면 F5 없이 바로 반영 ----------
+    // · 서명관리 화면이 보이는 동안 5초마다 지금 고른 공지의 서명 현황, 30초마다 왼쪽 목록 전체를 다시 받음
+    // · DB 실시간 알림(Supabase Realtime)이 켜져 있으면 서명 저장 즉시 반영 (꺼져 있으면 위 주기로만)
+    // · 바뀐 게 있을 때만 다시 그림 · 성함 검색 칸에 입력 중이면 끝날 때까지 기다림 · 체크한 기사와 스크롤 위치는 그대로
+    const ED_LIVE_MS = 5000, ED_LIVE_ALL_EVERY = 6;
+    function edVisible() {
+      const pane = document.getElementById('sfSignPane'), area = document.getElementById('safetyViewArea');
+      return !!(pane && area && !pane.classList.contains('hidden') && !area.classList.contains('hidden') && !document.hidden);
+    }
+    const edRowsKey = (rows) => JSON.stringify((rows || []).map(r => [r.name, r.signature && r.signature.id, r.signature && r.signature.review, r.request && r.request.id, r.excluded ? 1 : 0]));
+    function edLiveStart() {
+      if (!ED.liveTimer) {
+        ED.liveTick = 0;
+        ED.liveTimer = setInterval(() => { if (edVisible()) edLiveTick(++ED.liveTick % ED_LIVE_ALL_EVERY === 0); }, ED_LIVE_MS);
+        document.addEventListener('visibilitychange', () => { if (edVisible()) edLiveTick(true); });
+      }
+      if (!ED.liveCh && supabaseClient && supabaseClient.channel) {
+        try {
+          ED.liveCh = supabaseClient.channel('edu-sign-live')
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'edu_signatures' }, () => edLiveKick(false))
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'edu_resign_requests' }, () => edLiveKick(false))
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'edu_notices' }, () => edLiveKick(true))
+            .subscribe();
+        } catch (e) { ED.liveCh = null; }
+      }
+    }
+    function edLiveKick(all) {
+      clearTimeout(ED.kickT);
+      ED.kickT = setTimeout(() => { if (edVisible()) edLiveTick(true); else ED.liveStale = true; }, 400);
+    }
+    async function edLiveTick(all) {
+      if (ED.loading || ED.liveBusy || !ED.loaded || !supabaseClient) return;
+      ED.liveBusy = true;
+      try {
+        if (all || ED.liveStale) {                                   // 새 공지 · 바뀐 공지 · 내린 공지까지 보려면 목록 전체
+          ED.liveStale = false;
+          const { data: ns, error } = await supabaseClient.from('edu_notices').select('id,current_version,updated_at').is('deleted_at', null).limit(40);
+          if (!error && Array.isArray(ns)) {
+            const have = new Map(ED.list.map(x => [x.n.id, x.n]));
+            const same = ns.length === have.size && ns.every(n => have.has(n.id) && have.get(n.id).current_version === n.current_version && have.get(n.id).updated_at === n.updated_at);
+            if (!same) { ED.liveBusy = false; await edLoadQuiet(); return; }
+          }
+          for (const x of ED.list) { if (x.n.id !== ED.sel) await edLiveOne(x, false); }
+        }
+        const cur = edCur(); if (cur) await edLiveOne(cur, true);
+        if (ED.liveDirty) edLiveRender();
+      } catch (e) { console.warn('[서명관리] 실시간 갱신 실패', e); }
+      finally { ED.liveBusy = false; }
+    }
+    async function edLiveOne(item, isCur) {
+      const st = await supabaseClient.rpc('edu_status', { p_notice: item.n.id });
+      if (st.error || !st.data) return;
+      const rows = st.data.rows || [];
+      if (edRowsKey(rows) === edRowsKey(item.rows)) return;
+      if (isCur) {                                                    // 새로 서명한 기사 알림
+        const before = new Set(item.rows.filter(r => r.signature).map(r => r.signature.id));
+        const fresh = rows.filter(r => r.signature && !before.has(r.signature.id)).map(r => r.name);
+        if (fresh.length) showToastNotification('서명관리', fresh.length === 1 ? `${fresh[0]} 기사님이 서명했어요.` : `${fresh[0]} 기사님 외 ${fresh.length - 1}명이 서명했어요.`, 'success');
+      }
+      item.rows = rows; ED.liveDirty = true;
+    }
+    function edLiveRender() {
+      const q = document.querySelector('#sfSignPane input[type="search"]');
+      if (q && document.activeElement === q) return;                  // 검색어 입력 중 → 다음 차례에
+      ED.liveDirty = false; edRender(true); edLoadPng();
+    }
+    async function edLoadQuiet() {                                     // 공지가 새로 생기거나 바뀌었을 때 · 고른 공지와 체크는 유지
+      const keepSel = ED.sel, keepChecked = ED.checked, keepFilter = ED.filter, keepQ = ED.q;
+      await edLoad(true);
+      if (ED.list.some(x => x.n.id === keepSel)) { ED.sel = keepSel; ED.checked = keepChecked; ED.filter = keepFilter; ED.q = keepQ; edRender(true); edLoadPng(); }
     }
     async function edRefreshCur() {
       const item = edCur(); if (!item) return;
