@@ -33,7 +33,7 @@
 <link rel="preload" href="/assets/js/issue-chat.js?v=d456f8f6" as="script">
 <link rel="preload" href="/assets/js/issue-sheet.js?v=bd7dba01" as="script">
 <link rel="preload" href="/assets/js/safety.js?v=46cfde0b" as="script">
-<link rel="preload" href="/assets/js/edu-sign.js?v=4854aff2" as="script">
+<link rel="preload" href="/assets/js/edu-sign.js?v=b890a423" as="script">
 </head>
 <body class="flex justify-center items-center m-ios">
 
@@ -2457,7 +2457,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.073</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.074</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -5138,7 +5138,7 @@
   <script src="/assets/js/ttae.js?v=6d7d8d13"></script>
   <script src="/assets/js/sms.js?v=dc627874"></script>
   <script src="/assets/js/safety.js?v=46cfde0b"></script>
-  <script src="/assets/js/edu-sign.js?v=4854aff2"></script>
+  <script src="/assets/js/edu-sign.js?v=b890a423"></script>
   <script>
     // 9. 관리자 설정 모달 및 업로드 로직
     function openAdminSettingsModal() {
@@ -6553,7 +6553,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.073';
+    const APP_VER = 'v2.26.12.074';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6688,7 +6688,8 @@
       ['2026-12-23','070','교육 서명: 화면 · 서명부 출력 · 엑셀에서 판 번호(1판, 2판) 표시를 빼고 교육명은 공지 제목만 표시'],
       ['2026-12-23','071','때때 사진 판정 서버 주소를 새 주소로 변경'],
       ['2026-12-23','072','설정 › 데이터 관리 › 메뉴 목록: 모든 메뉴를 표시 ON/OFF 로 관리 (예전 사무실 전용 메뉴는 표시 OFF)'],
-      ['2026-12-24','073','메뉴 목록: 넓은 창, iOS 토글, 현장 수정 ON/OFF, 연락처 하위 폴더(사무실 · 현장 · 배송기사)별 표시 · 수정'],
+      ['2026-12-24','073','안전관리 › 서명관리: 기사님이 서명하면 새로고침(F5) 없이 바로 반영 (화면이 보이는 동안 5초마다 확인, 새 서명 알림)'],
+      ['2026-12-24','074','메뉴 목록: 넓은 창, iOS 토글, 현장 수정 ON/OFF, 연락처 하위 폴더(사무실 · 현장 · 배송기사)별 표시 · 수정'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
