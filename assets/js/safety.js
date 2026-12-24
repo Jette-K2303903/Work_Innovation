@@ -9,7 +9,7 @@
     const SF_PUBLIC_URL = 'https://driver-safety.jette-miryang.workers.dev/';
     const sfUrl = () => new URL('safety/', location.href).href;
     function showSafetyView() {
-      if (!(isLoggedIn && currentRole === 'office')) { showToastNotification('접근 제한', '사무실 담당자 로그인 후 이용할 수 있습니다.', 'warning'); return; }
+      if (!(typeof navCanAny === 'function' ? navCanAny('menu-safety-') : (isLoggedIn && currentRole === 'office'))) { showToastNotification('접근 제한', '사무실 담당자 로그인 후 이용할 수 있습니다.', 'warning'); return; }
       mainScrollArea.classList.add('hidden');
       homeFooterBar.classList.add('hidden');
       document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));

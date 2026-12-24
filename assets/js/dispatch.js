@@ -11,7 +11,7 @@
     };
 
     function showSectionVehicleView() {
-      if (!(isLoggedIn && currentRole === 'office')) {
+      if (!(typeof navCanAny === 'function' ? navCanAny('menu-section-vehicle') : (isLoggedIn && currentRole === 'office'))) {
         showToastNotification('접근 제한', '사무실 담당자 로그인 후 이용할 수 있습니다.', 'warning');
         return;
       }

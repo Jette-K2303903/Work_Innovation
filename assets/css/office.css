@@ -959,3 +959,30 @@
 .ed-t .ed-th { position: sticky; top: 0; z-index: 1; background: #F9F9FB; color: #6B6B70; font-weight: 700; text-align: left; padding: 9px 10px; border-bottom: 1px solid #E5E5EA; white-space: nowrap; }
 .ed-t .ed-td { padding: 8px 10px; border-bottom: 1px solid #F0F0F3; vertical-align: middle; }
 .ed-t tbody tr:last-child .ed-td { border-bottom: 0; }
+
+/* 설정 > 데이터 관리 > 메뉴 목록 : 현장 표시 · 수정 스위치 (iOS 토글) */
+.pm-hide { display: none !important; }
+.pm-sw { position: relative; width: 51px; height: 31px; border-radius: 9999px; background: #E5E5EA; border: 0; padding: 0; flex: none; cursor: pointer; transition: background-color .25s ease; }
+.pm-sw > span { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: transform .32s cubic-bezier(.34,1.56,.64,1); }
+.pm-sw.on > span { transform: translateX(20px); }
+.pm-sw-show.on { background: #34C759; }
+.pm-sw-edit.on { background: #007AFF; }
+.pm-sw:disabled { cursor: not-allowed; }
+.pm-sw:focus-visible { outline: 3px solid rgba(0,122,255,.45); outline-offset: 2px; }
+.pm-lbl { font-size: 12px; font-weight: 700; width: 52px; text-align: right; color: #9CA3AF; transition: color .25s; }
+.pm-lbl-show.on { color: #15803D; }
+.pm-lbl-edit.on { color: #1D4ED8; }
+.pm-edit-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 8px; overflow: hidden; white-space: nowrap; width: 0; opacity: 0; transition: width .32s ease, opacity .25s ease; }
+.pm-row.show-on .pm-edit-wrap { width: 130px; opacity: 1; }
+.pm-row { transition: opacity .25s ease; }
+.pm-row.locked { opacity: .55; }
+.pm-auto { font-size: 12px; font-weight: 600; color: #6B7280; background: #F3F4F6; border-radius: 8px; padding: 6px 10px; }
+.pm-colhead { display: none; }
+@media (max-width: 640px) {
+  .pm-lbl { display: none; }
+  .pm-row.show-on .pm-edit-wrap { width: 51px; }
+  .pm-auto { padding: 4px 6px; font-size: 11px; }
+  .pm-colhead { display: flex; }
+  .pm-auto-x { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pm-sw, .pm-sw > span, .pm-edit-wrap, .pm-lbl, .pm-row { transition: none; } }

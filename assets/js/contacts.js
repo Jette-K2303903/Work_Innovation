@@ -73,8 +73,13 @@
       if (!isLoggedIn) return false;
       if (currentContactTab === 'driver') return false;      // 배송기사 연락처는 배차 데이터 기준 자동 표시 (읽기 전용)
       if (currentRole === 'office') return true;
-      if (currentRole === 'field' && currentContactTab === 'field') return true;
+      // 현장 : 설정 › 데이터 관리 › 메뉴 목록의 연락처 하위 폴더 수정 ON/OFF
+      if (currentRole === 'field') return typeof navCan === 'function' ? navCan('menu-contacts:' + currentContactTab, 'edit') : currentContactTab === 'field';
       return false;
+    }
+    // 현장 · 로그인 전 : 표시 OFF 인 연락처 하위 폴더는 탭 · 검색에서 뺌
+    function contactTabAllowed(t) {
+      return typeof navCan === 'function' ? navCan('menu-contacts:' + t, 'view') : true;
     }
 
     function canContactUpload() {
@@ -118,6 +123,11 @@
       document.querySelectorAll('main[id$="ViewArea"]').forEach(m => m.classList.add('hidden'));   // 다른 화면 모두 숨김 (화면 겹침 방지)
       contactsViewArea.classList.remove('hidden');
       headerPageTitle.textContent = '연락처';
+      if (typeof permApplyTabs === 'function') permApplyTabs();
+      if (!contactTabAllowed(currentContactTab)) {
+        const firstOk = ['office', 'field', 'driver'].find(contactTabAllowed);
+        if (firstOk) switchContactTab(firstOk);
+      }
 
       selectedContactIds.clear();
       pendingNewContacts = [];
@@ -129,6 +139,7 @@
     }
 
     function switchContactTab(tabName) {
+      if (!contactTabAllowed(tabName)) return;
       currentContactTab = tabName;
       selectedContactIds.clear();
       pendingNewContacts = [];
@@ -159,19 +170,19 @@
       const q = contactSearchQuery.toLowerCase();
       const allResults = [];
 
-      contactDatabase.office.forEach(c => {
+      if (contactTabAllowed('office')) contactDatabase.office.forEach(c => {
         if (c.name.toLowerCase().includes(q) || c.phone.includes(q) || (c.role && c.role.toLowerCase().includes(q))) {
           allResults.push({ ...c, category: '사무실', tab: 'office' });
         }
       });
 
-      contactDatabase.field.forEach(c => {
+      if (contactTabAllowed('field')) contactDatabase.field.forEach(c => {
         if (c.name.toLowerCase().includes(q) || c.phone.includes(q) || (c.role && c.role.toLowerCase().includes(q))) {
           allResults.push({ ...c, category: '현장', tab: 'field' });
         }
       });
 
-      contactDatabase.driver.forEach(c => {
+      if (contactTabAllowed('driver')) contactDatabase.driver.forEach(c => {
         const matchedStores = (c.stores || []).filter(s => s.name.toLowerCase().includes(q) || (s.code && s.code.toLowerCase().includes(q)));
         const isSelfMatch = c.name.toLowerCase().includes(q) || c.phone.includes(q) || (c.carNum && c.carNum.toLowerCase().includes(q));
 
