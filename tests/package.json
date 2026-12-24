@@ -3,7 +3,7 @@
   "private": true,
   "description": "online-office 자동 점검 (사이트에는 올라가지 않음)",
   "scripts": {
-    "test": "node syntax.test.js && node smoke.test.js"
+    "test": "node syntax.test.js && node smoke.test.js && node receipt-ai.test.js"
   },
   "dependencies": {
     "acorn": "8.14.0",
