@@ -176,6 +176,17 @@
 
     function mount(root, opt) {
         const o = Object.assign({ readonly: false, toast() {}, showHUD() {}, hideHUD() {} }, opt || {});
+        // 옛 기사 화면 감지 : 이 파일은 늘 새로 받지만 휴대폰에 남은 바깥 페이지(index.html)는 옛것일 수 있음
+        // (12-15 이전 화면은 자동 업데이트 · 활동 기록 · 교육 서명이 없음) → 최신 페이지로 한 번 새로 열기 (2분 안에 두 번은 안 함)
+        if (!o.readonly && !window.DRV_PAGE_VER && typeof o.log !== 'function') {
+            let recent = false;
+            try { const t = +sessionStorage.getItem('drv_sf_stale') || 0; recent = Date.now() - t < 120000; if (!recent) sessionStorage.setItem('drv_sf_stale', String(Date.now())); } catch (e) { recent = false; }
+            if (!recent) {
+                root.innerHTML = '<div class="drv-sf" style="padding:40px 16px;text-align:center;font-weight:800;color:#4B5563">새 버전으로 바꾸는 중이에요…</div>';
+                setTimeout(() => { try { location.replace(location.pathname + '?_r=' + Date.now()); } catch (e) { location.reload(); } }, 300);
+                return { reload() {}, destroy() {} };
+            }
+        }
         const log = (ev, d) => { if (o.readonly || typeof o.log !== 'function') return; try { o.log(ev, d); } catch (e) {} };   // 활동 기록 (관리자 > 기사 관리 > 활동 기록)
         const me = o.session || {};
         const st = { picks: [], busy: false, state: 'loading', rows: [] };
