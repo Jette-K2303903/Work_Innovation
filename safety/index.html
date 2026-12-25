@@ -778,7 +778,7 @@
 <!-- 토스트 -->
 <div id="drv-toast" class="drv-toast" role="status" aria-live="polite"></div>
 
-<script src="safety-module.js?v=2.26.12.070"></script>
+<script src="safety-module.js?v=2.26.12.077"></script>
 <script>
 (function () {
     'use strict';
@@ -993,7 +993,7 @@
     function loadModule() {
         if (window.DrvSafety) return Promise.resolve(true);
         return new Promise(res => {
-            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.070&r=' + Date.now();
+            const sc = document.createElement('script'); sc.src = 'safety-module.js?v=2.26.12.077&r=' + Date.now();
             sc.onload = () => res(!!window.DrvSafety); sc.onerror = () => res(false); document.head.appendChild(sc);
         });
     }
@@ -1428,7 +1428,8 @@
     $('#drv-exit').addEventListener('click', logout);
     /* ---------- 자동 업데이트 : 새 버전이 올라가 있으면 열어 둔 옛 화면도 알아서 새로 열기 ----------
        화면으로 돌아올 때 · 5분마다 · 사진 올리기 직전에 서버의 최신 페이지 버전을 확인 (로그인은 그대로 유지) */
-    const PAGE_VER = '2.26.12.070';
+    const PAGE_VER = '2.26.12.077';
+    window.DRV_PAGE_VER = PAGE_VER;                                      // 사진 모듈이 옛 화면인지 알아보는 표시
     async function verCheck() {
         if (S.session && S.session.admin) return false;
         try {
@@ -1467,7 +1468,9 @@
 
     /* ---------- 시작 ---------- */
     (async function start() {
+        if (QS.has('_r')) { try { QS.delete('_r'); history.replaceState(null, '', location.pathname + (QS.toString() ? '?' + QS : '')); } catch (e) {} }   // 옛 화면에서 새로 연 표시 지우기
         showHUD('불러오는 중');
+        if (await verCheck()) return;                                     // 열 때마다 새 버전 확인 · 있으면 한 번 새로고침 (휴대폰 캐시에 남은 화면 대비)
         await loadAll();
         hideHUD();
         if (ADMIN_REQ) {
