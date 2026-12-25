@@ -658,9 +658,10 @@
       return item.rows.slice().sort((a, b) => (a.excluded ? 1 : 0) - (b.excluded ? 1 : 0) || a.name.localeCompare(b.name, 'ko')).map(r => {
         const st = edRowState(r, cur), s = r.signature, ok = st === 'signed';
         const note = r.excluded ? `대상 제외: ${r.excluded.reason || ''}` : st === 'request' ? `다시 요청 중${r.request.due_date ? ` (${edYmd(r.request.due_date)} 까지)` : ''}` : st === 'old' ? '바뀌기 전 내용에만 서명' : ok && s.by_request ? '다시 요청 후 서명' : '';
-        return { name: r.name, car: (s && s.vehicle_no) || carOf(r.name), when: ok ? edWhen(s.signed_at) : '', sigId: ok ? s.id : null, state: { signed: '서명', none: '미서명', old: '미서명', request: '다시 요청 중', excluded: '대상 제외' }[st], ver: s ? s.version : '', note };
+        return { name: r.name, car: (s && s.vehicle_no) || carOf(r.name), when: ok ? edWhen(s.signed_at) : '', sigId: ok ? s.id : null, state: { signed: '서명', none: '미서명', old: '미서명', request: '다시 요청 중', excluded: '대상 제외' }[st], ver: s ? s.version : '', note, exReason: r.excluded ? (r.excluded.reason || '') : '' };
       });
     }
+    // 서명부 비고칸 : 대상 제외 사유만 넣고 그 밖에는 비움 (다시 요청 · 바뀌기 전 내용은 화면과 엑셀에만)
     async function edPrint() {
       const item = edCur(); if (!item) return;
       const rows = edRowsForOut(item), need = rows.map(r => r.sigId).filter(id => id && !ED.png.has(id));
@@ -679,7 +680,7 @@
         <table class="sg"><thead><tr><th style="width:7%">번호</th><th style="width:15%">성명</th><th style="width:16%">차량번호</th><th style="width:16%">서명 일시</th><th style="width:20%">서명</th><th style="width:26%">비고</th></tr></thead><tbody>
         ${Array.from({ length: per }, (_, k) => { const r = pg[k], no = pi * per + k + 1; if (!r) return `<tr><td class="c">${no}</td><td></td><td></td><td></td><td></td><td></td></tr>`;
           const png = r.sigId && ED.png.get(r.sigId);
-          return `<tr><td class="c">${no}</td><td>${edEsc(r.name)}</td><td>${edEsc(r.car)}</td><td>${edEsc(r.when)}</td><td class="c">${png ? `<img src="${png}" alt="">` : (r.state === '서명' ? '' : `<span class="g">${edEsc(r.state)}</span>`)}</td><td class="n">${edEsc(r.note)}</td></tr>`; }).join('')}
+          return `<tr><td class="c">${no}</td><td>${edEsc(r.name)}</td><td>${edEsc(r.car)}</td><td>${edEsc(r.when)}</td><td class="c">${png ? `<img src="${png}" alt="">` : (r.state === '서명' ? '' : `<span class="g">${edEsc(r.state)}</span>`)}</td><td class="n">${edEsc(r.exReason)}</td></tr>`; }).join('')}
         </tbody></table>
         <div class="ft"><span>서명은 본인이 휴대폰으로 직접 입력함 · 서명 일시는 서버 기준</span><span>${pi + 1} / ${total}쪽</span></div></section>`).join('')
         + `<section class="page full">${head(1)}<h2>교육 내용 전문</h2><div class="txt">${edEsc(item.v.content)}</div>

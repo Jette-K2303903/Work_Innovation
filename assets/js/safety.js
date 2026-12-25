@@ -451,6 +451,9 @@
     }
     const SF_LOG_STATE = { ok: '업로드 가능 화면', CLOSED: '업로드 외 시간 화면', NO_DISPATCH: '배차 없음 화면', ALREADY: '이미 올린 날 화면', err: '정보를 불러오지 못함' };
     const SF_LOG_WHY = { max: '이미 최대 장수', no_exif: '촬영 정보가 없는 사진', not_today: '업로드 시간 밖에 찍은 사진', read_fail: '사진을 읽지 못함', same: '같은 사진을 두 번 넣음' };
+    const SF_LOG_EDU_FAIL = { NEW_VERSION: '공지 내용이 바뀌어 다시 확인 필요', CLOSED: '서명 기간이 끝남', SEE_PHOTOS: '교육 사진을 다 보지 않음', AGREE_ALL: '동의 항목을 다 체크하지 않음', NOT_DRIVER: '기사 정보 확인 실패', NOT_TARGET: '서명 대상이 아님', ALREADY: '이미 서명함', BAD_SIGN: '서명 그림이 저장되지 않음', NO_NOTICE: '공지를 찾지 못함' };
+    const SF_LOG_UP_FAIL = { NO_DISPATCH: '오늘 배차 없음', ALREADY: '오늘 이미 올림', EXACT_DUP: '예전에 올린 사진과 같음', NOT_TODAY: '업로드 시간 밖에 찍은 사진', CLOSED: '업로드 외 시간', BAD_INPUT: '사진 정보가 올바르지 않음' };
+    const sfEduTitle = (id) => { try { const x = (typeof ED !== 'undefined' && ED.list || []).find(y => y.n.id === id); return x ? `'${x.v.title}'` : '교육 공지'; } catch (e) { return '교육 공지'; } };
     function sfLogText(e) {
       const d = e.d || {}, st = x => SF_LOG_STATE[x] || x || '';
       switch (e.ev) {
@@ -466,14 +469,18 @@
         case 'up_blocked': return ['올리기 누름 (막힘)', `${st(d.state)} · 사진 ${d.n}장`, 'amber'];
         case 'up_ver_reload': return ['새 버전으로 화면 새로고침', '올리기를 다시 눌러야 해요', 'amber'];
         case 'up_ok': return ['업로드 성공', `${d.n}장`, 'green'];
-        case 'up_fail': return ['업로드 실패', `${d.code || ''} ${d.msg || ''} · ${d.done || 0}/${d.n}장 전송`.trim(), 'red'];
+        case 'up_fail': return ['업로드 실패', `${SF_LOG_UP_FAIL[d.code] || d.code || d.msg || '이유 알 수 없음'} · ${d.done || 0}/${d.n}장 전송`, 'red'];
+        case 'edu_open': return ['교육 서명 공지가 뜸', d.n > 1 ? `서명할 공지 ${d.n}건` : '서명할 공지 1건', 'blue'];
+        case 'edu_later': return ['교육 공지에서 \'나중에\' 누름', `${sfEduTitle(d.id)} · 서명하지 않고 닫음`, 'amber'];
+        case 'edu_signed': return ['교육 서명 완료', sfEduTitle(d.id), 'green'];
+        case 'edu_fail': return ['교육 서명 실패', `${sfEduTitle(d.id)} · ${SF_LOG_EDU_FAIL[d.code] || d.code || '이유 알 수 없음'}`, 'red'];
         case 'leave_with_picks': return ['사진을 넣어 둔 채 화면을 떠남', `${d.n}장 · 올리기를 누르지 않았어요`, 'amber'];
         case 'logout': return ['나가기', '', 'gray'];
         case 'push_on': return ['알림 켬', '', 'gray'];
         case 'push_off': return ['알림 끔', '', 'gray'];
         case 'srv_up': return ['서버 저장 완료', `사진 ${d.n}장 · 업로드 기록`, 'green'];
         case 'srv_rev': return ['사무실 미업로드 처리', (d.up_at ? `올린 시각 ${sfMdHm(d.up_at)}` : '') + (d.reason ? ` · ${d.reason}` : ''), 'red'];
-        default: return [e.ev, JSON.stringify(d).slice(0, 80), 'gray'];
+        default: return ['기타 기록', `${e.ev}${Object.keys(d).length ? ' · ' + JSON.stringify(d).slice(0, 80) : ''}`, 'gray'];
       }
     }
     function sfOpenLog(name, day) {
