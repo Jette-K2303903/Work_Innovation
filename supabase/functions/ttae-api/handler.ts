@@ -10,6 +10,7 @@
 //   /ttae-api/status          직원      → { features, key_set, ... }  사무실이면 key_tail · key_set_at · last_test 도
 //   /ttae-api/admin/save      사무실    { key?, clear_key?, features?: {text, receipt, digit} } → status
 //   /ttae-api/admin/test      사무실    켠 기능마다 때때에 키 확인 (읽기 횟수 안 씀) → status + 결과
+//   /ttae-api/text/summary    직원      JSON { text }                   → 때때 /api/text/summary (요약 줄 lines · 안내 note · model)
 //   /ttae-api/text/pick       직원      JSON { text, count }            → 때때 /api/text/pick 답 그대로
 //   /ttae-api/text/check      직원      JSON { text, source }           → 때때 /api/text/check
 //   /ttae-api/receipt/read    직원      사진 그대로(image/jpeg 등)      → 때때 /api/receipt/read
@@ -33,6 +34,7 @@ export const FEATURES = ["text", "receipt", "digit"] as const;
 type Feature = typeof FEATURES[number];
 // 화면이 부를 수 있는 길만 (아무 주소나 넘기지 않음)
 export const ROUTES: Record<string, { feature: Feature; path: string; kind: "json" | "raw"; ms: number; max: number }> = {
+  "text/summary": { feature: "text",    path: "/api/text/summary", kind: "json", ms: 100000, max: 64 * 1024 },   // 때때가 95초까지 기다림
   "text/pick":    { feature: "text",    path: "/api/text/pick",    kind: "json", ms: 95000, max: 64 * 1024 },
   "text/check":   { feature: "text",    path: "/api/text/check",   kind: "json", ms: 95000, max: 64 * 1024 },
   "receipt/read": { feature: "receipt", path: "/api/receipt/read", kind: "raw",  ms: 75000, max: 8 * 1024 * 1024 },
