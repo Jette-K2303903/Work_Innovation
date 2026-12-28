@@ -175,7 +175,7 @@
     //  - 판독기를 켤 수 없거나, 시간 안에 결과가 없으면 직접 입력 안내 (입력은 언제든 가능)
     //  - 폰 메모리를 많이 써서(최대 약 770MB) 읽기 전에 적던 내용을 이 기기에 잠시 보관, 화면이 새로 열리면 되살림
     //  - 다른 탭으로 가거나 3분 동안 안 쓰면 판독기를 꺼서 메모리를 돌려줌
-    const COST_AI_MODULE = '/assets/receipt-reader/receipt-reader.js?v=e676c4d1';   // ?v= 는 파일 내용 표시, 바뀌면 새로 받게
+    const COST_AI_MODULE = '/assets/receipt-reader/receipt-reader.js?v=cf58d6cc';   // ?v= 는 파일 내용 표시, 바뀌면 새로 받게
     const COST_AI_PREPARE_MS = 60000;          // 판독기 켜기(처음 받기 포함) 기다리는 한도
     const COST_AI_READ_MS = 30000;             // 사진 한 장 읽기 한도
     const COST_AI_IDLE_MS = 180000;            // 안 쓰면 끄기

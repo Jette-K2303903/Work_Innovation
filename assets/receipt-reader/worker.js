@@ -1,7 +1,7 @@
 // 읽는 일은 모두 여기서(화면이 멈추지 않게). 모델은 이 주소에서 한 번 받아 폰에 저장해 두고 다시 쓴다.
 import * as ort from './vendor/ort.wasm.min.mjs';
 import { Reader } from './ocr.js';
-import { extract } from './rules.js';
+import { readFields } from './rules.js';
 const KEEP = 'receipt-phone-1', MODELS = ['det', 'rec_ko', 'rec_num'], say = (type, v) => postMessage({ type, ...v });
 let reader, info = { threads: 1, down: 0, load: 0 };
 async function get(u, step) {
@@ -23,6 +23,6 @@ onmessage = async ({ data: m }) => {
   try {
     if (m.type === 'start') return await start(m.threads);
     if (m.side) reader.side = m.side;
-    const o = await reader.read(m.im, (text, part) => say('step', { text, part })); say('done', { o, f: extract(o, m.today), info });
+    const { o, f } = await readFields(reader, m.im, m.today, (text, part) => say('step', { text, part })); say('done', { o, f, info });
   } catch (e) { say('fail', { text: e.message || '읽지 못했어요' }); }
 };
