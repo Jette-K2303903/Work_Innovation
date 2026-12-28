@@ -32,3 +32,5 @@ jobs:
         run: node smoke.test.js
       - name: 영수증 자동 읽기 연결 점검 (가짜 판독기)
         run: node receipt-ai.test.js
+      - name: 폰 영수증 판독기 규칙 점검 (글줄만)
+        run: node receipt-rules.test.mjs

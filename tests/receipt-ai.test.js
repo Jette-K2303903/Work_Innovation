@@ -12,7 +12,7 @@ const FIELDS = {
   tax: { value: 1000, status: 'ok', why: '' },
   biz: { value: '1234567890', status: 'ok', why: '' },
   appr: { value: '00012345', status: 'check', why: '카드 결제 구역에 있는 8자리예요' },
-  vendor: { value: '예시가게', status: 'check', why: '상호 이름표 옆 글자' },
+  vendor: { value: '예시가게', status: 'check', why: '상호 이름표 옆 글자', conf: 0.93 },
 };
 
 (async () => {
@@ -22,9 +22,9 @@ const FIELDS = {
   // 판독기를 쓸 수 있는 브라우저처럼 + 긴 기다림은 빨리 (시간 초과 점검용)
   w.Worker = function () {}; w.createImageBitmap = () => Promise.resolve({}); w.WebAssembly = WebAssembly;
   const st = w.setTimeout.bind(w); w.setTimeout = (f, ms, ...a) => st(f, ms >= 10000 ? ms / 200 : ms, ...a);
-  const fake = { mode: 'ok', reads: 0, closed: 0,
+  const fake = { mode: 'ok', reads: 0, closed: 0, vendor: null,
     prepare: async () => ({ threads: 1 }),
-    read: async () => { fake.reads++; if (fake.mode === 'hang') return new Promise(() => {}); await wait(30); return { fields: JSON.parse(JSON.stringify(FIELDS)), sec: 2.5 }; },
+    read: async () => { fake.reads++; if (fake.mode === 'hang') return new Promise(() => {}); await wait(30); const f = JSON.parse(JSON.stringify(FIELDS)); if (fake.vendor) f.vendor = fake.vendor; return { fields: f, sec: 2.5 }; },
     close: () => { fake.closed++; } };
   w.costAiMod = () => Promise.resolve(fake);
   const logs = [];
@@ -76,6 +76,32 @@ const FIELDS = {
   ok($('costRcVendor').value === '직접 쓴 가게' && !ring('costRcVendor'), '직원이 적은 칸은 그대로');
   ok($('costRcTotal').value === '11,000', '빈 칸은 채움');
   w.costRcReset(false); await wait(50);
+
+  // 4-2) 가게 이름 또렷함이 기준(0.85)보다 낮으면: 칸은 비우고 '때때가 읽지 못했어요.'만
+  const unread = () => { const t = $('costRcVendor').closest('.rounded-xl').querySelector('.cost-ai-unread'); return t ? t.textContent : ''; };
+  fake.vendor = { value: '흐린가게', status: 'check', why: '', conf: 0.62 };
+  w.costAddFiles([pic()]);
+  await wait(300);
+  ok(!$('costRcVendor').value && unread() === '때때가 읽지 못했어요.' && !ring('costRcVendor'), '또렷함 0.62: 가게 이름 칸 비움 · 읽지 못했어요 표시');
+  ok($('costRcTotal').value === '11,000', '다른 칸은 그대로 채움');
+  ok(logs.some(l => l.kind === 'read' && l.ai && l.ai.vendor_conf === 0.62 && l.ai.vendor_shown === false), '사용 기록: 가게 이름 또렷함 · 안 채움');
+  $('costRcVendor').value = '직원이 쓴 가게'; w.eval(`costAiTouched('costRcVendor')`);
+  ok(!unread(), '직원이 적으면 안내 사라짐');
+  w.eval(`costAiLogSave({ id: '00000000-0000-0000-0000-000000000002', date: '2026-12-20', vendor: '직원이 쓴 가게', total: 11000 })`);
+  await wait(50);
+  const sv2 = logs.filter(l => l.kind === 'save').pop();
+  ok(sv2 && sv2.ai.vendor_conf === 0.62 && sv2.ai.vendor_shown === false && sv2.ai.vendor === '흐린가게', '사용 기록: 안 채운 판독값과 저장값 비교');
+  w.costRcReset(false); await wait(50);
+  ok(!unread(), '초기화하면 안내 지움');
+  fake.vendor = { value: null, status: 'none', why: '상호를 못 찾았어요' };
+  w.costAddFiles([pic()]); await wait(300);
+  ok(!$('costRcVendor').value && unread() === '때때가 읽지 못했어요.', '가게 이름 못 찾음: 읽지 못했어요 표시');
+  w.costRcReset(false); await wait(50);
+  fake.vendor = { value: '점수없는가게', status: 'check', why: '' };
+  w.costAddFiles([pic()]); await wait(300);
+  ok(!$('costRcVendor').value && unread(), '또렷함 점수가 없으면 채우지 않음');
+  w.costRcReset(false); await wait(50);
+  fake.vendor = null;
 
   // 5) 시간 안에 결과가 없으면 직접 입력 안내 + 판독기 끄기
   fake.mode = 'hang';

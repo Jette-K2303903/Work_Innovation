@@ -96,6 +96,11 @@ function payline(R, cash) {
   return [f(/결제금액/), f(/승인금액/)];
 }
 const agree = (lines, a) => lines.some(l => amounts(l.text).includes(a) && ((l.alt || '').match(/(?<![\d,.])\d{1,3}(?:,\d{3})+/g) || []).includes(comma(a)));
+/* 받을 금액이나 총합계 줄에 total 이 없고 다른 금액만 있는가 (할인 전 금액, 월별 명세서의 한 줄 금액). ttaettae-brain extract.py _grand (81cfc8e) 옮김 */
+function grand(R, total) {
+  for (const t of R) if (/받을금액|총합계/.test(t.replace(/[\s|:'’"[\]]/g, ''))) { const a = amounts(t).filter(Boolean); if (a.length && !a.includes(total)) return true; }
+  return false;
+}
 function money(R, lines) {
   const S = new Map(), strong = new Map(), seen = new Set(), add = (m, a, w) => m.set(a, (m.get(a) || 0) + w);
   for (const t of R) {
@@ -124,6 +129,7 @@ function money(R, lines) {
   if (T.status === 'ok' && !sums.has(total) && only.has(total)) T = F(total, 'check', '받은 돈으로만 적힌 금액이에요');
   if (T.status === 'ok' && !sums.has(total) && R.some(t => CHANGE.test(bare(t))) && !cash.size) T = F(total, 'check', '거스름돈이 있는데 합계와 맞춰 보지 못했어요');
   if (T.status === 'ok' && [...pay, ...card].some(a => a !== total)) T = F(total, 'check', '결제·승인 줄에 다른 금액이 있어요');
+  if (T.status === 'ok' && grand(R, total)) T = F(total, 'check', '총합계·받을 금액 줄에 다른 금액이 있어요');
   const near = Math.max(2, total * .002), kw = [];
   for (const t of R) if (/세\]?\s*[|:]/.test(t) || t.includes('부가세')) kw.push(...[...amounts(t), ...(t.match(/(?<![\d,.-])\d{2,3}(?![\d,.-])/g) || []).map(Number)].filter(a => Math.abs(a - total / 11) <= near));
   const tax = [...kw, ...[...seen].filter(a => Math.abs(a - total / 11) <= 2)][0];
