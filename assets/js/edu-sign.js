@@ -655,15 +655,22 @@
     }
 
     // ---------- 서명부 교육 요약 : 사람이 확인 · 고친 뒤 출력 ----------
-    // · '때때 초안 받기'는 때때 글 읽기(POST /api/text/pick)가 원문에서 고른 문장을 그대로 넣어 줌 (요약을 새로 쓰지 않음)
-    // · 때때 한 번에 2,000자 · 100줄까지 → 글을 나누어 보내고, 약 250자마다 1문장(한 번에 1~5문장)을 고름
+    // · '때때 초안 받기'는 때때 글 읽기 요약(POST /api/text/summary, 때때 v1.26.12.094~)을 받아 넣음
+    //    - 데스크탑 4B(model main)가 답하면 핵심을 짧게 다시 쓴 요약 → 600자까지
+    //    - 노트북 2B(model sub)가 답하면 원문에서 고른 문장 + 안내(note) → 300자까지, 안내는 창에만 보이고 출력하지 않음
+    //    - 서버 함수가 아직 text/summary 를 모르면(배포 전) 예전처럼 text/pick 으로 문장을 고름
+    // · 때때 한 번에 2,000자 · 100줄까지 → 글을 나누어 보냄
     // · 직원 로그인 토큰(Authorization: Bearer)으로 부름 · 키를 코드에 넣지 않음 · 실패하면 직접 적기로
     // · 때때 초안은 '확인했어요'를 체크해야 출력 · 고친 요약은 이 브라우저에만 저장 (공지 · 판마다)
-    const ED_SUM_MAX = 300, ED_TTAE_MAX = 1900, ED_TTAE_LINES = 90, ED_TTAE_PER = 250;
+    const ED_SUM_MAX = 300, ED_SUM_MAX_MAIN = 600, ED_TTAE_MAX = 1900, ED_TTAE_LINES = 90, ED_TTAE_PER = 250;
+    const ED_SUB_NOTE = '서브 모델(2B)로 동작되었어요. 추가 확인이 필요해요.';
+    const edSumMax = (m) => (m && m.model === 'main') ? ED_SUM_MAX_MAIN : ED_SUM_MAX;
+    // 서버에 남긴 초안의 모델 (draft_engine: 'text/summary:main' · 'text/summary:sub' · 예전 'ttae text/pick')
+    const edModelOf = (eng) => /summary:main/.test(eng || '') ? 'main' : /summary:sub/.test(eng || '') ? 'sub' : 'pick';
     const edSumKey = (item) => `edu_sum_v1|${item.n.id}|${item.n.current_version}`;
     const edSumDefault = (item) => { const t = String(item.v.content || '').replace(/\s+/g, ' ').trim(); return t.length > 220 ? t.slice(0, 220) + '…' : t; };
     function edSumLoad(item) { try { const v = JSON.parse(localStorage.getItem(edSumKey(item)) || 'null'); if (v && typeof v.text === 'string') return v; } catch (e) { /* 무시 */ } return null; }
-    function edSumSave(item, text, from) { try { localStorage.setItem(edSumKey(item), JSON.stringify({ text, from, at: new Date().toISOString() })); } catch (e) { /* 저장 못 해도 출력은 됨 */ } }
+    function edSumSave(item, text, from) { try { localStorage.setItem(edSumKey(item), JSON.stringify({ text, from, model: (ED.sum && ED.sum.model) || 'pick', at: new Date().toISOString() })); } catch (e) { /* 저장 못 해도 출력은 됨 */ } }
     // 때때와 같은 문장 나누기 (ocr/text number_check sentences)
     const edSentences = (t) => String(t || '').split(/(?<=[가-힣)][.!?])\s+|\n+/).map(x => x.trim()).filter(x => /[\p{L}\p{N}_]/u.test(x));
     // 2,000자 · 100줄 안으로 묶음 (문장 단위 · 한 문장이 너무 길면 잘라 냄)
@@ -705,19 +712,54 @@
       }
       return picked;
     }
+    // 요약 받기 → { lines, model: 'main'|'sub'|'pick', note }
+    async function edTtaeSummary(text, onStep) {
+      const conn = typeof ibLoadConn === 'function' ? await ibLoadConn() : { url: 'https://ttaettae-brain.jette-miryang.workers.dev' };
+      const base = String((conn && conn.url) || 'https://ttaettae-brain.jette-miryang.workers.dev').replace(/\/$/, '');
+      const ses = supabaseClient && supabaseClient.auth ? (await supabaseClient.auth.getSession()).data.session : null;
+      if (!ses || !ses.access_token) throw Object.assign(new Error('login'), { code: 'login_required' });
+      const viaApi = !!(window.ttaeApi && window.ttaeApi.status && await window.ttaeApi.status());
+      if (viaApi && !(await window.ttaeApi.on('text'))) throw Object.assign(new Error('off'), { code: 'feature_off' });
+      const parts = edTtaeChunks(text), lines = [], models = [];
+      let note = '';
+      const old = async () => ({ lines: await edTtaePick(text, onStep), model: 'pick', note: '' });
+      for (let i = 0; i < parts.length; i++) {
+        if (onStep) onStep(i + 1, parts.length);
+        let j = null;
+        if (viaApi) {
+          try { j = await window.ttaeApi.call('text/summary', { text: parts[i].text }); }
+          catch (e) { if (e.code === 'not_found' && !i) return old(); throw Object.assign(new Error('summary'), { code: e.code || 'network', msg: e.message }); }
+        } else {
+          const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 110000);
+          let r;
+          try { r = await fetch(base + '/api/text/summary', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ses.access_token }, body: JSON.stringify({ text: parts[i].text }), signal: ctl.signal }); }
+          catch (e) { throw Object.assign(new Error('net'), { code: e.name === 'AbortError' ? 'engine_timeout' : 'network' }); } finally { clearTimeout(tm); }
+          try { j = await r.json(); } catch (e) { /* 아래에서 처리 */ }
+          if (r.status === 404 && !i) return old();
+          if (!r.ok || !j || j.error) throw Object.assign(new Error('summary'), { code: (j && j.error) || 'http_' + r.status, msg: j && j.message });
+        }
+        if (!j || j.error) throw Object.assign(new Error('summary'), { code: (j && j.error) || 'engine_failed' });
+        (Array.isArray(j.lines) ? j.lines : []).forEach(l => { const t = l && typeof l.text === 'string' ? l.text.replace(/\s+/g, ' ').trim() : ''; if (t) lines.push(t); });
+        models.push(j.model === 'main' ? 'main' : 'sub');
+        if (!note && typeof j.note === 'string' && j.note.trim()) note = j.note.trim().slice(0, 120);
+      }
+      const model = models.length && models.every(m => m === 'main') ? 'main' : 'sub';
+      return { lines, model, note: model === 'sub' ? (note || ED_SUB_NOTE) : note };
+    }
     function edOpenPrint() {
       const item = edCur(); if (!item) return;
       const row = edSumRow(item), saved = edSumLoad(item);
-      if (row && row.summary) ED.sum = { text: row.summary, from: 'saved', ok: true, busy: false, msg: '' };
-      else if (row && row.draft) ED.sum = { text: row.draft, from: 'ttae', ok: false, busy: false, msg: '' };
-      else ED.sum = { text: saved ? saved.text : edSumDefault(item), from: saved ? saved.from : 'auto', ok: !!saved && saved.from !== 'ttae', busy: false, msg: '' };
+      const model = row ? edModelOf(row.draft_engine) : 'pick', note = model === 'sub' ? ED_SUB_NOTE : '';
+      if (row && row.summary) ED.sum = { text: row.summary, from: 'saved', ok: true, busy: false, msg: '', model, note: '' };
+      else if (row && row.draft) ED.sum = { text: row.draft, from: 'ttae', ok: false, busy: false, msg: '', model, note };
+      else ED.sum = { text: saved ? saved.text : edSumDefault(item), from: saved ? saved.from : 'auto', ok: !!saved && saved.from !== 'ttae', busy: false, msg: '', model: saved && saved.model || 'pick', note: '' };
       edSumRender();
     }
     function edSumRender() {
       const item = edCur(), m = ED.sum; if (!item || !m) return;
-      const len = m.text.length, over = len > ED_SUM_MAX, needOk = m.from === 'ttae';
+      const max = edSumMax(m), len = m.text.length, over = len > max, needOk = m.from === 'ttae';
       const canPrint = !m.busy && !over && (!needOk || m.ok);
-      const note = m.from === 'ttae' ? '<div class="px-3 py-2.5 rounded-xl bg-orange-50 border border-orange-200 text-[13px] text-orange-900 leading-relaxed"><b>때때가 원문에서 고른 문장이에요.</b> 빠진 핵심이 없는지 읽어 보고 고친 뒤 출력해 주세요.</div>'
+      const note = m.from === 'ttae' ? `<div class="px-3 py-2.5 rounded-xl bg-orange-50 border border-orange-200 text-[13px] text-orange-900 leading-relaxed">${m.model === 'main' ? '<b>때때가 정리한 요약이에요.</b> 원문과 뜻이 같은지, 빠진 핵심이 없는지 읽어 보고 고친 뒤 출력해 주세요.' : '<b>때때가 원문에서 고른 문장이에요.</b> 빠진 핵심이 없는지 읽어 보고 고친 뒤 출력해 주세요.'}${m.note ? `<div class="mt-1.5 pt-1.5 border-t border-orange-200 text-[12px] text-orange-800">때때 안내: ${edEsc(m.note)} <span class="text-orange-600">(서명부에는 나오지 않아요)</span></div>` : ''}</div>`
         : m.from === 'saved' ? `<div class="text-[12px] text-gray-500">${edEsc(edSumWho(edSumRow(item)))} 확인한 요약이에요. 고쳐서 다시 출력할 수 있어요.</div>`
         : m.from === 'auto' ? '<div class="text-[12px] text-gray-500">지금은 교육 내용 앞부분이 들어가 있어요. 직접 고치거나 때때 초안을 받아 보세요.</div>' : '';
       edModal(edModalHead('서명부 출력', edEsc(item.v.title)) + `
@@ -727,7 +769,7 @@
               <button type="button" onclick="edSumTtae()" ${m.busy ? 'disabled style="opacity:.5"' : ''} class="ios-btn-tap px-3 py-2 rounded-xl bg-orange-500 text-white text-[12px] font-extrabold flex-none">${m.busy ? edEsc(m.busy) : '때때 초안 받기'}</button></div>
             ${note}
             <textarea id="edSumTx" rows="6" oninput="edSumInput(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-gray-100 text-[14px] text-gray-900 outline-none leading-relaxed resize-y ${m.from === 'ttae' && !m.ok ? 'ring-2 ring-orange-300' : ''}" style="font-family:inherit">${edEsc(m.text)}</textarea>
-            <div class="flex items-center justify-between gap-2 text-[12px]"><span id="edSumMsg" class="${m.msg ? 'text-[#C2410C] font-bold' : 'text-gray-400'}">${edEsc(m.msg || '전문은 서명부 마지막 쪽에 그대로 붙어요.')}</span><span id="edSumCnt" class="${over ? 'text-[#FF3B30] font-extrabold' : 'text-gray-500 font-semibold'}">${len} / ${ED_SUM_MAX}자</span></div>
+            <div class="flex items-center justify-between gap-2 text-[12px]"><span id="edSumMsg" class="${m.msg ? 'text-[#C2410C] font-bold' : 'text-gray-400'}">${edEsc(m.msg || '전문은 서명부 마지막 쪽에 그대로 붙어요.')}</span><span id="edSumCnt" class="${over ? 'text-[#FF3B30] font-extrabold' : 'text-gray-500 font-semibold'}">${len} / ${max}자</span></div>
             ${needOk ? `<label class="flex items-center gap-2 text-[13px] font-bold text-gray-800"><input type="checkbox" ${m.ok ? 'checked' : ''} onchange="edSumOk(this.checked)" class="w-4 h-4"> 요약을 읽고 확인했어요</label>` : ''}
           </div>
         </div>
@@ -740,21 +782,25 @@
     function edSumInput(v) {
       const m = ED.sum; if (!m) return;
       m.text = v; if (m.from === 'auto') m.from = 'hand';
-      const over = v.length > ED_SUM_MAX, c = document.getElementById('edSumCnt'), go = document.getElementById('edSumGo');
-      if (c) { c.textContent = `${v.length} / ${ED_SUM_MAX}자`; c.className = over ? 'text-[#FF3B30] font-extrabold' : 'text-gray-500 font-semibold'; }
+      const max = edSumMax(m), over = v.length > max, c = document.getElementById('edSumCnt'), go = document.getElementById('edSumGo');
+      if (c) { c.textContent = `${v.length} / ${max}자`; c.className = over ? 'text-[#FF3B30] font-extrabold' : 'text-gray-500 font-semibold'; }
       const can = !m.busy && !over && (m.from !== 'ttae' || m.ok);
       if (go) { go.disabled = !can; go.style.opacity = can ? '' : '.4'; }
     }
     function edSumOk(on) { if (!ED.sum) return; ED.sum.ok = !!on; edSumInput(ED.sum.text); }
-    function edSumReset() { const item = edCur(); if (!item || !ED.sum) return; ED.sum = { text: edSumDefault(item), from: 'auto', ok: true, busy: false, msg: '' }; try { localStorage.removeItem(edSumKey(item)); } catch (e) { /* 무시 */ } edSumRender(); }
+    function edSumReset() { const item = edCur(); if (!item || !ED.sum) return; ED.sum = { text: edSumDefault(item), from: 'auto', ok: true, busy: false, msg: '', model: 'pick', note: '' }; try { localStorage.removeItem(edSumKey(item)); } catch (e) { /* 무시 */ } edSumRender(); }
     async function edSumTtae() {
       const item = edCur(), m = ED.sum; if (!item || !m || m.busy) return;
       m.busy = '때때가 읽는 중…'; m.msg = ''; edSumRender();
       try {
-        const got = await edTtaePick(item.v.content, (i, n) => { if (ED.sum && n > 1) { ED.sum.busy = `때때가 읽는 중… ${i}/${n}`; edSumRender(); } });
+        const got = await edTtaeSummary(item.v.content, (i, n) => { if (ED.sum && n > 1) { ED.sum.busy = `때때가 읽는 중… ${i}/${n}`; edSumRender(); } });
         if (!ED.sum) return;
-        if (!got.length) { ED.sum.msg = '때때가 고른 문장이 없어요. 직접 적어 주세요.'; }
-        else { ED.sum.text = got.join(' '); ED.sum.from = 'ttae'; ED.sum.ok = false; if (ED.sum.text.length > ED_SUM_MAX) ED.sum.msg = `${ED_SUM_MAX}자를 넘어요. 줄여 주세요.`; }
+        if (!got.lines.length) { ED.sum.msg = '때때가 요약을 만들지 못했어요. 직접 적어 주세요.'; }
+        else {
+          Object.assign(ED.sum, { text: got.lines.join('\n'), from: 'ttae', ok: false, model: got.model, note: got.note });
+          if (ED.sum.text.length > edSumMax(ED.sum)) ED.sum.msg = `${edSumMax(ED.sum)}자를 넘어요. 줄여 주세요.`;
+          edSumUpsert(item, { draft: ED.sum.text.slice(0, 4000), draft_engine: 'text/summary:' + got.model, draft_error: null, draft_at: new Date().toISOString() });   // 다른 컴퓨터에서도 같은 초안
+        }
       } catch (e) {
         if (!ED.sum) return;
         ED.sum.msg = (ED_TTAE_MSG[e.code] || (e.code === 'network' ? '때때에 연결하지 못했어요.' : '때때 초안을 받지 못했어요.')) + ' 직접 적어 주세요.';
@@ -763,7 +809,7 @@
     function edSumPrint() {
       const item = edCur(), m = ED.sum; if (!item || !m) return;
       const text = m.text.trim();
-      if (text.length > ED_SUM_MAX || (m.from === 'ttae' && !m.ok)) return;
+      if (text.length > edSumMax(m) || (m.from === 'ttae' && !m.ok)) return;
       if (m.from !== 'auto') { edSumSave(item, text, m.from === 'ttae' ? 'ttae_ok' : m.from); edSumConfirm(item, text, m.from); }
       edCloseModal(); ED.sum = null;
       edPrint(text);
@@ -796,20 +842,23 @@
       if (ED.sumDb !== true) return false;
       const row = Object.assign({ notice_id: item.n.id, version: item.n.current_version, content_sha: item.v.content_sha || '' }, patch);
       const { data, error } = await supabaseClient.from('edu_summaries').upsert(row, { onConflict: 'notice_id,version' }).select('*').single();
-      if (error) { if (edNoTable(error)) ED.sumDb = false; console.warn('[서명관리] 교육 요약 저장 실패', error); return false; }
+      if (error) { if (edNoTable(error)) ED.sumDb = false; ED.sumErr = error; console.warn('[서명관리] 교육 요약 저장 실패', error); return false; }
       item.sumRow = data || Object.assign({}, item.sumRow || {}, row);
       return true;
     }
     // 서명부 출력 때: 사람이 확인한 요약
     async function edSumConfirm(item, text, from) {
+      ED.sumErr = null;
       const ok = await edSumUpsert(item, { summary: text, summary_from: from === 'ttae' ? 'ttae' : from === 'saved' ? ((edSumRow(item) || {}).summary_from || 'hand') : 'hand', confirmed_by: edWho(), confirmed_at: new Date().toISOString() });
       if (ok) edRender(true);
+      else if (ED.sumErr && ED.sumErr.code === '23514' && text.length > ED_SUM_MAX) showToastNotification('서명관리', `요약이 ${ED_SUM_MAX}자를 넘어 서버에는 남기지 못했어요. 이 컴퓨터에만 남겼어요.`, 'warning');
     }
     // 요약 · 초안이 없는(또는 내용이 바뀐) 공지는 뒤에서 때때 초안을 받아 둠 · 같은 공지는 이 화면에서 한 번만 시도
     function edSumAutoSoon() { clearTimeout(ED.sumAutoT); ED.sumAutoT = setTimeout(edSumAuto, 1500); }
     async function edSumAuto() {
       if (ED.sumDb !== true || ED.sumAutoBusy || !supabaseClient) return;
-      const todo = ED.list.filter(x => { const r = x.sumRow, same = r && r.content_sha === (x.v.content_sha || ''); return !ED.sumTried.has(edSumKeyOf(x)) && !(same && (r.summary || r.draft)); });
+      // 예전 문장 고르기(text/pick) 초안만 있고 아직 확인 전이면 새 요약으로 다시 받음
+      const todo = ED.list.filter(x => { const r = x.sumRow, same = r && r.content_sha === (x.v.content_sha || ''); return !ED.sumTried.has(edSumKeyOf(x)) && !(same && (r.summary || (r.draft && edModelOf(r.draft_engine) !== 'pick'))); });
       if (!todo.length) return;
       if (!(window.ttaeApi && window.ttaeApi.on && await window.ttaeApi.on('text').catch(() => false))) return;   // API 관리에서 글 읽기가 꺼져 있으면 받지 않음
       ED.sumAutoBusy = true;
@@ -819,11 +868,11 @@
           const stale = x.sumRow && x.sumRow.content_sha !== (x.v.content_sha || '');
           const reset = stale ? { summary: null, summary_from: null, confirmed_by: null, confirmed_at: null } : {};
           try {
-            const got = await edTtaePick(x.v.content);
-            if (!got.length) { await edSumUpsert(x, Object.assign({ draft: null, draft_error: 'empty', draft_at: new Date().toISOString() }, reset)); continue; }
-            await edSumUpsert(x, Object.assign({ draft: got.join(' ').slice(0, 4000), draft_engine: 'ttae text/pick', draft_error: null, draft_at: new Date().toISOString() }, reset));
+            const got = await edTtaeSummary(x.v.content);
+            if (!got.lines.length) { if (!(x.sumRow && x.sumRow.draft)) await edSumUpsert(x, Object.assign({ draft: null, draft_error: 'empty', draft_at: new Date().toISOString() }, reset)); continue; }
+            await edSumUpsert(x, Object.assign({ draft: got.lines.join('\n').slice(0, 4000), draft_engine: got.model === 'pick' ? 'ttae text/pick' : 'text/summary:' + got.model, draft_error: null, draft_at: new Date().toISOString() }, reset));
           } catch (e) {
-            await edSumUpsert(x, Object.assign({ draft_error: String(e.code || 'error').slice(0, 60), draft_at: new Date().toISOString() }, reset));
+            await edSumUpsert(x, Object.assign({ draft_error: String(e.code || 'error').slice(0, 60) }, reset));   // 예전 초안이 있으면 그대로 둠
             if (['feature_off', 'no_key', 'invalid_key', 'login_required', 'api_off'].includes(e.code)) break;   // 다른 공지도 같은 이유로 안 될 것
           }
         }
@@ -855,7 +904,7 @@
           <tr><th>교육 기간</th><td>${edYmd(item.n.start_date)} ~ ${edYmd(item.n.end_date)}</td><th>교육 담당</th><td>${edEsc(item.n.trainer || '')}</td></tr>
           <tr><th>대상 / 서명</th><td>대상 ${c.target}명 · 서명 ${c.signed}명 · 미서명 ${c.none + c.request}명</td><th>출력</th><td>${printed}</td></tr>
         </tbody></table>
-        ${pi === 0 ? `<div class="sum"><b>교육 내용 요약</b> · ${edEsc(sumText)} <span class="g">(전문은 마지막 쪽에 붙임)</span></div>` : ''}`;
+        ${pi === 0 ? `<div class="sum${sumText.length > ED_SUM_MAX ? ' long' : ''}"><b>교육 내용 요약</b> · ${edEsc(sumText.split(/\n+/).map(x => x.trim()).filter(Boolean).join(' · '))} <span class="g">(전문은 마지막 쪽에 붙임)</span></div>` : ''}`;
       const body = pages.map((pg, pi) => `<section class="page">${head(pi)}
         <table class="sg"><thead><tr><th style="width:7%">번호</th><th style="width:15%">성명</th><th style="width:16%">차량번호</th><th style="width:16%">서명 일시</th><th style="width:20%">서명</th><th style="width:26%">비고</th></tr></thead><tbody>
         ${Array.from({ length: per }, (_, k) => { const r = pg[k], no = pi * per + k + 1; if (!r) return `<tr><td class="c">${no}</td><td></td><td></td><td></td><td></td><td></td></tr>`;
@@ -874,7 +923,7 @@
         .page:last-child { page-break-after: auto; }
         .hd { display: flex; justify-content: space-between; align-items: flex-end; } .hd h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -0.5px; } .hd span { font-size: 12px; color: #444; }
         table { width: 100%; border-collapse: collapse; } .info th, .info td { border: 1px solid #333; padding: 6px 8px; font-size: 12.5px; text-align: left; } .info th { background: #f1f1f1; }
-        .sum { border: 1px solid #333; padding: 7px 9px; font-size: 12px; line-height: 1.55; }
+        .sum { border: 1px solid #333; padding: 7px 9px; font-size: 12px; line-height: 1.55; } .sum.long { font-size: 11px; line-height: 1.45; padding: 5px 8px; }
         .sg th, .sg td { border: 1px solid #333; height: 30px; padding: 0 7px; font-size: 12.5px; vertical-align: middle; } .sg thead th { background: #f1f1f1; height: 30px; }
         .sg td.c { text-align: center; } .sg td.n { font-size: 11.5px; } .sg img { height: 26px; max-width: 120px; object-fit: contain; vertical-align: middle; } .g { color: #666; font-size: 11.5px; }
         .ft { margin-top: auto; display: flex; justify-content: space-between; font-size: 11.5px; color: #444; }

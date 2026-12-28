@@ -65,7 +65,7 @@
     const s = await status();
     return !!(s && s.key_set && s.features && s.features[feature]);
   }
-  const ROUTE_MS = { 'text/pick': 100000, 'text/check': 100000, 'receipt/read': 80000, 'digit/read': 65000 };
+  const ROUTE_MS = { 'text/summary': 110000, 'text/pick': 100000, 'text/check': 100000, 'receipt/read': 80000, 'digit/read': 65000 };
   function call(route, body, opt) {
     return post(route, body, (opt && opt.timeout) || ROUTE_MS[route] || 60000);
   }

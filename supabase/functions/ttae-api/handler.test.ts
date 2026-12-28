@@ -1,6 +1,6 @@
 // ttae-api 요청 처리 점검 (가짜 Supabase · 가짜 때때). 실행: deno test supabase/functions/ttae-api/handler.test.ts
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { cleanFeatures, judge, KEY_RE, makeHandler } from "./handler.ts";
+import { cleanFeatures, judge, KEY_RE, makeHandler, ROUTES } from "./handler.ts";
 
 const KEY = "ak_" + "0123456789abcdef".repeat(3);
 function world() {
@@ -100,6 +100,19 @@ Deno.test("기능 호출: 키는 서버에서만 붙고 답은 그대로, 429 Re
   w.upReply = { status: 429, body: { error: "daily_limit", message: "오늘 다 씀", limit: 500, retry_after: 60 }, retry: "60" };
   const l = await h(req("text/pick", "office", { text: "가" }));
   assertEquals(l.status, 429); assertEquals(l.headers.get("retry-after"), "60"); assertEquals((await l.json()).error, "daily_limit");
+});
+
+Deno.test("요약: text/summary 를 때때 /api/text/summary 로 그대로 넘김", async () => {
+  const { w, h } = world();
+  w.vault = KEY;
+  w.upReply = { status: 200, body: { version: 1, model: "sub", lines: [{ no: 1, text: "가" }], note: "서브 모델", summary: "가\n서브 모델" }, retry: "" };
+  const r = await h(req("text/summary", "field", { text: "가. 나. 다." }));
+  assertEquals(r.status, 200);
+  const j = await r.json();
+  assertEquals(j.model, "sub"); assertEquals(j.lines.length, 1);
+  assertEquals(w.up[0].url, "https://brain.test/api/text/summary");
+  const sent = w.up[0].init.body as unknown; assertEquals(JSON.parse(typeof sent === "string" ? sent : new TextDecoder().decode(sent as ArrayBuffer)).text, "가. 나. 다.");
+  assertEquals(ROUTES["text/summary"].feature, "text");
 });
 
 Deno.test("사진: 그대로 넘기고 8MB 넘으면 막음", async () => {

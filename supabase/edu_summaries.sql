@@ -37,6 +37,8 @@ create policy "edu summaries staff insert" on public.edu_summaries for insert to
 create policy "edu summaries staff update" on public.edu_summaries for update to authenticated using (public.is_staff()) with check (public.is_staff());
 revoke all on public.edu_summaries from anon;
 grant select, insert, update on public.edu_summaries to authenticated;
+-- 기본 권한으로 authenticated 에 붙는 지우기 · 비우기 등은 뺌 (2026-12-28 적용: edu_summaries_no_delete)
+revoke delete, truncate, references, trigger on public.edu_summaries from authenticated;
 
 -- 되돌리기 (필요할 때만)
 -- drop table if exists public.edu_summaries; drop function if exists public.edu_summaries_touch();
