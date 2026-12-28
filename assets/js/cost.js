@@ -342,14 +342,14 @@
       costAi.busy = true; costAi.waiting = true; clearTimeout(costAi.idle);
       if (!costAi.formId) costAi.formId = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       let t0 = 0;
-      costAiStatus('busy', '영수증을 읽는 중이에요. 그동안 직접 입력해도 돼요.');
+      costAiStatus('busy', '영수증을 읽는 중이에요.');
       let mod = null;
       try {
         await costAiDraftSave();                                  // 읽다가 화면이 새로 열려도 적던 내용이 남게
         mod = await costAiMod();
         await costAiLimit(costAiPrepare(), COST_AI_PREPARE_MS);
         if (job.gen !== costAi.gen) return;
-        costAiStatus('busy', '영수증을 읽는 중이에요. 그동안 직접 입력해도 돼요.');
+        costAiStatus('busy', '영수증을 읽는 중이에요.');
         t0 = performance.now();
         const res = await costAiLimit(mod.read(job.file), COST_AI_READ_MS);
         costAiLogRead(res, res && typeof res.sec === 'number' ? res.sec : Math.round((performance.now() - t0) / 100) / 10);

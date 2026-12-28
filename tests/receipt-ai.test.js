@@ -113,7 +113,9 @@ const FIELDS = {
   // 5) 시간 안에 결과가 없으면 직접 입력 안내 + 판독기 끄기
   fake.mode = 'hang';
   w.costAddFiles([pic()]);
-  await wait(500);
+  await wait(60);
+  ok($('costAiStatus').textContent.trim() === '영수증을 읽는 중이에요.', "읽는 동안 안내는 '영수증을 읽는 중이에요.'만");
+  await wait(440);
   ok(/오래 걸려/.test($('costAiStatus').textContent) && !$('costRcTotal').value, '시간 초과: 직접 입력 안내, 칸은 비움');
   ok(fake.closed >= 1, '시간 초과: 판독기 끔(메모리 돌려줌)');
   ok(logs.some(l => l.kind === 'fail' && l.error === 'read-timeout'), '사용 기록: 시간 초과');
