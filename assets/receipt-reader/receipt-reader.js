@@ -56,6 +56,28 @@ export async function read(file) {
   return p;
 }
 
+// 판독기 파일을 미리 받아 두기 (홈페이지에 들어오면 뒤에서 한 번). 메모리에 올리지는 않음 → 영수증 업로드에서 prepare 가 바로 끝남
+//  - 모델은 worker.js 와 같은 브라우저 저장소(Cache)에, 같은 주소로 넣음 → worker 가 그대로 꺼내 씀. 이미 있으면 건너뜀
+//  - 실행기(wasm)와 코드 파일은 브라우저 기본 저장(HTTP 캐시)에 넣어 둠
+//  - 모델을 바꾸면 worker.js 의 KEEP 과 여기 KEEP 을 함께 바꿀 것 (옛 이름 저장소는 지움)
+const KEEP = 'receipt-phone-1';
+const MODELS = ['models/det.onnx', 'models/rec_ko.onnx', 'models/rec_num.onnx', 'models/chars.json'];
+const CODE = ['worker.js', 'ocr.js', 'rules.js', 'vendor/ort.wasm.min.mjs', 'vendor/ort-wasm-simd-threaded.mjs', 'vendor/ort-wasm-simd-threaded.wasm'];
+export async function warm() {
+  if (typeof caches === 'undefined') return { ok: false, got: 0 };
+  for (const k of await caches.keys()) if (/^receipt-phone-/.test(k) && k !== KEEP) await caches.delete(k);
+  const c = await caches.open(KEEP), at = p => new URL(p, import.meta.url).href;
+  let got = 0;
+  for (const p of MODELS) {
+    if (await c.match(at(p))) continue;
+    const r = await fetch(at(p), { priority: 'low' });
+    if (!r.ok) throw new Error('판독기 파일을 받지 못했어요');
+    await c.put(at(p), new Response(await r.blob())); got++;          // worker.js 와 같은 모양으로 (머리글 없이) 저장
+  }
+  for (const p of CODE) { try { const r = await fetch(at(p), { priority: 'low' }); await r.arrayBuffer(); } catch (e) { /* 다음에 다시 */ } }
+  return { ok: true, got };
+}
+
 export function close() {
   if (w) w.terminate();
   w = ready = null;

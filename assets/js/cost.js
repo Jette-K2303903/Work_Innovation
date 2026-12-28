@@ -168,13 +168,14 @@
     let costReceipts = [];        // 저장된 정산 내역 (TODO: Supabase 연동 시 테이블로 교체)
     // ===== 영수증 자동 읽기 (때때 판독기 · 폰 안에서만 읽음, 사진은 밖으로 보내지 않음) =====
     //  - 판독기 파일은 /assets/receipt-reader/ (onnxruntime-web + PaddleOCR, 라이선스는 같은 폴더 NOTICE.txt)
-    //  - 영수증 업로드 화면을 열면 판독기를 뒤에서 미리 켬 (처음 한 번 약 30MB 받고, 다음부터는 브라우저 저장소에서 꺼냄)
+    //  - 홈페이지에 들어오면(비용 정산을 볼 수 있는 로그인) 화면이 한가할 때 판독기 파일만 뒤에서 미리 받음 (처음 한 번 약 30MB, 다음부터는 브라우저 저장소)
+    //  - 영수증 업로드 화면을 열면 바로 판독기를 켬 (파일을 이미 받아 두었으면 몇 초 안에 준비)
     //  - 사진을 고르면 비어 있는(직원이 손대지 않은) 칸만 채우고 주황 테두리로 표시. 저장은 지금처럼 직원이 누름
     //  - 비용 계정 · 결제카드는 채우지 않음. 사업자번호 · 승인번호 · 영수증 부가세는 저장 칸이 없어 화면에만 보여 줌
     //  - 판독기를 켤 수 없거나, 시간 안에 결과가 없으면 직접 입력 안내 (입력은 언제든 가능)
     //  - 폰 메모리를 많이 써서(최대 약 770MB) 읽기 전에 적던 내용을 이 기기에 잠시 보관, 화면이 새로 열리면 되살림
     //  - 다른 탭으로 가거나 3분 동안 안 쓰면 판독기를 꺼서 메모리를 돌려줌
-    const COST_AI_MODULE = '/assets/receipt-reader/receipt-reader.js?v=ccbea6b9';   // ?v= 는 파일 내용 표시, 바뀌면 새로 받게
+    const COST_AI_MODULE = '/assets/receipt-reader/receipt-reader.js?v=e676c4d1';   // ?v= 는 파일 내용 표시, 바뀌면 새로 받게
     const COST_AI_PREPARE_MS = 60000;          // 판독기 켜기(처음 받기 포함) 기다리는 한도
     const COST_AI_READ_MS = 30000;             // 사진 한 장 읽기 한도
     const COST_AI_IDLE_MS = 180000;            // 안 쓰면 끄기
@@ -192,7 +193,7 @@
     }
     function costAiOnState(m) {
       if (!costAi.waiting) return;
-      if (m.type === 'down') costAiStatus('busy', `판독기를 처음 한 번 받고 있어요 (${Math.round(m.mb)}MB / 약 30MB). 그동안 직접 입력해도 돼요.`);
+      if (m.type === 'down') costAiStatus('busy', `판독기를 처음 한 번 받고 있어요 (${Math.round(m.mb)}MB / 약 30MB).`);
     }
     function costAiPrepare() {
       return costAiMod().then(m => m.prepare(costAiOnState)).then(info => { if (info && info.threads) costAi.threads = info.threads; return info; }).catch(e => { costAi.failed = true; throw e; });
@@ -205,7 +206,35 @@
         const pane = document.getElementById('costReceiptPane');
         if (!pane || pane.classList.contains('hidden')) return;     // 그 사이 다른 탭으로 갔으면 켜지 않음
         costAiPrepare().then(() => costAiIdleLater()).catch(() => {});
-      }, 1500);
+      }, 200);
+    }
+    // 홈페이지 접속 · 로그인 때 판독기 파일 미리 받기 (메모리에는 안 올림). 첫 화면을 다 그린 뒤 한가할 때, 접속당 한 번
+    //  - 비용 정산을 볼 수 있는 로그인만 (기사 · 로그인 전 화면은 받지 않음)
+    //  - 데이터 절약 모드 · 느린 연결(2G)이면 받지 않음 → 예전처럼 사진을 고를 때 받음
+    //  - 관리자 설정에서 '영수증'을 때때 서버로 읽게 켜도 받음 (서버가 안 될 때 폰 판독기로 넘어가므로)
+    const COST_AI_WARM_WAIT_MS = 4000;          // 첫 화면 뒤 기다리는 시간
+    let costAiWarmState = '';                   // '' | 'wait' | 'run' | 'done'
+    function costAiCanWarm() {
+      if (costAi.failed || !costAiSupported() || typeof caches === 'undefined') return false;
+      const c = navigator.connection;
+      if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''))) return false;
+      try { return typeof navCanAny === 'function' ? navCanAny('menu-cost-') : (isLoggedIn && currentRole === 'office'); } catch (e) { return false; }
+    }
+    function costAiPhoneMod() { return import(COST_AI_MODULE); }
+    function costAiWarm() {
+      if (costAiWarmState || !costAiCanWarm()) return;
+      try { if (sessionStorage.getItem('rr_warm') === COST_AI_MODULE) { costAiWarmState = 'done'; return; } } catch (e) { }
+      costAiWarmState = 'wait';
+      const go = () => {
+        if (!costAiCanWarm()) { costAiWarmState = ''; return; }   // 그 사이 로그아웃했으면 그만
+        costAiWarmState = 'run';
+        costAiPhoneMod().then(m => m.warm && m.warm()).then(r => {
+          costAiWarmState = 'done';
+          if (r && r.ok) { try { sessionStorage.setItem('rr_warm', COST_AI_MODULE); } catch (e) { } }
+        }).catch(() => { costAiWarmState = ''; });              // 실패하면 다음 로그인 · 새로고침 때 다시
+      };
+      const later = () => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 10000 }) : go()), COST_AI_WARM_WAIT_MS);
+      if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
     }
     function costAiIdleLater() {
       clearTimeout(costAi.idle);

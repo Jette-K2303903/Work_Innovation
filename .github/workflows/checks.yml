@@ -34,3 +34,5 @@ jobs:
         run: node receipt-ai.test.js
       - name: 폰 영수증 판독기 규칙 점검 (글줄만)
         run: node receipt-rules.test.mjs
+      - name: 판독기 파일 미리 받기 점검
+        run: node receipt-warm.test.mjs
