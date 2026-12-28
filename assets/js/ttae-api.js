@@ -12,7 +12,7 @@
 (function () {
   const FN = () => String(typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : '').replace(/\/$/, '') + '/functions/v1/ttae-api/';
   const FEATS = [
-    { id: 'text', name: '글 읽기', icon: 'ph-text-aa', where: '서명관리 › 교육 요약의 \'때때 초안 받기\'에 써요. 끄면 그 버튼이 숨고 직접 적기만 돼요.' },
+    { id: 'text', name: '글 읽기', icon: 'ph-text-aa', where: '서명관리 › 서명부 출력의 교육 요약 \'때때 초안 받기\'에 써요. 끄면 눌러도 꺼져 있다고 알려 주고 직접 적기만 돼요.' },
     { id: 'receipt', name: '영수증', icon: 'ph-receipt', where: '비용 정산 › 영수증 사진을 폰 대신 때때 서버가 읽어요. 서버가 답하지 않으면 2분 동안은 폰 판독기로 읽어요. 끄면 지금처럼 폰에서 읽어요.' },
     { id: 'digit', name: '숫자', icon: 'ph-list-numbers', where: '아직 이 홈페이지에 숫자 칸을 읽는 화면이 없어요. 켜 두면 나중에 붙일 화면이 바로 쓸 수 있어요.' }
   ];
