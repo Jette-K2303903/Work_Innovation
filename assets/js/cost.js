@@ -186,7 +186,8 @@
     function costAiSupported() { return typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined' && typeof createImageBitmap === 'function'; }
     function costAiMod() {
       if (!costAiSupported()) return Promise.reject(new Error('unsupported'));
-      if (!costAi.mod) costAi.mod = Promise.resolve().then(() => import(COST_AI_MODULE)).catch(e => { costAi.mod = null; costAi.failed = true; throw e; });
+      // 관리자 설정 › API 관리에서 '영수증'을 켜면 때때 서버로 읽는 모듈(같은 모양, 안 되면 폰 판독기), 아니면 폰 판독기
+      if (!costAi.mod) costAi.mod = Promise.resolve().then(() => (window.ttaeApi ? window.ttaeApi.receiptReader(COST_AI_MODULE) : null)).then(m => m || import(COST_AI_MODULE)).catch(e => { costAi.mod = null; costAi.failed = true; throw e; });
       return costAi.mod;
     }
     function costAiOnState(m) {
