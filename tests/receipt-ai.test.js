@@ -138,6 +138,24 @@ const FIELDS = {
   w.eval(`switchCostTab('list')`); await wait(50);
   ok(fake.closed > c0, '다른 탭으로 가면 판독기 끔');
 
+  // 8) 홈페이지 접속 때 판독기 파일 미리 받기 (메모리에는 안 올림)
+  w.caches = {}; const warmCalls = { n: 0 };
+  w.costAiPhoneMod = () => Promise.resolve({ warm: async () => { warmCalls.n++; return { ok: true, got: 4 }; } });
+  w.eval(`costAi.failed = false; costAiWarmState = ''; sessionStorage.removeItem('rr_warm');`);
+  w.eval(`isLoggedIn=false; currentRole='field'; applyRoleState();`); await wait(300);
+  ok(warmCalls.n === 0 && w.eval('costAiWarmState') === '', '로그인 전에는 받지 않음');
+  w.eval(`isLoggedIn=true; currentRole='office'; applyRoleState();`);
+  ok(w.eval('costAiWarmState') === 'wait' && warmCalls.n === 0, '로그인하면 첫 화면 뒤로 미뤄 둠');
+  await wait(4600);                               // 첫 화면 뒤 4초 기다린 다음
+  ok(warmCalls.n === 1 && w.eval('costAiWarmState') === 'done' && w.sessionStorage.getItem('rr_warm') === w.eval('COST_AI_MODULE'), '한가할 때 한 번 받음');
+  w.eval(`applyRoleState(); costAiWarmState = ''; costAiWarm();`); await wait(400);
+  ok(warmCalls.n === 1, '같은 접속에서는 다시 받지 않음');
+  w.eval(`costAiWarmState = ''; sessionStorage.removeItem('rr_warm');`);
+  Object.defineProperty(w.navigator, 'connection', { value: { saveData: true }, configurable: true });
+  w.eval(`costAiWarm();`); await wait(400);
+  ok(warmCalls.n === 1 && w.eval('costAiWarmState') === '', '데이터 절약 모드면 받지 않음');
+  Object.defineProperty(w.navigator, 'connection', { value: undefined, configurable: true });
+
   ok(errs.length === 0, `화면 오류 0건${errs.length ? ' (' + errs.slice(0, 3).join(' / ') + ')' : ''}`);
   console.log(`\n영수증 자동 읽기 점검 실패 ${fail}건`);
   process.exit(fail ? 1 : 0);
