@@ -24,7 +24,9 @@ let mode = 'ok', calls = 0;
 globalThis.window = { ttaeApi: { call: async (route, blob, opt) => {
   calls++;
   if (route !== 'receipt/read' || !opt || opt.timeout !== 25000) throw new Error('bad call');
-  if (mode === 'ok') return { fields: { total: { value: 11000, status: 'ok' } }, sec: 7.1 };
+  if (mode === 'ok') return { fields: { total: { value: 11000, status: 'ok' }, vendor: { value: '예시가게', status: 'check', conf: 0.97 } }, sec: 7.1 };
+  if (mode === 'old') return { fields: { vendor: { value: '예시가게', status: 'check' } }, sec: 5 };
+  if (mode === 'weird') return { fields: { vendor: { value: '예시가게', status: 'check', conf: 7 } }, sec: 5 };
   if (mode === 'bad') throw Object.assign(new Error('사진을 열 수 없어요'), { status: 400, code: 'bad_image' });
   throw Object.assign(new Error('꺼짐'), { status: 503, code: 'api_off' });
 } } };
@@ -35,6 +37,12 @@ const file = { size: 100, type: 'image/jpeg' };
 ok((await m.prepare()).via === 'server', 'prepare 는 바로 끝남 (폰 판독기 안 켬)');
 let r = await m.read(file);
 ok(r.via === 'server' && r.fields.total.value === 11000 && r.sec === 7.1 && phone.reads === 0, '서버가 읽은 답을 그대로');
+ok(r.fields.vendor.conf === 0.97 && r.fields.vendor.value === '예시가게', '가게 이름 또렷함(conf)을 그대로 넘김');
+mode = 'old'; r = await m.read(file);
+ok(r.fields.vendor.conf === null, '옛 때때(conf 없음)는 null → 화면은 못 읽음 표시');
+mode = 'weird'; r = await m.read(file);
+ok(r.fields.vendor.conf === null, '0~1 밖 conf 는 null');
+mode = 'ok';
 
 mode = 'bad';
 let e = null; try { await m.read(file); } catch (x) { e = x; }
