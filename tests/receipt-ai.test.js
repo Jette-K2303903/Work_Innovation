@@ -37,6 +37,13 @@ const FIELDS = {
   const tag = id => { const t = $(id).closest('.rounded-xl').querySelector('.cost-ai-tag'); return t ? t.textContent : ''; };
   const pic = () => new w.File([Buffer.from('fake')], 'r.jpg', { type: 'image/jpeg' });
 
+  // 0) 영수증 탭을 바로 열어도 결제카드 목록이 채워짐 (카드를 불러온 뒤 다시 채움)
+  const cardOpts = () => [...$('costRcCard').options].map(o => o.value);
+  ok(cardOpts().includes('k1') && cardOpts().includes('k2') && cardOpts().includes('cash'), '영수증 탭 바로 열기: 결제카드 목록에 등록 카드가 있음');
+  w.eval(`document.getElementById('costRcCard').value = ''; costRcPendingCard = 'k2'; costRcRefreshOptions();`);
+  ok($('costRcCard').value === 'k2' && w.eval('costRcPendingCard') === '', '되살린 결제카드는 목록을 불러온 뒤 고름');
+  $('costRcCard').value = '';
+
   // 1) 빈 칸 채우기
   w.costAddFiles([pic()]);
   await wait(300);
