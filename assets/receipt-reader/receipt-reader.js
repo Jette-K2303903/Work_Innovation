@@ -2,6 +2,7 @@
 //  - 사진은 이 브라우저 안에서만 읽음. 서버로 보내는 코드 없음
 //  - 모델은 처음 한 번 받아 브라우저 저장소(Cache 'receipt-phone-1')에 두고 다시 씀
 //  - prepare(onState) : 판독기 켜기(여러 번 불러도 한 번) / read(file) : 한 장 읽기 / close() : 메모리 돌려주기
+//  - worker.js · ocr.js · rules.js 는 ttaettae-brain claude/receipt-phone-test 7e8316f 그대로 (2026-12-28 글자 사이가 벌어진 단말기 글씨 고침, 세 파일은 함께 바꿀 것)
 import { loadImage } from './ocr.js';
 import { rows } from './rules.js';
 let w = null, ready = null, job = null, listener = () => {};

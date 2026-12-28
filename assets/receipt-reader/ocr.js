@@ -74,15 +74,16 @@ export function boxesFrom(p, nw, nh, w, h) {
 
 export class Reader {
   constructor({ run, chars, chars2, side = 1600, minW = 320 }) { Object.assign(this, { run, chars, chars2, side, minW }); }
-  async boxes(im) {
-    const r = Math.min(this.side / Math.max(im.h, im.w), 1.6), [nh, nw] = [im.h, im.w].map(v => Math.max(32, Math.round(v * r / 32) * 32)), x = new Float32Array(3 * nh * nw);
+  /* narrow < 1: 가로를 좁힌 사진에서 자리를 찾는다. 글자 사이가 벌어진 단말기 글씨가 조각나지 않는다 */
+  async boxes(im, narrow = 1) {
+    const W = Math.round(im.w * narrow), r = Math.min(this.side / Math.max(im.h, W), 1.6), [nh, nw] = [im.h, W].map(v => Math.max(32, Math.round(v * r / 32) * 32)), x = new Float32Array(3 * nh * nw);
     toTensor(im, nw, nh, x, 0, nw, DET);
     return boxesFrom((await this.run('det', x, [1, 3, nh, nw])).data, nw, nh, im.w, im.h);
   }
-  async texts(crops, second = false, step = () => {}) {
+  async texts(crops, second = false, step = () => {}, slim = 1) {
     const chars = second ? this.chars2 : this.chars, res = Array(crops.length), order = crops.map((_, i) => i).sort((a, b) => crops[a].w / crops[a].h - crops[b].w / crops[b].h);
     for (let b = 0; b < order.length; b += 8) {
-      const idx = order.slice(b, b + 8), ws = idx.map(i => Math.max(1, Math.ceil(H * crops[i].w / crops[i].h))), W = Math.max(this.minW, ...ws), x = new Float32Array(idx.length * 3 * H * W);
+      const idx = order.slice(b, b + 8), ws = idx.map(i => Math.max(1, Math.ceil(H * crops[i].w * slim / crops[i].h))), W = Math.max(this.minW, ...ws), x = new Float32Array(idx.length * 3 * H * W);
       idx.forEach((i, k) => toTensor(crops[i], ws[k], H, x, k * 3 * H * W, W, REC));
       const { data, dims: [, T, C] } = await this.run(second ? 'rec_num' : 'rec_ko', x, [idx.length, 3, H, W]);
       idx.forEach((i, k) => {
@@ -108,12 +109,14 @@ export class Reader {
     if (!best) return [im, qs, 0];
     im = turn(im, best); return [im, await this.boxes(im), best * 90];
   }
-  async read(im, step = () => {}) {
+  /* turned: 앞서 읽어 방향을 아는 사진이면 그 각도 */
+  async read(im, step = () => {}, narrow = 1, turned) {
     const t0 = performance.now(); step('글자 자리를 찾고 있어요', .1);
-    let qs = await this.boxes(im), turned; step('방향을 보고 있어요', .3); [im, qs, turned] = await this.upright(im, qs);
-    const crops = qs.map(q => warp(im, q)), res = await this.texts(crops, false, f => step('글자를 읽고 있어요', .4 + f * .45));
+    if (turned) im = turn(im, turned / 90);
+    let qs = await this.boxes(im, narrow); if (turned === undefined) { step('방향을 보고 있어요', .3); [im, qs, turned] = await this.upright(im, qs); }
+    const slim = narrow < 1 ? .75 : 1, crops = qs.map(q => warp(im, q)), res = await this.texts(crops, false, f => step('글자를 읽고 있어요', .4 + f * .45), slim);      // 넓은 글씨는 읽을 때도 조금 좁혀야 쉼표를 쌍점으로 잘못 읽지 않는다
     const lines = qs.map((q, i) => ({ q, text: res[i][0], conf: Math.round(res[i][1] * 1e3) / 1e3 })), again = lines.flatMap((l, i) => NUM.test(l.text) ? [i] : []);
-    step('숫자를 한 번 더 읽고 있어요', .9); (await this.texts(again.map(i => crops[i]), true)).forEach((r, k) => { lines[again[k]].alt = r[0]; });
+    step('숫자를 한 번 더 읽고 있어요', .9); (await this.texts(again.map(i => crops[i]), true, undefined, slim)).forEach((r, k) => { lines[again[k]].alt = r[0]; });
     return { lines, turned, size: [im.h, im.w], sec: Math.round((performance.now() - t0) / 100) / 10 };
   }
 }
