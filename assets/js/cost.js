@@ -174,12 +174,15 @@
     //  - 판독기를 켤 수 없거나, 시간 안에 결과가 없으면 직접 입력 안내 (입력은 언제든 가능)
     //  - 폰 메모리를 많이 써서(최대 약 770MB) 읽기 전에 적던 내용을 이 기기에 잠시 보관, 화면이 새로 열리면 되살림
     //  - 다른 탭으로 가거나 3분 동안 안 쓰면 판독기를 꺼서 메모리를 돌려줌
-    const COST_AI_MODULE = '/assets/receipt-reader/receipt-reader.js';
+    const COST_AI_MODULE = '/assets/receipt-reader/receipt-reader.js?v=ccbea6b9';   // ?v= 는 파일 내용 표시, 바뀌면 새로 받게
     const COST_AI_PREPARE_MS = 60000;          // 판독기 켜기(처음 받기 포함) 기다리는 한도
     const COST_AI_READ_MS = 30000;             // 사진 한 장 읽기 한도
     const COST_AI_IDLE_MS = 180000;            // 안 쓰면 끄기
+    // 가게 이름: 못 찾았거나 또렷함(conf)이 이 값보다 낮으면 칸을 채우지 않고 '때때가 읽지 못했어요.'만 보여 줌
+    //  (노트북 판독기 기준 0.85. 폰 판독기 점수는 따로 재서 맞출 값 → receipt_ai_log 의 ai.vendor_conf 로 확인)
+    const COST_AI_VENDOR_MIN = 0.85;
     const COST_AI_FIELDS = { date: 'costRcDate', vendor: 'costRcVendor', total: 'costRcTotal' };
-    const costAi = { mod: null, failed: false, preloaded: false, gen: 0, busy: false, queue: [], filled: {}, touched: {}, extra: null, idle: null, waiting: false, proposed: {}, formId: '', threads: 0, logOff: false };
+    const costAi = { mod: null, failed: false, preloaded: false, gen: 0, busy: false, queue: [], filled: {}, touched: {}, extra: null, idle: null, waiting: false, proposed: {}, vendorMeta: null, formId: '', threads: 0, logOff: false };
     function costAiSupported() { return typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined' && typeof createImageBitmap === 'function'; }
     function costAiMod() {
       if (!costAiSupported()) return Promise.reject(new Error('unsupported'));
@@ -229,13 +232,28 @@
       if (on && !tag) { tag = document.createElement('span'); tag.className = 'cost-ai-tag text-[11px] font-bold text-[#B25000] bg-orange-50 px-1.5 py-0.5 rounded-md flex-shrink-0'; box.appendChild(tag); }
       if (tag) { if (on) { tag.textContent = check ? '확인 필요' : '자동'; tag.title = why || ''; } else tag.remove(); }
     }
+    // 가게 이름을 못 읽었을 때 칸 안에 보이는 안내 (화면에만, 저장되지 않음). 직원이 적으면 사라짐
+    function costAiVendorNote(on) {
+      const inp = document.getElementById('costRcVendor'); if (!inp) return;
+      const box = inp.closest('.rounded-xl') || inp;
+      let tag = box.querySelector('.cost-ai-unread');
+      if (on && !tag) { tag = document.createElement('span'); tag.className = 'cost-ai-unread text-[11px] font-semibold text-gray-500 bg-gray-200/70 px-1.5 py-0.5 rounded-md flex-shrink-0'; tag.textContent = '때때가 읽지 못했어요.'; box.appendChild(tag); }
+      if (!on && tag) tag.remove();
+    }
+    // 가게 이름 판독값이 믿을 만한지: 값이 있고 또렷함이 기준 이상일 때만
+    function costAiVendorSure(f) {
+      const x = f && f.vendor, conf = x && typeof x.conf === 'number' ? x.conf : null;
+      return { sure: !!costAiGet(f, 'vendor') && conf != null && conf >= COST_AI_VENDOR_MIN, conf };
+    }
     function costAiTouched(id) {
       costAi.touched[id] = true;
       if (costAi.filled[id]) { delete costAi.filled[id]; costAiMark(id, false); }
+      if (id === 'costRcVendor') costAiVendorNote(false);
     }
     function costAiReset() {
-      costAi.gen++; costAi.queue = []; costAi.filled = {}; costAi.touched = {}; costAi.extra = null; costAi.waiting = false; costAi.proposed = {}; costAi.formId = '';
+      costAi.gen++; costAi.queue = []; costAi.filled = {}; costAi.touched = {}; costAi.extra = null; costAi.waiting = false; costAi.proposed = {}; costAi.vendorMeta = null; costAi.formId = '';
       Object.values(COST_AI_FIELDS).forEach(id => costAiMark(id, false));
+      costAiVendorNote(false);
       costAiStatus(null); costAiRenderExtra(); costAiDraftClear();
     }
     // 판독기 결과 fields: { date, total, tax, biz, appr, vendor } 각각 { value, status: ok|check|none, why }
@@ -269,10 +287,12 @@
         const v = costAiDate(date.value);
         if (v) { document.getElementById('costRcDate').value = v; costAi.filled.costRcDate = true; costAiMark('costRcDate', true, date.check, date.why); filled.push('거래일자'); }
       }
-      if (vendor && costAiEmpty('costRcVendor')) {
+      const vs = costAiVendorSure(f);
+      if (!costAi.vendorMeta || (vs.sure && !costAi.vendorMeta.shown)) costAi.vendorMeta = { conf: vs.conf, shown: vs.sure };
+      if (vs.sure && costAiEmpty('costRcVendor')) {
         const v = String(vendor.value).replace(/\s+/g, ' ').trim().slice(0, 40);
-        if (v) { document.getElementById('costRcVendor').value = v; costAi.filled.costRcVendor = true; costAiMark('costRcVendor', true, vendor.check, vendor.why); filled.push('거래처명'); }
-      }
+        if (v) { document.getElementById('costRcVendor').value = v; costAi.filled.costRcVendor = true; costAiVendorNote(false); costAiMark('costRcVendor', true, vendor.check, vendor.why); filled.push('거래처명'); }
+      } else if (!vs.sure && costAiEmpty('costRcVendor')) costAiVendorNote(true);   // 칸은 비워 두고 안내만
       if (total && costAiEmpty('costRcTotal')) {
         const v = costAiMoney(total.value);
         if (v) { document.getElementById('costRcTotal').value = v.toLocaleString('ko-KR'); costRcCalc(); costAi.filled.costRcTotal = true; costAiMark('costRcTotal', true, total.check, total.why); filled.push('합계금액'); }
@@ -365,6 +385,7 @@
       const f = res && res.fields, st = {}, ai = {};
       if (f) for (const k of ['date', 'total', 'tax', 'biz', 'appr', 'vendor']) st[k] = f[k] && f[k].status || 'none';
       if (f) for (const k of ['date', 'total', 'vendor']) { const x = costAiGet(f, k); if (x) ai[k] = x.value; }     // 저장 칸이 있는 세 칸만 값을 남김
+      if (f) { const vs = costAiVendorSure(f); ai.vendor_conf = vs.conf; ai.vendor_shown = vs.sure; }   // 가게 이름 기준값을 맞추는 데 씀
       costAiLog({ kind: err ? 'fail' : 'read', read_sec: sec, status: f ? st : null, ai: f ? ai : null, error: err || null });
     }
     // 저장할 때: 판독값과 저장값 비교 (판독기가 값을 낸 칸만)
@@ -372,7 +393,8 @@
       const p = costAi.proposed; if (!p || !Object.keys(p).length) return;
       const saved = { date: rec.date, vendor: rec.vendor, total: rec.total }, changed = {};
       for (const k of Object.keys(p)) if (String(p[k]) !== String(saved[k])) changed[k] = { ai: p[k], saved: saved[k] };
-      costAiLog({ kind: 'save', receipt_id: rec.id, ai: p, saved, changed, changed_count: Object.keys(changed).length });
+      const m = costAi.vendorMeta || {};
+      costAiLog({ kind: 'save', receipt_id: rec.id, ai: { ...p, vendor_conf: m.conf ?? null, vendor_shown: !!m.shown }, saved, changed, changed_count: Object.keys(changed).length });
     }
     // 적던 내용 잠시 보관 (이 기기 IndexedDB, 30분). 저장 · 초기화하면 지움
     const COST_AI_DRAFT_MIN = 30;
