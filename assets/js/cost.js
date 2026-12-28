@@ -342,14 +342,14 @@
       costAi.busy = true; costAi.waiting = true; clearTimeout(costAi.idle);
       if (!costAi.formId) costAi.formId = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       let t0 = 0;
-      costAiStatus('busy', '영수증을 읽는 중이에요. 그동안 직접 입력해도 돼요.');
+      costAiStatus('busy', '영수증을 읽는 중이에요.');
       let mod = null;
       try {
         await costAiDraftSave();                                  // 읽다가 화면이 새로 열려도 적던 내용이 남게
         mod = await costAiMod();
         await costAiLimit(costAiPrepare(), COST_AI_PREPARE_MS);
         if (job.gen !== costAi.gen) return;
-        costAiStatus('busy', '영수증을 읽는 중이에요. 그동안 직접 입력해도 돼요.');
+        costAiStatus('busy', '영수증을 읽는 중이에요.');
         t0 = performance.now();
         const res = await costAiLimit(mod.read(job.file), COST_AI_READ_MS);
         costAiLogRead(res, res && typeof res.sec === 'number' ? res.sec : Math.round((performance.now() - t0) / 100) / 10);
@@ -428,6 +428,7 @@
       const set = (id, x) => { if (x) document.getElementById(id).value = x; };
       set('costRcDate', d.date); set('costRcVendor', d.vendor); set('costRcTotal', d.total); set('costRcMemo', d.memo);
       if (d.card && [...document.getElementById('costRcCard').options].some(o => o.value === d.card)) document.getElementById('costRcCard').value = d.card;
+      else if (d.card) costRcPendingCard = d.card;                // 결제카드 목록을 아직 못 불러왔으면, 불러온 뒤 고름
       if (d.acc && costItems.some(a => a.id === d.acc)) costRcAccPick(d.acc);
       costRcCalc();
       ['costRcDate', 'costRcVendor', 'costRcTotal'].forEach(id => { if (document.getElementById(id).value && id !== 'costRcDate') costAi.touched[id] = true; });
@@ -505,6 +506,7 @@
       document.getElementById('costRcVat').textContent = costFmt(total - supply);
     }
     // 결제카드 / 비용 계정 선택지 (비용 계정은 예산 업로드 순서 그대로)
+    let costRcPendingCard = '';     // 되살린 결제카드 (목록을 불러오기 전이면 잠시 보관)
     function costRcRefreshOptions() {
       const cardSel = document.getElementById('costRcCard');
       const cv = cardSel.value, av = document.getElementById('costRcAccount').value;
@@ -512,6 +514,8 @@
         costCards.map(c => `<option value="${c.id}">${svEsc(c.name)} (•••• ${svEsc(c.last4)})</option>`).join('') +
         `<option value="cash">현금 / 기타</option>`;
       if ([...cardSel.options].some(o => o.value === cv)) cardSel.value = cv;
+      if (!cardSel.value && costRcPendingCard && [...cardSel.options].some(o => o.value === costRcPendingCard)) cardSel.value = costRcPendingCard;
+      if (costCards.length) costRcPendingCard = '';
       // 계정은 검색 입력 방식 (선택값은 숨은 입력칸 costRcAccount 에 계정 id 로 저장)
       if (av && !costItems.some(a => a.id === av)) costRcAccClear();
     }
@@ -728,6 +732,7 @@
       costRenderList();
       const [okB] = await Promise.all([costBudgetLoad(), costReceiptsLoad(), typeof pmLoadAll === 'function' ? pmLoadAll() : null]);   // 물품 구매 기록 (정산 카드의 '구매 기록' 칩)
       costRenderHome(); costRenderList();
+      costRcRefreshOptions();     // 영수증 탭을 먼저 열었으면 결제카드 목록이 비어 있음 → 카드를 불러온 뒤 다시 채움 (고른 값은 그대로)
       if (!okB) showToastNotification('예산 불러오기 실패', costBudgetState.message, 'warning');
     }
     async function costToggleExclude(id) {

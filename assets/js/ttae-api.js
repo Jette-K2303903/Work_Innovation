@@ -22,7 +22,7 @@
     network: '때때에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.', engine_timeout: '때때가 너무 오래 걸렸어요.',
     not_ready: 'API 관리 서버가 아직 준비되지 않았어요. 관리자에게 알려 주세요.', setup: 'API 관리 설정 표가 아직 없어요. 관리자에게 알려 주세요.',
     invalid_key: '때때가 이 키를 모른대요. 키를 다시 확인해 주세요.', key_not_allowed: '이 키로는 쓸 수 없는 기능이래요. 때때에서 키의 기능을 확인해 주세요.',
-    api_off: '때때 쪽에서 이 기능이 꺼져 있어요.', web_only: '웹페이지용 키예요. 때때에서 서버(프로그램)용 키를 받아 주세요.', consent_required: '동의를 철회한 키예요. 때때 신청 화면에서 다시 동의해 주세요.',
+    api_off: '때때 쪽에서 이 기능이 꺼져 있어요.', origin_not_allowed: '이 키에 연결된 주소가 아니에요.', origin_waiting: '관리자 승인을 기다려요.', consent_required: '동의를 철회한 키예요. 때때 신청 화면에서 다시 동의해 주세요.',
     server_not_ready: '때때 노트북이 꺼져 있어요.', busy: '때때가 바빠요. 잠시 뒤 다시 해 주세요.'
   };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,7 +73,7 @@
   async function receiptReader(phonePath) {
     if (!(await on('receipt'))) return null;
     try {
-      const m = await import('/assets/receipt-reader/server-reader.js?v=3b6ff0e3');
+      const m = await import('/assets/receipt-reader/server-reader.js?v=a47e449b');
       m.setPhone(phonePath);
       return m;
     } catch (e) { return null; }
@@ -128,7 +128,7 @@
             <input id="ttaeApiKeyIn" type="password" autocomplete="off" spellcheck="false" placeholder="ak_ 로 시작하는 키 붙여넣기" class="flex-1 min-w-0 px-3 py-2.5 bg-gray-100 rounded-xl text-[14px] border border-gray-200 font-mono" onkeydown="if(event.key==='Enter')ttaeApi._saveKey()">
             <button type="button" onclick="ttaeApi._saveKey()" ${dis} class="ios-btn-tap px-3.5 py-2.5 rounded-xl bg-[#007AFF] text-white text-[13px] font-bold flex-none">${s.key_set ? '바꾸기' : '저장'}</button>
           </div>
-          <div class="text-[11px] text-gray-500 leading-snug">키는 서버 금고에만 저장되고 다시 볼 수 없어요. 때때에서 사용 위치를 '서버(프로그램)'로 받은 키를 넣어 주세요.
+          <div class="text-[11px] text-gray-500 leading-snug">키는 서버 금고에만 저장되고 다시 볼 수 없어요. 때때 소개 홈페이지에서 받은 키를 넣어 주세요.
             ${s.key_set ? `<button type="button" onclick="ttaeApi._clearKey()" ${dis} class="ml-1 font-bold ${UI.clearAsk ? 'text-red-600' : 'text-gray-500'} underline">${UI.clearAsk ? '정말 지울까요? 한 번 더 누르면 지워요' : '키 지우기'}</button>` : ''}</div>
         </div>
         <div class="space-y-2 mt-4">

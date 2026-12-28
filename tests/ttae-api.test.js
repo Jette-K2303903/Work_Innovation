@@ -26,7 +26,7 @@ const ok = (cond, name) => { console.log(`${cond ? '✓' : '✗'} ${name}`); if 
       if (body.features) srv.features = { ...srv.features, ...body.features };
       return res(200, view());
     }
-    if (m[1] === 'admin/test') { srv.last_test = { at: '2026-12-28T05:01:00Z', results: { text: { ok: true, status: 405 }, receipt: { ok: false, status: 403, error: 'key_not_allowed', message: 'x' }, digit: { ok: null } } }; return res(200, { ...view(), test: srv.last_test }); }
+    if (m[1] === 'admin/test') { srv.last_test = { at: '2026-12-28T05:01:00Z', results: { text: { ok: true, status: 405 }, receipt: { ok: false, status: 403, error: 'key_not_allowed', message: 'x' }, digit: { ok: false, status: 403, error: 'origin_not_allowed', message: 'y' } } }; return res(200, { ...view(), test: srv.last_test }); }
     return res(404, { error: 'not_found', message: '없는 주소' });
   };
   w.eval(`supabaseClient.auth.getSession = async () => ({ data: { session: { access_token: 'tok.en.x' } }, error: null })`);
@@ -62,6 +62,7 @@ const ok = (cond, name) => { console.log(`${cond ? '✓' : '✗'} ${name}`); if 
   // 연결 확인
   w.ttaeApi._test(); await wait(150);
   ok(txt().includes('연결됨') && txt().includes('이 키로는 쓸 수 없는 기능') && txt().includes('연결되지 않은 기능이 있어요'), '연결 확인 결과 기능마다 표시');
+  ok(txt().includes('이 키에 연결된 주소가 아니에요') && !txt().includes('웹페이지용') && !txt().includes('서버(프로그램)'), '주소 오류 안내 · 웹페이지용 키 안내 없음 (때때 v1.26.12.089)');
 
   // 다른 화면이 쓰는 on()
   ok(await w.ttaeApi.status(true) && await w.ttaeApi.on('text') === true && await w.ttaeApi.on('receipt') === false, 'on(): 켠 기능만 true');

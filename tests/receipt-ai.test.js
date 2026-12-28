@@ -37,6 +37,13 @@ const FIELDS = {
   const tag = id => { const t = $(id).closest('.rounded-xl').querySelector('.cost-ai-tag'); return t ? t.textContent : ''; };
   const pic = () => new w.File([Buffer.from('fake')], 'r.jpg', { type: 'image/jpeg' });
 
+  // 0) 영수증 탭을 바로 열어도 결제카드 목록이 채워짐 (카드를 불러온 뒤 다시 채움)
+  const cardOpts = () => [...$('costRcCard').options].map(o => o.value);
+  ok(cardOpts().includes('k1') && cardOpts().includes('k2') && cardOpts().includes('cash'), '영수증 탭 바로 열기: 결제카드 목록에 등록 카드가 있음');
+  w.eval(`document.getElementById('costRcCard').value = ''; costRcPendingCard = 'k2'; costRcRefreshOptions();`);
+  ok($('costRcCard').value === 'k2' && w.eval('costRcPendingCard') === '', '되살린 결제카드는 목록을 불러온 뒤 고름');
+  $('costRcCard').value = '';
+
   // 1) 빈 칸 채우기
   w.costAddFiles([pic()]);
   await wait(300);
@@ -106,7 +113,9 @@ const FIELDS = {
   // 5) 시간 안에 결과가 없으면 직접 입력 안내 + 판독기 끄기
   fake.mode = 'hang';
   w.costAddFiles([pic()]);
-  await wait(500);
+  await wait(60);
+  ok($('costAiStatus').textContent.trim() === '영수증을 읽는 중이에요.', "읽는 동안 안내는 '영수증을 읽는 중이에요.'만");
+  await wait(440);
   ok(/오래 걸려/.test($('costAiStatus').textContent) && !$('costRcTotal').value, '시간 초과: 직접 입력 안내, 칸은 비움');
   ok(fake.closed >= 1, '시간 초과: 판독기 끔(메모리 돌려줌)');
   ok(logs.some(l => l.kind === 'fail' && l.error === 'read-timeout'), '사용 기록: 시간 초과');
