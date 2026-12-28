@@ -640,6 +640,7 @@
       });
       hideBusy();
       if (!res.ok) return;
+      await costSignPhotos([rec]);
       costReceipts.unshift(rec);
       costAiLogSave(rec);
       costRcReset(false);
@@ -662,6 +663,48 @@
         card_id: r.cardId || null, card_label: r.cardLabel || null, account_name: r.accountName || null,
         photos: r.photos.map(ph => ({ path: ph.path, thumb_path: ph.thumbPath, url: ph.dataUrl, thumb_url: ph.thumb, name: ph.name || '' })) };
     }
+    // ===== 영수증 사진 : 기한 있는 링크 =====
+    // 저장소(expense-receipts)를 비공개로 바꿔도 사진이 보이도록, 화면에는 저장된 공개 주소 대신 로그인 상태로 만든 '기한 있는 링크'를 씁니다.
+    // 링크를 못 만들면(옛 공개 저장소 · 통신 오류) 저장된 주소를 그대로 씁니다. DB 에는 지금처럼 경로(path)와 주소를 저장합니다.
+    const COST_SIGN_SEC = 6 * 3600;                // 화면용 링크 유효 시간 (6시간 · 30분 남으면 새로 만듦)
+    const COST_SIGN_XLSX_SEC = 7 * 86400;          // 사진 링크 방식 엑셀용 (7일)
+    const costSigned = new Map();                  // 경로 → { url, until }
+    async function costSignPaths(paths, sec) {
+      const out = new Map(), uniq = [...new Set(paths.filter(Boolean))];
+      if (!supabaseClient || !uniq.length) return out;
+      for (let i = 0; i < uniq.length; i += 200) {
+        try {
+          const { data, error } = await supabaseClient.storage.from(COST_RECEIPT_BUCKET).createSignedUrls(uniq.slice(i, i + 200), sec);
+          if (error) throw error;
+          (data || []).forEach(x => { const u = x && (x.signedUrl || x.signedURL); if (u && !x.error && x.path) out.set(x.path, u); });
+        } catch (e) { console.warn('[비용관리] 영수증 사진 링크 만들기 실패 (저장된 주소 사용)', e); break; }
+      }
+      return out;
+    }
+    async function costSignPhotos(recs) {
+      const now = Date.now(), need = [];
+      (recs || []).forEach(r => (r.photos || []).forEach(ph => [ph.path, ph.thumbPath].forEach(p => {
+        if (!p) return;
+        const s = costSigned.get(p);
+        if (!s || s.until - now < 30 * 60000) need.push(p);
+      })));
+      if (need.length) {
+        const got = await costSignPaths(need, COST_SIGN_SEC), until = now + COST_SIGN_SEC * 1000;
+        got.forEach((url, p) => costSigned.set(p, { url, until }));
+      }
+      (recs || []).forEach(r => (r.photos || []).forEach(ph => {
+        const a = ph.path && costSigned.get(ph.path), b = ph.thumbPath && costSigned.get(ph.thumbPath);
+        if (a) ph.dataUrl = a.url;
+        if (b) ph.thumb = b.url; else if (a) ph.thumb = a.url;
+      }));
+    }
+    // 목록의 사진을 누르면 : 링크 기한을 확인하고 크게 보기
+    async function costOpenReceiptPhoto(id, i) {
+      const r = costReceipts.find(x => x.id === id) || costTrash.find(x => x.id === id);
+      if (!r) return;
+      await costSignPhotos([r]);
+      openPhotoViewer(i, r.photos);
+    }
     async function costReceiptsLoad() {
       costReceiptsState = { status: 'loading', message: '' };
       if (!supabaseClient) { costReceipts = []; costReceiptsState = { status: 'error', message: 'Supabase가 설정되지 않았습니다.' }; return false; }
@@ -672,6 +715,7 @@
         const all = (data || []).map(costReceiptRowToRec), lim = Date.now() - COST_TRASH_DAYS * 86400000;
         costReceipts = all.filter(r => !r.deletedAt);
         costTrash = all.filter(r => r.deletedAt && new Date(r.deletedAt).getTime() > lim).sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
+        await costSignPhotos([...costReceipts, ...costTrash]);            // 사진은 기한 있는 링크로 (실패하면 저장된 주소)
         costReceiptsState = { status: 'ok', message: '' };
         return true;
       } catch (e) {
@@ -718,7 +762,7 @@
           head = `<div class="flex items-center space-x-1.5 px-1 pt-1"><i class="ph-bold ph-calendar-blank text-[#AF52DE] text-sm"></i><span class="text-[14px] font-bold text-gray-900 font-mono">${String(y).slice(2)}.${String(m).padStart(2, '0')}.${String(d).padStart(2, '0')} (${WEEK[new Date(y, m - 1, d).getDay()]})</span></div>`;
         }
         const { supply, vat } = costRcAmounts(r);
-        const thumbs = r.photos.map((ph, i) => `<div onclick="openPhotoViewer(${i}, costReceipts.find(x=>x.id==='${r.id}').photos)" class="cubic-thumb w-12 flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden border border-gray-200/90 cursor-pointer ios-card-tap"><img src="${ph.thumb || ph.dataUrl}" loading="lazy" alt="영수증 ${i + 1}" class="w-full h-full object-cover"></div>`).join('');
+        const thumbs = r.photos.map((ph, i) => `<div onclick="costOpenReceiptPhoto('${r.id}', ${i})" class="cubic-thumb w-12 flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden border border-gray-200/90 cursor-pointer ios-card-tap"><img src="${ph.thumb || ph.dataUrl}" loading="lazy" alt="영수증 ${i + 1}" class="w-full h-full object-cover"></div>`).join('');
         return head + `
           <div class="bg-white rounded-[22px] border ${r.excluded ? 'border-gray-300 border-dashed' : 'border-gray-200/80'} ios-card-shadow p-4 ${r.excluded ? 'opacity-70' : ''}">
             <div class="flex items-start gap-3">
@@ -1081,7 +1125,8 @@
     function costDlOnAccount(v) { document.getElementById('costDlAccountBtn').disabled = !v; }
     // 열: A 거래일자 · B 거래처 · C 단가 · D 공급가액 · E 부가세 · F 금액 · G 비고(=거래처, 영수증 사진 하이퍼링크) · H 결제카드 · I 계정명
     // 영수증 사진이 2장 이상이면 J, K열에 사진2·사진3 링크를 추가합니다.
-    function costBuildExcelLinks(list, fileTag) {
+    // 사진 링크는 7일 동안만 열리는 기한 있는 링크입니다. (저장소를 비공개로 바꿔도 받은 사람이 7일 동안은 열 수 있음)
+    async function costBuildExcelLinks(list, fileTag) {
       if (typeof XLSX === 'undefined') { showToastNotification('다운로드 불가', '엑셀 라이브러리를 불러오지 못했습니다.', 'warning'); return; }
       if (list.length === 0) { showToastNotification('다운로드할 내역 없음', '해당하는 정산 내역이 없습니다.', 'info'); return; }
       const sorted = list.map((r, i) => ({ r, i })).sort((a, b) => a.r.date.localeCompare(b.r.date) || a.i - b.i).map(x => x.r);
@@ -1101,12 +1146,14 @@
       aoa.push([]);
       aoa.push(['합계', '', '', '', '', '', sm(r => costRcAmounts(r).supply), sm(r => costRcAmounts(r).vat), sm(r => r.total)]);
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      const link = (cell, url) => { if (ws[cell] && /^https?:\/\//.test(url || '')) ws[cell].l = { Target: url, Tooltip: '영수증 사진 열기' }; };
+      const long = await costSignPaths(sorted.flatMap(r => r.photos.map(ph => ph.path)), COST_SIGN_XLSX_SEC);
+      const urlOf = (ph) => (ph.path && long.get(ph.path)) || ph.dataUrl;
+      const link = (cell, url) => { if (ws[cell] && /^https?:\/\//.test(url || '')) ws[cell].l = { Target: url, Tooltip: long.size ? '영수증 사진 열기 (7일 동안)' : '영수증 사진 열기' }; };
       sorted.forEach((r, idx) => {
         const row = idx + 5;
         ['F', 'G', 'H', 'I'].forEach(col => { if (ws[col + row]) ws[col + row].z = '#,##0'; });
-        if (r.photos[0]) { if (ws['J' + row] && !ws['J' + row].v) ws['J' + row].v = `${r.vendor || ''} 영수증`.trim(); link('J' + row, r.photos[0].dataUrl); }
-        for (let k = 1; k < maxPhotos; k++) if (r.photos[k]) link(XLSX.utils.encode_col(pc + k - 1) + row, r.photos[k].dataUrl);
+        if (r.photos[0]) { if (ws['J' + row] && !ws['J' + row].v) ws['J' + row].v = `${r.vendor || ''} 영수증`.trim(); link('J' + row, urlOf(r.photos[0])); }
+        for (let k = 1; k < maxPhotos; k++) if (r.photos[k]) link(XLSX.utils.encode_col(pc + k - 1) + row, urlOf(r.photos[k]));
       });
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }, { s: { r: sorted.length + 5, c: 0 }, e: { r: sorted.length + 5, c: 5 } }];
       ws['!rows'] = []; ws['!rows'][sorted.length + 4] = { hidden: true, hpt: 1 };
@@ -1117,7 +1164,7 @@
       const fileName = costDlFileName(list, arguments[2], arguments[3]);
       XLSX.writeFile(wb, fileName);
       closeCostDlModal();
-      showModal('다운로드 완료', `'${fileName}' 파일이 정상 생성되어 다운로드되었습니다.`);
+      showModal('다운로드 완료', `'${fileName}' 파일이 정상 생성되어 다운로드되었습니다.` + (long.size ? ' 사진 링크는 7일 동안 열립니다.' : ''));
     }
     // ===== 영수증별 시트에 사진이 들어간 엑셀 (ExcelJS) =====
     function costLoadScript(src) {
@@ -1129,10 +1176,18 @@
         document.head.appendChild(el);
       });
     }
-    async function costFetchImage(url) {
-      const r = await fetch(url);
-      if (!r.ok) throw new Error('영수증 사진을 불러오지 못했습니다. (' + r.status + ')');
-      const buf = await r.arrayBuffer();
+    // 영수증 사진 받기 : 로그인 상태로 저장소에서 바로 받음 (비공개 저장소도 됨) → 안 되면 주소로 받기
+    async function costFetchImage(j) {
+      let blob = null;
+      if (j.path && supabaseClient) {
+        try { const { data, error } = await supabaseClient.storage.from(COST_RECEIPT_BUCKET).download(j.path); if (!error && data) blob = data; } catch (e) { /* 주소로 다시 시도 */ }
+      }
+      if (!blob) {
+        const r = await fetch(j.url);
+        if (!r.ok) throw new Error('영수증 사진을 불러오지 못했습니다. (' + r.status + ')');
+        blob = await r.blob();
+      }
+      const buf = await blob.arrayBuffer();
       let w = 0, h = 0;
       try { const bm = await createImageBitmap(new Blob([buf])); w = bm.width; h = bm.height; if (bm.close) bm.close(); } catch (e) { w = 800; h = 1100; }
       return { buf, w, h };
@@ -1208,9 +1263,9 @@
         // 사진 내려받기 (동시에 6장씩)
         const imgs = sorted.map(() => []);
         const jobs = [];
-        sorted.forEach((r, i) => r.photos.forEach((ph, k) => jobs.push({ i, k, url: ph.dataUrl })));
+        sorted.forEach((r, i) => r.photos.forEach((ph, k) => jobs.push({ i, k, path: ph.path, url: ph.dataUrl })));
         for (let n = 0; n < jobs.length; n += 6) {
-          await Promise.all(jobs.slice(n, n + 6).map(async j => { imgs[j.i][j.k] = await costFetchImage(j.url); }));
+          await Promise.all(jobs.slice(n, n + 6).map(async j => { imgs[j.i][j.k] = await costFetchImage(j); }));
         }
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet('비용 정산', { views: [{ showGridLines: false }] });          // 눈금선 없음
