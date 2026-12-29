@@ -986,3 +986,11 @@
   .pm-auto-x { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pm-sw, .pm-sw > span, .pm-edit-wrap, .pm-lbl, .pm-row { transition: none; } }
+
+/* 안전관리 › 기사 관리 › 기사님 공유 주소 줄 : 좁은 화면(휴대폰)에서는 버튼을 글 아래 줄로 내림
+   (버튼 다섯 개가 한 줄을 다 차지해 안내 글이 한 글자씩 세로로 쌓이던 문제) · 넓은 화면은 그대로 */
+@media (max-width: 640px) {
+  .sf-url-row { flex-wrap: wrap; row-gap: 10px; }
+  .sf-url-row > .flex-1 { flex: 1 1 calc(100% - 44px); }
+  .sf-url-row > button { flex: 1 1 auto; justify-content: center; }
+}

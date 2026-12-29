@@ -83,7 +83,7 @@
   <!-- Supabase JS Client CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <!-- 화면 모양 코드는 assets/css 로 나눔 (?v= 는 파일 내용 표시, 바뀌면 새로 받게) -->
-  <link rel="stylesheet" href="/assets/css/office.css?v=4462750a">
+  <link rel="stylesheet" href="/assets/css/office.css?v=e4833a04">
 <link id="mIosStyle" rel="stylesheet" href="/assets/css/mobile-ios.css?v=a880f89e">
 <link rel="preload" href="/assets/js/pallet.js?v=34fbb27a" as="script">
 <link rel="preload" href="/assets/js/contacts.js?v=b4613b17" as="script">
@@ -867,7 +867,7 @@
       <!-- 기사 관리 : 기사용 페이지 주소 · 기사 목록 · 기사 화면(관리자 보기) · 올린 사진 -->
       <div id="sfDriverPane" class="hidden space-y-3">
         <section class="bg-white rounded-[22px] border border-gray-200/80 ios-card-shadow p-4">
-          <div class="flex items-center gap-2 min-w-0">
+          <div class="sf-url-row flex items-center gap-2 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-green-50 text-[#34C759] flex items-center justify-center flex-none"><i class="ph-bold ph-link text-lg"></i></div>
             <div class="flex-1 min-w-0">
               <p class="text-[12px] font-bold text-gray-500">기사님 공유 주소 (월임 차량 기사 · 이름 검색 → 차량번호 뒤 4자리 → 사진 업로드) · 설정 = 업로드 가능 시간 · 기사 공지(안전)</p>
@@ -2522,7 +2522,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.089</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.090</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -6632,7 +6632,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.089';
+    const APP_VER = 'v2.26.12.090';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6783,6 +6783,7 @@
       ['2026-12-28','087','비용 정산: 영수증 사진을 로그인 상태로 만든 기한 있는 링크로 보여 주고, 사진 넣은 엑셀은 저장소에서 바로 받음 (영수증 사진 저장소를 비공개로 바꿀 준비 · 지금 공개 상태에서도 그대로 보임) · 사진 링크 엑셀은 7일 동안 열리는 링크'],
       ['2026-12-28','088','안전관리 › 서명관리 › 교육 요약: 때때 요약(text/summary)으로 바꿈. 데스크탑 4B 요약은 600자까지, 노트북 2B 답은 안내를 창에만 보여 주고 서명부에는 넣지 않음'],
       ['2026-12-29','089','안전관리 › 서명관리: 성함 검색에 한글을 치면 자모로 풀려 들어가던 문제 고침 (검색 칸은 그대로 두고 표만 바꿈)'],
+      ['2026-12-29','090','안전관리 › 기사 관리: 휴대폰에서 기사님 공유 주소 안내 글이 한 글자씩 세로로 쌓이고 버튼이 화면 밖으로 넘치던 문제 고침 (좁은 화면에서는 버튼을 글 아래 줄로 내림)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
