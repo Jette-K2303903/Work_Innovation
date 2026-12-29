@@ -219,9 +219,15 @@
     function edSelect(id) { ED.sel = id; ED.checked = new Set(); ED.filter = 'all'; ED.q = ''; edRender(); edLoadPng(); }
     function edListFilter(k) { ED.listFilter = k; edRender(); }
     function edFilter(k) { ED.filter = k; edRender(); }
+    // 성함 검색 : 검색 칸은 그대로 두고 표 줄만 바꿈
+    //  (칸까지 다시 그리면 한글 조합이 끊겨 '홍길동'이 'ㅎㅗㅇㄱㅣㄹㄷㅗㅇ'으로 들어감)
     function edSearch(v) {
-      ED.q = v; edRender();
-      const i = document.querySelector('#sfSignPane input[type="search"]'); if (i) { i.focus(); i.setSelectionRange(v.length, v.length); }
+      ED.q = v;
+      const tb = document.querySelector('#edTableBox tbody');
+      if (!tb) { edRender(); return; }
+      const tmp = document.createElement('div'); tmp.innerHTML = edDetailHtml();
+      const nb = tmp.querySelector('#edTableBox tbody');
+      if (nb) tb.innerHTML = nb.innerHTML;
     }
     function edCheck(name, on) { on ? ED.checked.add(name) : ED.checked.delete(name); edRender(true); }
     function edCheckAll(on) {
