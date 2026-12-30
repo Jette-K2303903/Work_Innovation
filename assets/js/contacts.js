@@ -45,7 +45,8 @@
           map.get(key).stores.push({ name: r.business_name || r.business_code || '-', code: r.business_code || '', center: r.center_name || '' });
         });
         const driver = [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-        contactDatabase = { office, field, driver };
+        await contactOrderLoad();
+        contactDatabase = { office: contactOrderApply(office, 'office'), field: contactOrderApply(field, 'field'), driver };
         contactLoadState = { status: 'ok', message: '' };
         return true;
       } catch (e) {
@@ -469,11 +470,12 @@
       contactCountBadge.textContent = `총 ${filtered.length}명`;
       const canEdit = hasContactEditPermission();
       const isDriverTab = currentContactTab === 'driver';
+      const canDrag = canEdit && !isDriverTab && !contactSearchQuery && pendingNewContacts.length === 0;   // 끌어서 순서 바꾸기 (검색 · 작성 중에는 끔)
 
       let headerHtml = '';
       if (canEdit) {
         headerHtml += `
-          <th class="w-10">
+          <th class="${canDrag ? 'w-16' : 'w-10'}">
             <input type="checkbox" id="contactSelectAllCheckbox" onchange="toggleSelectAllContacts(this.checked)" class="w-4 h-4 rounded text-blue-600 cursor-pointer accent-[#007AFF]">
           </th>
         `;
@@ -540,7 +542,8 @@
         html += `
           <tr data-contact-id="${item.id}" class="${isChecked ? 'selected-row' : ''} ${isDriverTab ? 'cursor-pointer hover:bg-blue-50/40' : 'hover:bg-gray-50/70'} transition-all" ${isDriverTab ? `onclick="toggleDriverStores('${item.id}')"` : ''}>
             ${canEdit ? `
-              <td class="w-10 text-center" onclick="event.stopPropagation()">
+              <td class="${canDrag ? 'w-16 whitespace-nowrap' : 'w-10'} text-center" onclick="event.stopPropagation()">
+                ${canDrag ? `<span data-ct-drag="${item.id}" title="끌어서 순서 바꾸기" class="ct-drag inline-flex items-center justify-center w-6 h-7 mr-1 align-middle rounded-md text-gray-400 hover:text-[#007AFF] hover:bg-blue-50 cursor-grab" style="touch-action:none"><i class="ph-bold ph-dots-six-vertical text-base"></i></span>` : ''}
                 <input type="checkbox" value="${item.id}" ${isChecked ? 'checked' : ''} onchange="toggleSelectContact('${item.id}', this.checked)" class="w-4 h-4 rounded text-blue-600 cursor-pointer accent-[#007AFF]">
               </td>
             ` : ''}
@@ -607,6 +610,75 @@
       if (chkAll) {
         chkAll.checked = filtered.length > 0 && selectedContactIds.size === filtered.length;
       }
+    }
+
+    // ===== 끌어서 순서 바꾸기 (사무실 · 현장 연락처) : 11/10 사이트 교체 때 빠졌던 기능 되살림 =====
+    //  · 순서는 설정 표(app_settings 'contact_order')에 { office: [id...], field: [id...] } 로 저장 (연락처 표는 그대로)
+    //  · 순서에 없는 새 연락처는 맨 위(지금처럼 최근 추가 순)
+    const CONTACT_ORDER_KEY = 'contact_order';
+    let contactOrder = { office: [], field: [] };
+    const contactSettingsTable = () => (typeof SETTINGS_TABLE !== 'undefined' ? SETTINGS_TABLE : 'app_settings');
+    async function contactOrderLoad() {
+      try {
+        const { data } = await supabaseClient.from(contactSettingsTable()).select('value').eq('key', CONTACT_ORDER_KEY).maybeSingle();
+        const v = data && data.value;
+        contactOrder = { office: Array.isArray(v && v.office) ? v.office : [], field: Array.isArray(v && v.field) ? v.field : [] };
+      } catch (e) { /* 순서를 못 읽으면 최근 추가 순 */ }
+    }
+    function contactOrderApply(list, tab) {
+      const pos = new Map((contactOrder[tab] || []).map((id, i) => [id, i]));
+      const fresh = list.filter(c => !pos.has(c.id));
+      const known = list.filter(c => pos.has(c.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id));
+      return [...fresh, ...known];
+    }
+    async function contactOrderSave(tab, ids) {
+      const tbl = contactSettingsTable();
+      try {
+        let cur = {};
+        try { const { data } = await supabaseClient.from(tbl).select('value').eq('key', CONTACT_ORDER_KEY).maybeSingle(); if (data && data.value && typeof data.value === 'object') cur = data.value; } catch (e) {}
+        const value = { office: Array.isArray(cur.office) ? cur.office : [], field: Array.isArray(cur.field) ? cur.field : [], [tab]: ids };
+        const { error } = await supabaseClient.from(tbl).upsert({ key: CONTACT_ORDER_KEY, value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+        if (error) throw error;
+        contactOrder = value;
+        showToastNotification('순서 저장', '연락처 순서를 바꿨어요.', 'success');
+      } catch (e) {
+        console.error('연락처 순서 저장 오류:', e);
+        showToastNotification('순서 저장 실패', dbErrorMessage(e), 'warning');
+        await contactsLoadAll(); renderContactsTable();
+      }
+    }
+    let ctDrag = null;
+    if (contactTableBody) {
+      contactTableBody.addEventListener('pointerdown', (e) => {
+        const h = e.target.closest('[data-ct-drag]'); if (!h || !hasContactEditPermission() || currentContactTab === 'driver') return;
+        const row = h.closest('tr[data-contact-id]'); if (!row) return;
+        e.preventDefault();
+        try { h.setPointerCapture(e.pointerId); } catch (er) {}
+        const before = [...contactTableBody.querySelectorAll('tr[data-contact-id]')].map(r => r.dataset.contactId);
+        ctDrag = { row, handle: h, before, tab: currentContactTab };
+        row.classList.add('bg-blue-50', 'shadow-lg'); row.style.opacity = '0.85';
+      });
+      contactTableBody.addEventListener('pointermove', (e) => {
+        if (!ctDrag) return;
+        e.preventDefault();
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const over = el && el.closest ? el.closest('tr[data-contact-id]') : null;
+        if (!over || over === ctDrag.row || over.parentNode !== contactTableBody) return;
+        const r = over.getBoundingClientRect();
+        contactTableBody.insertBefore(ctDrag.row, e.clientY < r.top + r.height / 2 ? over : over.nextSibling);
+      });
+      const end = () => {
+        if (!ctDrag) return;
+        const d = ctDrag; ctDrag = null;
+        d.row.classList.remove('bg-blue-50', 'shadow-lg'); d.row.style.opacity = '';
+        const ids = [...contactTableBody.querySelectorAll('tr[data-contact-id]')].map(r => r.dataset.contactId);
+        if (ids.join('|') === d.before.join('|') || d.tab !== currentContactTab) return;
+        const byId = new Map((contactDatabase[d.tab] || []).map(c => [c.id, c]));
+        contactDatabase[d.tab] = [...ids.map(id => byId.get(id)).filter(Boolean), ...(contactDatabase[d.tab] || []).filter(c => !ids.includes(c.id))];
+        contactOrderSave(d.tab, contactDatabase[d.tab].map(c => c.id));
+      };
+      contactTableBody.addEventListener('pointerup', end);
+      contactTableBody.addEventListener('pointercancel', end);
     }
 
     const contactUploadModal = document.getElementById('contactUploadModal');

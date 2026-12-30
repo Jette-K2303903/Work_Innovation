@@ -39,6 +39,7 @@
       if (uploadHistoryPendingBadge) uploadHistoryPendingBadge.classList.add('hidden');
       if (incidentLoadState.status === 'ok' && isOffice) uhSetPendCount(deleteRequestedCount);
       uhPaintToggle(isOffice);
+      uhPickSync(isOffice, displayRecords);                          // 체크해서 골라 받기 · 지우기 (사무실)
 
       if (displayRecords.length === 0 && uhPendOnly && incidentLoadState.status === 'ok') {
         uploadHistoryCardsContainer.innerHTML = `
@@ -140,6 +141,7 @@
             ` : ''}
 
             <div class="flex items-start space-x-3.5">
+              ${isOffice ? `<label class="flex-shrink-0 -ml-1 -mt-1 p-1 cursor-pointer" title="골라 받기 · 지우기"><input type="checkbox" data-uh-pick="${item.id}" ${uhPick.has(item.id) ? 'checked' : ''} onchange="uhPickToggle('${item.id}', this.checked)" class="w-5 h-5 rounded accent-[#007AFF] cursor-pointer align-middle"></label>` : ''}
               <!-- 조그마한 사진 미리보기 -->
               <div class="flex-shrink-0">
                 ${hasPhotos ? `
@@ -398,6 +400,60 @@
       const d = new Date();
       const tag = `전체_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
       uhBuildExcel(uploadHistoryRecords, tag);
+    }
+    // ===== 체크해서 골라 받기 · 골라 지우기 (사무실) : 11/10 사이트 교체 때 빠졌던 기능 되살림 =====
+    //  · 카드마다 체크 → 위 줄의 '선택 다운로드'(사진 시트 포함 엑셀) · '선택 삭제'(영구 삭제, 사진도 같이)
+    //  · 지금 보이는 목록(삭제요청만 보기 포함) 기준으로 '전체 선택'
+    const uhPick = new Set();
+    let uhPickShown = [];
+    function uhPickSync(isOffice, shown) {
+      const bar = document.getElementById('uhPickBar');
+      if (!isOffice) { uhPick.clear(); uhPickShown = []; if (bar) bar.classList.add('hidden'); return; }
+      const all = new Set(uploadHistoryRecords.map(r => r.id));
+      [...uhPick].forEach(id => { if (!all.has(id)) uhPick.delete(id); });   // 지워진 내역은 선택에서 뺌
+      uhPickShown = shown.map(r => r.id);
+      if (bar) { bar.classList.toggle('hidden', !uhPickShown.length); bar.classList.toggle('flex', !!uhPickShown.length); }
+      uhPickPaint();
+    }
+    function uhPickPaint() {
+      const n = uhPick.size;
+      const lab = document.getElementById('uhPickCount'); if (lab) lab.textContent = n ? `${n}건 선택` : '선택 없음';
+      const all = document.getElementById('uhPickAll');
+      if (all) { const k = uhPickShown.filter(id => uhPick.has(id)).length; all.checked = !!uhPickShown.length && k === uhPickShown.length; all.indeterminate = k > 0 && k < uhPickShown.length; }
+      ['uhPickDl', 'uhPickDel', 'uhPickClear'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = !n; });
+    }
+    function uhPickToggle(id, on) { if (on) uhPick.add(id); else uhPick.delete(id); uhPickPaint(); }
+    function uhPickAllToggle(on) {
+      uhPickShown.forEach(id => { if (on) uhPick.add(id); else uhPick.delete(id); });
+      document.querySelectorAll('[data-uh-pick]').forEach(el => { el.checked = uhPick.has(el.dataset.uhPick); });
+      uhPickPaint();
+    }
+    function uhPickClear() { uhPick.clear(); document.querySelectorAll('[data-uh-pick]').forEach(el => { el.checked = false; }); uhPickPaint(); }
+    function uhPickRecords() { return uploadHistoryRecords.filter(r => uhPick.has(r.id)); }
+    function uhPickDownload() {
+      if (!(isLoggedIn && currentRole === 'office')) return;
+      const recs = uhPickRecords();
+      if (!recs.length) { showToastNotification('선택한 내역 없음', '받을 내역을 체크해 주세요.', 'info'); return; }
+      const d = new Date();
+      uhBuildExcel(recs, `선택${recs.length}건_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`);
+    }
+    function uhPickDelete() {
+      if (!(isLoggedIn && currentRole === 'office')) return;
+      const recs = uhPickRecords();
+      if (!recs.length) { showToastNotification('선택한 내역 없음', '지울 내역을 체크해 주세요.', 'info'); return; }
+      showConfirmModal(async () => {
+        showBusy(`삭제 중... (0/${recs.length})`);
+        let ok = 0, fail = 0;
+        for (const r of recs) {
+          const res = await incidentPersistDelete(r);
+          if (res.ok) { ok++; uhPick.delete(r.id); uploadHistoryRecords = uploadHistoryRecords.filter(x => x.id !== r.id); } else fail++;
+          const bt = document.getElementById('busyOverlayText'); if (bt) bt.textContent = `삭제 중... (${ok + fail}/${recs.length})`;
+        }
+        hideBusy();
+        renderUploadHistoryList();
+        if (fail) showToastNotification('일부 삭제 실패', `${ok}건 삭제 · ${fail}건 실패 (실패한 건은 체크된 채로 남겨 뒀어요)`, 'warning');
+        else showToastNotification('삭제 완료', `선택한 ${ok}건을 완전히 삭제했습니다.`, 'success');
+      }, '선택 삭제', `체크한 <strong>${recs.length}건</strong>을 영구 삭제할까요?<br><span class="text-xs text-rose-500 font-semibold">사진도 함께 지워지고 되돌릴 수 없어요.</span>`);
     }
 
     function openUploadHistoryPhotos(recordId, photoIndex = 0) {

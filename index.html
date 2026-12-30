@@ -86,9 +86,9 @@
   <link rel="stylesheet" href="/assets/css/office.css?v=e4833a04">
 <link id="mIosStyle" rel="stylesheet" href="/assets/css/mobile-ios.css?v=a880f89e">
 <link rel="preload" href="/assets/js/pallet.js?v=34fbb27a" as="script">
-<link rel="preload" href="/assets/js/contacts.js?v=b4613b17" as="script">
+<link rel="preload" href="/assets/js/contacts.js?v=f5d2df1b" as="script">
 <link rel="preload" href="/assets/js/cost.js?v=a207f01d" as="script">
-<link rel="preload" href="/assets/js/upload-history.js?v=56c13ce0" as="script">
+<link rel="preload" href="/assets/js/upload-history.js?v=68aed76f" as="script">
 <link rel="preload" href="/assets/js/upload-manage.js?v=ebca35ff" as="script">
 <link rel="preload" href="/assets/js/dispatch.js?v=59d0bffc" as="script">
 <link rel="preload" href="/assets/js/sms.js?v=dc627874" as="script">
@@ -357,6 +357,16 @@
         </div>
       </div>
 
+      <!-- 체크해서 골라 받기 · 골라 지우기 (사무실) -->
+      <div id="uhPickBar" class="hidden bg-white rounded-[16px] border border-gray-200/80 px-3 py-2 mb-3 ios-card-shadow items-center gap-2 flex-wrap">
+        <label class="flex items-center gap-1.5 cursor-pointer text-[13px] font-bold text-gray-700"><input type="checkbox" id="uhPickAll" onchange="uhPickAllToggle(this.checked)" class="w-5 h-5 rounded accent-[#007AFF] cursor-pointer"><span>전체 선택</span></label>
+        <span id="uhPickCount" class="text-[12px] font-bold text-gray-500">선택 없음</span>
+        <div class="ml-auto flex items-center gap-1.5">
+          <button type="button" id="uhPickClear" onclick="uhPickClear()" disabled class="ios-btn-tap px-2.5 py-1.5 rounded-xl bg-gray-100 text-gray-600 text-xs font-semibold disabled:opacity-40">해제</button>
+          <button type="button" id="uhPickDl" onclick="uhPickDownload()" disabled class="ios-btn-tap px-3 py-1.5 rounded-xl bg-[#007AFF] text-white text-xs font-semibold flex items-center gap-1 disabled:opacity-40"><i class="ph-bold ph-download-simple text-sm"></i><span>선택 다운로드</span></button>
+          <button type="button" id="uhPickDel" onclick="uhPickDelete()" disabled class="ios-btn-tap px-3 py-1.5 rounded-xl bg-red-50 text-[#FF3B30] text-xs font-semibold flex items-center gap-1 disabled:opacity-40"><i class="ph-bold ph-trash text-sm"></i><span>선택 삭제</span></button>
+        </div>
+      </div>
       <!-- 업로드 내역 카드 리스트 컨테이너 -->
       <div id="uploadHistoryCardsContainer" class="space-y-3">
         <!-- 동적으로 카드 렌더링 -->
@@ -2522,7 +2532,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.091</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.092</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -5199,9 +5209,9 @@
     }
 
   </script>
-  <script src="/assets/js/upload-history.js?v=56c13ce0"></script>
+  <script src="/assets/js/upload-history.js?v=68aed76f"></script>
   <script src="/assets/js/pallet.js?v=34fbb27a"></script>
-  <script src="/assets/js/contacts.js?v=b4613b17"></script>
+  <script src="/assets/js/contacts.js?v=f5d2df1b"></script>
   <script src="/assets/js/upload-manage.js?v=ebca35ff"></script>
   <script src="/assets/js/dispatch.js?v=59d0bffc"></script>
   <script src="/assets/js/cost.js?v=a207f01d"></script>
@@ -6632,7 +6642,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.091';
+    const APP_VER = 'v2.26.12.092';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6785,6 +6795,7 @@
       ['2026-12-29','089','안전관리 › 서명관리: 성함 검색에 한글을 치면 자모로 풀려 들어가던 문제 고침 (검색 칸은 그대로 두고 표만 바꿈)'],
       ['2026-12-29','090','안전관리 › 기사 관리: 휴대폰에서 기사님 공유 주소 안내 글이 한 글자씩 세로로 쌓이고 버튼이 화면 밖으로 넘치던 문제 고침 (좁은 화면에서는 버튼을 글 아래 줄로 내림)'],
       ['2026-12-30','091','업로드 내역 › 다운로드: 사진이 있는 내역마다 시트에 사진을 넣던 기능이 12/28(087)부터 목록만 받아지던 문제 고침 (비용 정산 사진 받기 방식이 바뀌며 업로드 내역 쪽 부르는 방식이 안 맞았음)'],
+      ['2026-12-30','092','11/10 사이트 교체 때 빠졌던 기능 되살림 : 업로드 내역에서 체크한 것만 골라 받기 · 골라 지우기(사무실), 연락처 손잡이(⋮⋮)를 끌어서 순서 바꾸기 (사무실 · 수정 권한 있는 현장)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');
