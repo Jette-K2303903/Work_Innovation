@@ -8,6 +8,7 @@
 - `receipt-rules.test.mjs`: 폰 영수증 판독기 규칙(`assets/receipt-reader/rules.js`)이 합계를 맞게 고르는지 글줄만으로 확인
 - `receipt-warm.test.mjs`: 홈페이지 접속 때 판독기 파일을 미리 받는 코드가 worker 와 같은 저장소 · 주소에 넣는지
 - `receipt-photos.test.js`: 비용 정산 영수증 사진을 기한 있는 링크로 보여 주는지 · 엑셀 사진을 저장소에서 로그인 상태로 받는지 · 링크를 못 만들면 저장된 주소를 쓰는지
+- `uh-photos.test.js`: 업로드 내역 › 다운로드가 사진이 있는 내역마다 시트에 사진을 넣는지 (목록만 엑셀로 내려가지 않는지)
 - `smoke.test.js`: 사이트를 가짜 브라우저(jsdom)에서 열어 사무실(PC · 휴대폰 모드)과 현장(비로그인) 메뉴를 모두 열고, 저장 · 삭제 · 업로드 · 다운로드가 아닌 버튼을 눌러 화면 오류가 0건인지
 
 실제 서버(Supabase)에는 연결하지 않아요. `fake-supabase.js` 의 예시 데이터만 써요.
