@@ -88,7 +88,7 @@
 <link rel="preload" href="/assets/js/pallet.js?v=34fbb27a" as="script">
 <link rel="preload" href="/assets/js/contacts.js?v=b4613b17" as="script">
 <link rel="preload" href="/assets/js/cost.js?v=a207f01d" as="script">
-<link rel="preload" href="/assets/js/upload-history.js?v=fb09f57b" as="script">
+<link rel="preload" href="/assets/js/upload-history.js?v=56c13ce0" as="script">
 <link rel="preload" href="/assets/js/upload-manage.js?v=ebca35ff" as="script">
 <link rel="preload" href="/assets/js/dispatch.js?v=59d0bffc" as="script">
 <link rel="preload" href="/assets/js/sms.js?v=dc627874" as="script">
@@ -2522,7 +2522,7 @@
         <div class="px-5 pt-8 pb-4 flex items-center justify-between border-b border-[#E5E5EA] bg-white">
           <div>
             <h2 class="text-xl font-bold tracking-tight text-gray-900">전체 메뉴</h2>
-            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.090</p>
+            <p class="text-xs text-gray-500 mt-0.5" style="cursor:pointer" onclick="upOpenLog()">제때 밀양센터 물류관리 v2.26.12.091</p>
           </div>
           <button id="menuCloseBtn" type="button" class="ios-btn-tap w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
             <i class="ph-bold ph-x text-base"></i>
@@ -5199,7 +5199,7 @@
     }
 
   </script>
-  <script src="/assets/js/upload-history.js?v=fb09f57b"></script>
+  <script src="/assets/js/upload-history.js?v=56c13ce0"></script>
   <script src="/assets/js/pallet.js?v=34fbb27a"></script>
   <script src="/assets/js/contacts.js?v=b4613b17"></script>
   <script src="/assets/js/upload-manage.js?v=ebca35ff"></script>
@@ -6632,7 +6632,7 @@
     // ===== 새 버전 알림 (때때가 알려줌) · 업데이트 내역 =====
     //  · 1~2분마다(그리고 화면으로 돌아올 때) 서버의 최신 버전을 확인 + 업로드 직후 실시간 신호(app-version)
     //  · 강제 새로고침은 하지 않음 : 저장하지 않은 내용이 있으면 한 번 더 확인
-    const APP_VER = 'v2.26.12.090';
+    const APP_VER = 'v2.26.12.091';
     const APP_CHANGES = [
       ['2026-08-14','최초','홈페이지 첫 업로드'],
       ['2026-11-11','이전','기사님 페이지·실시간 대시보드·위치 공유, 특이사항 관리(실시간 협업 시트) 추가'],
@@ -6784,6 +6784,7 @@
       ['2026-12-28','088','안전관리 › 서명관리 › 교육 요약: 때때 요약(text/summary)으로 바꿈. 데스크탑 4B 요약은 600자까지, 노트북 2B 답은 안내를 창에만 보여 주고 서명부에는 넣지 않음'],
       ['2026-12-29','089','안전관리 › 서명관리: 성함 검색에 한글을 치면 자모로 풀려 들어가던 문제 고침 (검색 칸은 그대로 두고 표만 바꿈)'],
       ['2026-12-29','090','안전관리 › 기사 관리: 휴대폰에서 기사님 공유 주소 안내 글이 한 글자씩 세로로 쌓이고 버튼이 화면 밖으로 넘치던 문제 고침 (좁은 화면에서는 버튼을 글 아래 줄로 내림)'],
+      ['2026-12-30','091','업로드 내역 › 다운로드: 사진이 있는 내역마다 시트에 사진을 넣던 기능이 12/28(087)부터 목록만 받아지던 문제 고침 (비용 정산 사진 받기 방식이 바뀌며 업로드 내역 쪽 부르는 방식이 안 맞았음)'],
     ];
     const upSt = { ver: null, note: '', open: false, ch: null, rep: null, repHide: false };   // rep : 안 본 안전관리 주간 보고
     const upVerNum = (v) => String(v || '').replace(/^v/, '');

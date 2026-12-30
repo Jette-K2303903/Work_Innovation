@@ -341,7 +341,7 @@
         const jobs = [];
         withPhotos.forEach(r => r.photos.forEach((ph, k) => jobs.push({ id: r.id, k, url: ph.dataUrl })));
         for (let n = 0; n < jobs.length; n += 6) {
-          await Promise.all(jobs.slice(n, n + 6).map(async j => { if (!imgs.has(j.id)) imgs.set(j.id, []); imgs.get(j.id)[j.k] = await costFetchImage(j.url); }));
+          await Promise.all(jobs.slice(n, n + 6).map(async j => { if (!imgs.has(j.id)) imgs.set(j.id, []); imgs.get(j.id)[j.k] = await costFetchImage({ url: j.url }); }));   // costFetchImage 는 { path, url } 를 받음 (v087). path 는 영수증 저장소 기준이라 넘기지 않고 공개 주소로 받음
         }
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet('업로드 내역');
