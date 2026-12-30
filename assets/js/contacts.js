@@ -475,7 +475,7 @@
       let headerHtml = '';
       if (canEdit) {
         headerHtml += `
-          <th class="${canDrag ? 'w-16' : 'w-10'}">
+          <th class="${canDrag ? 'w-20 whitespace-nowrap' : 'w-10'}">${canDrag ? '<span class="text-[11px] font-bold text-[#007AFF] mr-1.5 align-middle">순서</span>' : ''}
             <input type="checkbox" id="contactSelectAllCheckbox" onchange="toggleSelectAllContacts(this.checked)" class="w-4 h-4 rounded text-blue-600 cursor-pointer accent-[#007AFF]">
           </th>
         `;
@@ -542,8 +542,8 @@
         html += `
           <tr data-contact-id="${item.id}" class="${isChecked ? 'selected-row' : ''} ${isDriverTab ? 'cursor-pointer hover:bg-blue-50/40' : 'hover:bg-gray-50/70'} transition-all" ${isDriverTab ? `onclick="toggleDriverStores('${item.id}')"` : ''}>
             ${canEdit ? `
-              <td class="${canDrag ? 'w-16 whitespace-nowrap' : 'w-10'} text-center" onclick="event.stopPropagation()">
-                ${canDrag ? `<span data-ct-drag="${item.id}" title="끌어서 순서 바꾸기" class="ct-drag inline-flex items-center justify-center w-6 h-7 mr-1 align-middle rounded-md text-gray-400 hover:text-[#007AFF] hover:bg-blue-50 cursor-grab" style="touch-action:none"><i class="ph-bold ph-dots-six-vertical text-base"></i></span>` : ''}
+              <td class="${canDrag ? 'w-20 whitespace-nowrap' : 'w-10'} text-center" onclick="event.stopPropagation()">
+                ${canDrag ? `<span data-ct-drag="${item.id}" title="잡고 위아래로 끌면 순서가 바뀌어요" aria-label="순서 바꾸기 손잡이" class="ct-drag inline-flex items-center justify-center w-7 h-7 mr-1.5 align-middle rounded-lg bg-blue-50 border border-blue-200 text-[#007AFF] hover:bg-[#007AFF] hover:text-white active:bg-[#007AFF] active:text-white cursor-grab active:cursor-grabbing shadow-sm transition-colors" style="touch-action:none"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="pointer-events:none"><rect x="2" y="3" width="12" height="2.2" rx="1.1" fill="currentColor"/><rect x="2" y="6.9" width="12" height="2.2" rx="1.1" fill="currentColor"/><rect x="2" y="10.8" width="12" height="2.2" rx="1.1" fill="currentColor"/></svg></span>` : ''}
                 <input type="checkbox" value="${item.id}" ${isChecked ? 'checked' : ''} onchange="toggleSelectContact('${item.id}', this.checked)" class="w-4 h-4 rounded text-blue-600 cursor-pointer accent-[#007AFF]">
               </td>
             ` : ''}
