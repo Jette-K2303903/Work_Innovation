@@ -62,6 +62,8 @@ const ok = (cond, name) => { console.log(`${cond ? '✓' : '✗'} ${name}`); if 
   let ids = [...doc.querySelectorAll('#contactTableBody tr[data-contact-id]')].map(r => r.dataset.contactId);
   ok(ids.slice(-2).join() === 'c3,c1', '저장된 순서대로 (순서에 없는 새 연락처는 위)');
   ok(doc.querySelectorAll('[data-ct-drag]').length === ids.length, '줄마다 끌기 손잡이');
+  ok([...doc.querySelectorAll('[data-ct-drag]')].every(h => h.querySelectorAll('svg rect').length === 3), '손잡이는 줄 세 개 아이콘 (글꼴 없이도 보임)');
+  ok(/순서/.test(doc.getElementById('contactTableHeaderRow').textContent), '머리줄에 순서 표시');
   // 끌기 흉내 : 맨 아래 c1 을 맨 위로
   const rowOf = id => doc.querySelector(`#contactTableBody tr[data-contact-id="${id}"]`);
   const target = rowOf(ids[0]);
